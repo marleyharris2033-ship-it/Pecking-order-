@@ -16,3 +16,14 @@ body.reign{background:#110e22}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 
 #notebook .lineup{margin:10px 0;flex-wrap:wrap}
+
+#cineroot{height:100vh;height:100dvh;background:#000;display:grid;place-items:center;overflow:hidden}
+#cine{width:min(100vw,62dvh);display:flex;flex-direction:column;gap:10px;padding:10px;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+#cinec{width:100%;image-rendering:pixelated;border:3px solid #584267;border-radius:4px;background:#000}
+#cinebox{min-height:7.2em;background:#110e22;border:3px solid #ffbc46;border-radius:4px;color:#fff4bb;font:18px/1.35 'Pixelify Sans',sans-serif;padding:10px 12px;box-sizing:border-box}
+#cinebox.owner{border-color:#ff8fb0;color:#ffd9e4;font-size:22px}
+#cinewho{display:block;font-size:14px;color:#ffbc46;margin-bottom:2px;letter-spacing:.05em}
+#cinewho.owner{color:#ff8fb0}
+#cinehint{position:relative;text-align:center;color:#947298;font:13px 'Pixelify Sans',sans-serif;padding-bottom:8px}
+#cinehold{position:absolute;left:25%;bottom:0;height:3px;width:0;background:#ffbc46}
+#cinehold.on{width:50%;transition:width .9s linear}

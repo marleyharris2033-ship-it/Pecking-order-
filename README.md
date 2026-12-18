@@ -20,6 +20,7 @@ The title screen has **Start** and **Settings**. Start opens the save screen (th
 
 - `index.html` contains the game rules, screens, combat and AI.
 - `title.js` and `title.css` draw and lay out the animated lab menu.
+- `cinematic.js`: the opening cinematic (Marley's script), shown when a new save is created and replayable from the lab. Tap to advance, hold to skip. Scene art is placeholder drawn in code; sounds are synthesised.
 - `cast.js`: the sprite generator. It draws any animal from nine genes (tail, hind legs, body, front legs, ears, head, eyes, coat, markings), so hybrids are drawn live.
 - `sprites/Flock.png`, `sprites/Onyx.png`: sheets for the pigeon flock and Onyx.
 - `sprites/Suburbs.png`: the Suburbs tile atlas (32 px cells). Tile names and the three battlefield layouts per fight are embedded in `index.html`.

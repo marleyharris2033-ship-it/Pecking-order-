@@ -116,6 +116,7 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 <div id="err"></div>
 <script src="cast.js"></script>
 <script src="title.js"></script>
+<script src="cinematic.js"></script>
 <script>
 {
 const castSprite=window.sprite;
@@ -508,6 +509,7 @@ function titleScreen(){
  </div></div>
  <dialog id="notebook"><h2>Settings</h2>
  <p><label><input id="autoplay" type="checkbox"> Play jingle on launch</label></p>
+ <p><label><input id="sound" type="checkbox"> Sound in the opening cinematic</label></p>
  <p><label><input id="motion" type="checkbox"> Pause title animation</label></p>
  <p><label><input id="fast" type="checkbox"> Fast battles (2x speed)</label></p>
  <button type="button" id="closeBook" class="btn">Back to title</button></dialog>`)
@@ -542,8 +544,20 @@ function titleScreen(){
  $('#notes').onclick=()=>book.showModal()
  $('#motion').onchange=e=>{paused=e.target.checked;try{localStorage.setItem('reignStill',JSON.stringify(paused))}catch{}}
  $('#fast').onchange=e=>setSpeed(e.target.checked)
+ $('#sound').checked=SETTINGS.sound!==false;$('#sound').onchange=e=>{SETTINGS.sound=e.target.checked;saveSettings()}
  $('#closeBook').onclick=()=>book.close()
  $('#go').onclick=()=>saveScreen()
+}
+
+/* ---------------- opening cinematic ---------------- */
+let kittenSheet=null;
+function kittenArt(){if(kittenSheet)return kittenSheet;const src=geneSheet(GENES.cat[0]);const c=document.createElement('canvas');c.width=c.height=288;const x=c.getContext('2d');x.drawImage(src,0,0);const im=x.getImageData(0,0,288,288),d=im.data;
+ for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const R_=d[i],G_=d[i+1],B_=d[i+2];if(R_>170&&G_>140&&B_<130)continue;const l=(R_+G_+B_)/3;if(l>235)continue;const v=14+l*.16;d[i]=v;d[i+1]=v*.85;d[i+2]=v*1.25}
+ x.putImageData(im,0,0);return kittenSheet=c}
+function storyScreen(after,from){
+ song.pause();scr('<div id="cineroot"></div>');document.body.classList.add('reign');
+ const stop=reignCinematic($('#cineroot'),{Onyx:SHEETS.Onyx,Kitten:kittenArt(),Dog:geneSheet(GENES.dog[0]),Rat:geneSheet(GENES.rat[0]),Pigeon:geneSheet(GENES.pigeon[0])},{name:CAT,sound:SETTINGS.sound!==false,jingle:song,from},()=>after());
+ titleCleanup=()=>{stop();document.body.classList.remove('reign')};
 }
 
 /* ---------------- save slots ---------------- */
@@ -555,7 +569,7 @@ function saveScreen(){
   const paint=(mode)=>{const b=readSlot(i);d.innerHTML='';
    if(mode==='new'){d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}: new game</div><label class="px" for="cn${i}">Name your genius cat</label><input type="text" id="cn${i}" maxlength="16" value="Onyx" autocomplete="off"><div class="ctl"><button type="button" class="ab tog ok">Begin world domination</button><button type="button" class="ab no">Cancel</button></div>`);
     d.querySelector('.no').onclick=()=>paint();
-    d.querySelector('.ok').onclick=()=>{const nm=(d.querySelector('input').value||'Onyx').trim().slice(0,16)||'Onyx';BANK_KEY=key;BANK=freshBank();BANK.cat=nm;CAT=nm;usedNames.clear();saveBank(BANK);homeScreen()};return}
+    d.querySelector('.ok').onclick=()=>{const nm=(d.querySelector('input').value||'Onyx').trim().slice(0,16)||'Onyx';BANK_KEY=key;BANK=freshBank();BANK.cat=nm;CAT=nm;usedNames.clear();saveBank(BANK);storyScreen(homeScreen)};return}
    if(!b){d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}</div><div class="sp">Empty</div><div class="ctl"><button type="button" class="ab tog new">New game</button></div>`);d.querySelector('.new').onclick=()=>paint('new');return}
    d.appendChild(bigOnyx(1.3));
    d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}: ${esc(b.cat||'Onyx')}'s lab</div><div class="sp">Day ${b.day} · £${b.pounds} · ${b.gm} GM · ${b.wins} of ${b.runs} runs won</div><div class="sp">${b.den?b.den.length+' in the den, '+(b.retired||[]).length+' retired':'Not started yet'}</div>
@@ -606,7 +620,9 @@ function homeScreen(){
   <button type="button" class="room" disabled><b>Gear workshop</b><small>Coming later.</small></button>
   <button type="button" class="room" id="r-title"><b>Front door</b><small>Save and go back to the title screen.</small></button>
  </div>
- <details class="parts" style="margin-top:14px"><summary>How to play</summary><div>Tap a blue square to move, then pick an action. The queue along the top shows who goes next. Eat fallen enemies to heal. Fling enemies into ponds or tip a barbecue near dry grass. Win four fights to evict the Landlord.</div></details></div>`);
+ <details class="parts" style="margin-top:14px"><summary>How to play</summary><div>Tap a blue square to move, then pick an action. The queue along the top shows who goes next. Eat fallen enemies to heal. Fling enemies into ponds or tip a barbecue near dry grass. Win four fights to evict the Landlord.</div></details>
+ <button type="button" class="ab" id="r-story" style="margin-top:10px">Watch the opening again</button></div>`);
+ $('#r-story').onclick=()=>storyScreen(homeScreen);
  $('#ho').appendChild(bigOnyx(2.4,1));
  $('#r-run').onclick=squadScreen;$('#r-den').onclick=denScreen;$('#r-rec').onclick=recruitScreen;$('#r-title').onclick=titleScreen;
 }
