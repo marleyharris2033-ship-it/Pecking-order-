@@ -53,6 +53,12 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 .ctl select{flex:1;min-width:150px;font:16px system-ui,sans-serif;min-height:44px;border-radius:9px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:4px 8px}
 .ctl .tog{min-height:44px;padding:4px 12px}
 .card.off .tog{background:var(--line)}
+.clsline{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:3px}.clsline b{font-family:'Pixelify Sans',sans-serif;font-size:15px}.clsline span{color:var(--soft);font-size:12px}
+.clsline.big{align-items:flex-start;margin-top:10px}.clsline.big b{font-size:17px}.clsline.big .muted b{font-family:inherit;font-size:13px;color:var(--ink)}
+.clsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.clsb{display:flex;gap:6px;align-items:flex-start;text-align:left;min-height:44px;padding:6px;border-radius:9px;border:2px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink)}
+.clsb b{font-family:'Pixelify Sans',sans-serif;font-size:15px;color:var(--c);display:block;line-height:1.1}.clsb small{display:block;font-size:11px;color:var(--soft);line-height:1.25}
+.clsb.sel{border-color:var(--c);box-shadow:inset 0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card))}
 .pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pool .ab{padding:4px 2px 6px;font-size:13px}.pool canvas{width:44px;height:44px;image-rendering:pixelated;display:block;margin:0 auto}
 .parts{font-size:12.5px;margin-top:8px}.parts summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--soft);font-weight:600}
 .parts div{padding:3px 0;border-top:1px solid var(--line)}
@@ -127,12 +133,12 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /* PARTS: every animal is six working parts. Gene order (from the sprite generator): tail, hind legs, body, front legs, ears, head, eyes, coat, markings */
 const BODY=[
  {sp:'dog',n:'Stray dog',wild:'Wild dog',g:'Mammal',size:3,hp:11,def:3,perk:'pack',aff:'brawler',inst:'chase'},
- {sp:'rat',n:'Rat',wild:'Wild rat',g:'Mammal',size:1,hp:7,def:2,perk:'swarm',aff:'forager',inst:'food'},
+ {sp:'rat',n:'Rat',wild:'Wild rat',g:'Mammal',size:1,hp:7,def:2,perk:'swarm',aff:'quack',inst:'food'},
  {sp:'cat',n:'Alley cat',wild:'Wild cat',g:'Mammal',size:2,hp:9,def:2,perk:'loner',aff:'stalker',inst:'knock'},
- {sp:'pigeon',n:'Pigeon flock',wild:'Wild pigeons',g:'Bird',size:1,hp:6,def:2,perk:'flock',aff:'screecher',inst:'shiny'},
- {sp:'raccoon',n:'Raccoon',wild:'Raccoon',g:'Mammal',size:2,hp:9,def:2,perk:'gut',aff:'forager',inst:'food'},
- {sp:'goose',n:'Goose',wild:'Goose',g:'Bird',size:3,hp:12,def:3,perk:'furious',aff:'screecher',inst:'chase'},
- {sp:'newt',n:'Newt',wild:'Newt',g:'Amphibian',size:1,hp:6,def:2,perk:'toxic',aff:'stalker',inst:'food'},
+ {sp:'pigeon',n:'Pigeon flock',wild:'Wild pigeons',g:'Bird',size:1,hp:6,def:2,perk:'flock',aff:'slinger',inst:'shiny'},
+ {sp:'raccoon',n:'Raccoon',wild:'Raccoon',g:'Mammal',size:2,hp:9,def:2,perk:'gut',aff:'slinger',inst:'food'},
+ {sp:'goose',n:'Goose',wild:'Goose',g:'Bird',size:3,hp:12,def:3,perk:'furious',aff:'brawler',inst:'chase'},
+ {sp:'newt',n:'Newt',wild:'Newt',g:'Amphibian',size:1,hp:6,def:2,perk:'toxic',aff:'quack',inst:'food'},
  {sp:'fox',n:'Fox',wild:'Fox',g:'Mammal',size:3,hp:12,def:3,perk:'cunning',aff:'stalker',inst:'chase'}];
 const HEAD=[{n:'Terrier head',move:'fetch',pred:true,bite:'Bite'},{n:'Rat head',move:'gnaw',bite:'Nibble'},{n:'Tabby head',move:'hiss',pred:true,bite:'Scratch'},{n:'Pigeon head',move:null,bite:'Peck'},{n:'Raccoon head',move:'mug',bite:'Grab'},{n:'Goose head',move:'honk',bite:'Beak'},{n:'Newt head',move:'spit',bite:'Lick'},{n:'Fox head',move:'lunge',pred:true,bite:'Bite'}];
 const ARM=[{n:'Paws',atk:6},{n:'Pink claws',atk:3},{n:'Wings',atk:2,perk:'fly'},{n:'Mittens',atk:6},{n:'Talons',atk:3},{n:'Graspers',atk:4,perk:'pick'},{n:'Goose wings',atk:5,perk:'buffet'},{n:'Splayed arms',atk:3},{n:'Black socks',atk:6}];
@@ -156,11 +162,16 @@ const perk=(u,p)=>TR(u).perks.has(p);
 const NEWCOMERS=['raccoon','goose','newt','fox'];
 const WILDCOST={rat:1,pigeon:1,newt:1,cat:2,raccoon:2,dog:3,goose:3,fox:3};
 const CL={
- brawler:{n:'Brawler',tw:{hp:2,atk:1},ab:'headbutt',key:'atk'},
- stalker:{n:'Stalker',tw:{spd:1,luck:1},ab:'pounce',key:'spd'},
- forager:{n:'Forager',tw:{luck:1,mov:1},ab:'regurg',key:'luck'},
- screecher:{n:'Screecher',tw:{def:1,spd:1},ab:'shriek',key:'spd'},
+ brawler:{n:'Brawler',role:'Melee',col:'#c8322b',tw:{hp:3,atk:1,def:1},abs:['headbutt'],key:'atk',blurb:'Stands at the front, takes the hits and shoves things about.'},
+ slinger:{n:'Slinger',role:'Ranged',col:'#2f7fc2',tw:{atk:1,luck:2,hp:-1},abs:['lob'],key:'luck',blurb:'Throws rubbish from up to 4 tiles away, every turn.'},
+ stalker:{n:'Stalker',role:'Fast assassin',col:'#8a4fc8',tw:{spd:2,mov:1,luck:1},abs:['pounce'],key:'spd',blurb:'Acts first, gets anywhere, and pounces for big damage.'},
+ quack:{n:'Quack',role:'Healer, buffs and debuffs',col:'#2f9e5a',tw:{hp:2,def:1,luck:1},abs:['regurg','shriek'],key:'def',blurb:'Heals and pumps up allies, stuns and weakens enemies.'},
 };
+const STATN={hp:'HP',atk:'Attack',def:'Defence',spd:'Speed',mov:'Move',luck:'Luck'};
+const boosts=k=>Object.entries(CL[k].tw).map(([s,v])=>(v>0?'+':'')+v+' '+STATN[s]).join(', ');
+const ICONP={brawler:'M5 5L15 15M15 5L5 15',slinger:'M10 4a6 6 0 1 0 .01 0M10 8.5a1.5 1.5 0 1 0 .01 0',stalker:'M10 3L13 12H7ZM10 12V17M7.5 13.5H12.5',quack:'M10 4V16M4 10H16'};
+const clsIcon=(k,sz=20)=>`<svg viewBox="0 0 20 20" width="${sz}" height="${sz}" aria-hidden="true" style="flex:none;border-radius:50%;background:${CL[k].col}"><path d="${ICONP[k]}" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const clsPaths={};
 const AB={
  attack:{n:'Attack',cd:0,d:'Hit an adjacent enemy, crate, fence or BBQ.'},
  fetch:{n:'Fetch',cd:2,d:'Grab an adjacent tiny or small enemy, then fling it up to 3 tiles. Ponds and BBQs hurt more.'},
@@ -169,8 +180,9 @@ const AB={
  payload:{n:'Payload',cd:2,d:'Poop on an enemy up to 4 tiles away: 2 damage that ignores Defence, and it aims worse next turn.'},
  headbutt:{n:'Headbutt',cd:3,d:'Hit an adjacent enemy and shove it 1 tile. Walls, ponds, BBQs and other animals make it worse.'},
  pounce:{n:'Pounce',cd:3,d:'Leap at an enemy up to 4 tiles away for 1.5x damage, or 2x if you start in tall grass.'},
- regurg:{n:'Regurgitate',cd:3,d:'Feed an adjacent ally from your stomach: heals 5 and cures stink.'},
- shriek:{n:'Shriek',cd:3,d:'Enemies within 2 tiles cannot move on their next turn.'},
+ regurg:{n:'Regurgitate',cd:2,d:'Feed an adjacent ally from your stomach: heals 5, cures stink, and gives +1 Attack for 2 turns.'},
+ shriek:{n:'Shriek',cd:3,d:'Enemies within 2 tiles cannot move on their next turn and lose 1 Attack for 2 turns.'},
+ lob:{n:'Lob',cd:0,d:'Throw rubbish at an enemy up to 4 tiles away for three-quarters damage.'},
  mug:{n:'Mug',cd:2,d:'Rob an adjacent enemy: a light hit, £6 in your pocket, and it loses 1 Attack for 2 turns.'},
  honk:{n:'Honk',cd:3,d:'Enemies within 2 tiles lose 1 Attack and aim worse; the ones next to you are shoved back a tile.'},
  spit:{n:'Toxic spit',cd:2,d:'Spit at an enemy up to 3 tiles away: 1 damage, then poison for 3 turns.'},
@@ -354,7 +366,7 @@ function onyxSprite(){if(spriteCache.onyx)return spriteCache.onyx;const p=PX(40,
 const SHEETS={};
 const CLIPMS=[[270,160,200,180,90,240],[100,100,100,100,100,100],[110,130,80,100,100,160],[130,130,110,130,110,170],[80,80,100,100,110,150],[130,130,150,180,180,500]];
 const CLIPLOOP=[true,true,false,false,false,false];
-function loadSheets(){return Promise.all(['Flock','Onyx'].map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{SHEETS[n]=i;r()};i.onerror=()=>r();i.src='sprites/'+n+'.png'})))}
+function loadSheets(){return Promise.all(['Flock','Onyx','Suburbs'].map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{if(n==='Suburbs')ATLAS=i;else SHEETS[n]=i;r()};i.onerror=()=>r();i.src='sprites/'+n+'.png'})))}
 const M48={w:48,h:48,cx:24,gy:43},MFLOCK={w:96,h:64,cx:48,gy:56};
 const geneSheets={};
 function geneSheet(g){const k=g.join(',');if(geneSheets[k])return geneSheets[k];const c=document.createElement('canvas');c.width=c.height=288;const x=c.getContext('2d');const img=x.createImageData(288,288);const d=img.data;
@@ -367,6 +379,40 @@ function setClip(u,row){if(!u||!u.look||u.clip===5)return;u.clip=row;u.clipT=per
 function portrait(c,who,row=0,fr=0){const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,c.width,c.height);const L=lookOf(who);
  if(L){const m=L.m;const k=Math.min(c.width/m.w,c.height/m.h);x.drawImage(L.img,fr*m.w,row*m.h,m.w,m.h,(c.width-m.w*k)/2,(c.height-m.h*k)/2,m.w*k,m.h*k)}
  else if(who==='Onyx')x.drawImage(onyxSprite(),0,0,c.width,c.height)}
+/* Suburbs art kit: 32px atlas, three battlefield layouts per encounter */
+const TILENAMES=["lawn0","lawn1","lawn2","lawn3","lawn4","meadow0","meadow1","meadow2","meadow3","meadow4","clover0","clover1","clover2","clover3","clover4","dirt0","dirt1","dirt2","dirt3","dirt4","gravel0","gravel1","gravel2","gravel3","gravel4","asphalt0","asphalt1","asphalt2","asphalt3","asphalt4","charcoal0","charcoal1","charcoal2","charcoal3","charcoal4","straw0","straw1","straw2","straw3","straw4","mud0","mud1","mud2","mud3","mud4","brick0","brick1","brick2","brick3","slab0","slab1","slab2","slab3","terrace0","terrace1","terrace2","terrace3","plank0","plank1","plank2","plank3","blueTile0","blueTile1","blueTile2","blueTile3","flagstone0","flagstone1","flagstone2","flagstone3","pond0","verge0","pond1","verge1","pond2","verge2","pond3","verge3","pond4","verge4","pond5","verge5","pond6","verge6","pond7","verge7","pond8","verge8","pond9","verge9","pond10","verge10","pond11","verge11","pond12","verge12","pond13","verge13","pond14","verge14","pond15","verge15","ripples0","reeds0","embers0","ripples1","reeds1","embers1","ripples2","reeds2","embers2","ripples3","reeds3","embers3","lily0","lily1","lily2","lily3","daisies","buttercups","poppies","clover-patch","violets","toadstools","pebbles","fallen-leaves","bricks","paper","oil","twig","footprints","feathers","drain","grate","road-stripe","chalk-heart","road-crack","paint","fishbones","torn-flyer","can","carrot","bone","tennis-ball","socks","paw-prints","rubber-duck","bottle","pizza","bandage","fence-oak","fence-oak-hit","crate-oak","fence-white","fence-white-hit","crate-white","fence-blue","fence-blue-hit","crate-blue","fence-red","fence-red-hit","crate-red","bin-green","bin-green-used","bin-blue","bin-blue-used","bin-brown","bin-brown-used","bin-black","bin-black-used","bbq-kettle","bbq-charcoal","bbq-sunny","hedge","roses","hydrangea","brambles","topiary","lemon-tree","sunflowers","cactus","fern","mushroom-log","birdbath","statue","doghouse","postbox","hydrant","cone","roadblock","tyres","rubbish","trolley","bench","sofa","gnome","mower","bowl","cushion","scratching-post","fountain","dolly","toolbox","sacks","stump","rockery","pumpkins","compost"];
+const WORLDS=[[{"title":"Back garden","rows":[".T..d.TT.","..T.dd...","ff.ff.fff","...s..d..",".dd..Bdd.","..ww...cT",".www..T..","..w..s...",".T....dd.","........."],"objects":{}},{"title":"Compost corner","rows":["o..ppp.To",".T..p..T.","o.ffpff.o","..d.p..c.","TdB.p.ww.","Tdd.s.ww.","o...p..T.","..c.p...o",".o..p..o.","...ppp..."],"objects":{"0,0":"doghouse","8,0":"roses","0,2":"mower","8,2":"gnome","0,6":"compost","8,7":"mushroom-log","1,8":"hedge","7,8":"pumpkins"}},{"title":"The duck pond","rows":["o...p...o","..T.p..T.",".c..p..c.","o.wwpww.o","..wwpww..","..w.p.w..","o.s.p.s.o","T.ff.ff.T",".d..B..d.","o.d...d.o"],"objects":{"0,0":"sunflowers","8,0":"postbox","0,3":"brambles","8,3":"birdbath","0,6":"stump","8,6":"rockery","0,9":"hydrangea","8,9":"bench"}}],[{"title":"Bin alley","rows":["pppbpppbp","p.c.p.c.p","pp.ppp.pp","ddd.B.ddd",".T.....T.","f.ff.ff.f","..s......",".ww.c.TT.",".ww...TT.","........."],"objects":{}},{"title":"Fly tipping","rows":["bppoppppb","ppppppppo","pocpppcpp","ppppopppp","opddpddpo","ppp.B.ppp","pcpspppcp","pppopoppp","pTTpppTTp","o.ppppp.o"],"objects":{"3,0":"tyres","8,1":"trolley","1,2":"rubbish","4,3":"sofa","0,4":"roadblock","8,4":"cone","3,7":"sacks","5,7":"toolbox","0,9":"tyres","8,9":"trolley"}},{"title":"Loading bay","rows":["oppbppbpo","ppppppppp","ppccppcop","opppppppp",".Topppod.",".TpppBpd.","pppcpppsp","poppopppp","ppppppppo","opp...ppo"],"objects":{"0,0":"rubbish","8,0":"roadblock","7,2":"trolley","0,3":"tyres","2,4":"toolbox","6,4":"cone","1,7":"sofa","4,7":"sacks","8,8":"rubbish","0,9":"roadblock","8,9":"trolley"}}],[{"title":"Cul-de-sac","rows":["..TT.TT..",".T.dd.T..","...dBd...",".c.ddd.c.","....s....","wwf...fww","ww.....ww","...T.T...",".dd...dd.","........."],"objects":{}},{"title":"Roundabout","rows":["o.TpppT.o","..ppppp..","c.ppoppc.","oppdd.ppp","ppdBBddpp","ppsdddspp","ppppopppp","oTpppppTo","...ppp...","o..ppp..o"],"objects":{"0,0":"postbox","8,0":"hydrant","4,2":"cone","0,3":"bench","4,6":"mower","0,7":"hedge","8,7":"roadblock","0,9":"doghouse","8,9":"postbox"}},{"title":"Street party","rows":[".T.ppp.T.","...ppp..o","ocpppppc.",".ffpppff.","..dpppd..","o.BpspB.o",".ddpppdd.","..opppo..","oT.ppp.To","...ppp..."],"objects":{"8,1":"bench","0,2":"dolly","0,5":"postbox","8,5":"tyres","2,7":"cone","6,7":"roadblock","0,8":"hydrant","8,8":"gnome"}}],[{"title":"The Landlord's conservatory","rows":["ppppppppp","pc.ppp.cp","p..pBp..p","TT.....TT","dd.s.s.dd",".ff...ff.","...T.T...",".ww...ww.",".ww.s.ww.","........."],"objects":{}},{"title":"Orchid house","rows":["oppopoppo","ppppppppp","pocpBpcop","TpppppppT","TddpspddT","o.fpppf.o","..wpppw..","o.wpppw.o","T..ppp..T","o..ppp..o"],"objects":{"0,0":"fern","3,0":"topiary","5,0":"sunflowers","8,0":"birdbath","1,2":"statue","7,2":"cactus","0,5":"lemon-tree","8,5":"fountain","0,7":"cushion","8,7":"scratching-post","0,9":"fern","8,9":"topiary"}},{"title":"Royal terrace","rows":["opppopppo","ppppppppp","pcpppppcp","pTpppppTp","pwo.p.owp","pwwpppwwp","oppdBdppo","..fpspf..","oT..p..To","...opop.."],"objects":{"0,0":"statue","4,0":"scratching-post","8,0":"topiary","2,4":"bowl","6,4":"cushion","0,6":"fountain","8,6":"fern","0,8":"roses","8,8":"hydrangea","3,9":"lemon-tree","5,9":"statue"}}]];
+let ATLAS=null;const atlasIndex=Object.fromEntries(TILENAMES.map((name,i)=>[name,i]));
+const scatter=['daisies buttercups poppies clover-patch violets toadstools twig tennis-ball carrot bone fallen-leaves rubber-duck','oil grate paper bottle fishbones torn-flyer can socks pizza footprints bandage bricks','drain road-crack chalk-heart paint can paw-prints paper fallen-leaves pebbles tennis-ball','violets daisies feathers paw-prints clover-patch fallen-leaves buttercups poppies pebbles'].map(s=>s.split(' '));
+function makeTerrain(i,variant,seed){
+ const plan=WORLDS[i][variant],random=seeded(seed+41+i*927+variant*301);
+ return plan.rows.map((row,y)=>[...row].map((ch,x)=>{
+  const t={t:ch==='.'||ch==='s'?'g':ch,fire:0,v:Math.floor(random()*1000),shiny:ch==='s',prop:plan.objects[x+','+y],orig:ch};
+  if(ch==='f')t.hp=2;if(ch==='c')t.hp=1;
+  const paved='pBb'.includes(ch)||ch==='c'&&(i===1||i===3&&y<4)||ch==='o'&&(i===1||i===3&&y<4||i===2&&x>1&&x<7);
+  t.floor=paved?[variant===2?'plank':'dirt',variant===2?'slab':'brick',variant?'asphalt':'slab',variant===2?'blueTile':'terrace'][i]:['lawn','clover','meadow','clover'][i];
+  if(i===1&&paved&&x>1&&x<7)t.floor=variant===1?'gravel':'flagstone';
+  if(i===0&&variant===1&&x===0&&y>4&&'.o'.includes(ch))t.floor='mud';
+  if('p.'.includes(ch)&&random()<.26)t.detail=scatter[i][Math.floor(random()*scatter[i].length)];
+  if(ch==='p'&&i===2&&x===4&&y%2===0)t.detail='road-stripe';
+  return t}))}
+function paintGround(t,x,y,now){
+ const type=t.t,v=t.v,i=B.i,frame=(Math.floor(now/230)+v)%4;
+ const stamp=name=>{const k=atlasIndex[name];if(k===undefined)return;ctx.drawImage(ATLAS,k%16*32,(k>>4)*32,32,32,x*TS,y*TS,TS,TS)};
+ const floor=type==='x'?'charcoal':type==='d'?'straw':t.floor;
+ stamp(floor+v%(['brick','terrace','blueTile','flagstone','plank','slab'].includes(floor)?4:5));
+ if(type==='x')return;
+ const mask=fn=>[[0,-1],[1,0],[0,1],[-1,0]].reduce((s,[u,z],k)=>s+(fn(tile(x+u,y+z))?1<<k:0),0);
+ if(type==='w'){stamp('pond'+mask(o=>o&&o.t!=='w'));stamp('ripples'+frame);if(v%4===0)stamp('lily'+((v>>3)%4));return}
+ if('pBb'.includes(type))stamp('verge'+mask(o=>o&&['meadow','lawn','clover'].includes(o.floor)));
+ if(t.detail)stamp(t.detail);
+ if(type==='T')stamp('reeds'+frame);
+ if(type==='o')stamp(t.prop);
+ if(type==='f')stamp('fence-'+['oak','blue','red','white'][i]+(t.hp===1?'-hit':''));
+ if(type==='c')stamp('crate-'+['oak','red','blue','white'][i]);
+ if(type==='B'){stamp('bbq-'+['kettle','charcoal','sunny'][v%3]);stamp('embers'+frame)}
+ if(type==='b')stamp('bin-'+['green','brown','blue','black'][v%4]+(t.used?'-used':''));
+ if(type==='g'&&(t.orig==='c'||t.orig==='f'))stamp('twig')}
 /* tiles */
 const TILE={};
 function seeded(s){return()=>{s=(s*16807)%2147483647;return(s&65535)/65536}}
@@ -413,7 +459,7 @@ function sayRaw(who,text){lastSay=Date.now();const o=$('#onyx');if(!o)return;o.q
 
 /* ---------------- header ---------------- */
 function header(){
- $('#where').textContent=RUN&&RUN.stage!=null?('Overgrown Suburbs · '+(RUN.stage<FIGHTS.length?FIGHTS[RUN.stage].name:'Done')):'First playable test';
+ $('#where').textContent=RUN&&RUN.stage!=null?('Overgrown Suburbs · '+(RUN.stage<FIGHTS.length?(ATLAS?WORLDS[RUN.stage][RUN.variant[RUN.stage]].title:FIGHTS[RUN.stage].name):'Done')):'First playable test';
  $('#cur').textContent=RUN?('£'+RUN.pounds+' · GM '+RUN.gm):('£'+BANK.pounds+' · GM '+BANK.gm);
 }
 $('#spd').onclick=()=>{SPEEDF=SPEEDF===1?.5:1;$('#spd').textContent=SPEEDF===1?'1x':'2x'};
@@ -441,7 +487,7 @@ function rollRoster(){usedNames.clear();if(BANK.offers&&BANK.offers.list)BANK.of
 function statLine(s){return`<span>HP ${s.hp}</span><span>ATK ${s.atk}</span><span>DEF ${s.def}</span><span>SPD ${s.spd}</span><span>MOV ${s.mov}</span><span>LCK ${s.luck}</span>`}
 function partsHTML(g){return `<details class="parts"><summary>Parts</summary>${traits(g).parts.map(p=>`<div><b>${esc(p[0])}:</b> ${esc(p[1])}. ${esc(p[2].replace(/^Move: (\w+)$/,(m,k)=>AB[k].n+': '+AB[k].d))}</div>`).join('')}</details>`}
 function animalCard(a,extra=''){const s=baseStats(a);const sx=a.sex==='M'?'♂':'♀';
- return`<div class="nm">${esc(a.name)} <span style="opacity:.7">${sx}</span></div><div class="sp">${TR(a).n} · ${CL[a.cls].n}${TR(a).aff===a.cls?' (affinity)':''}${a.bought?' · recruited':''}</div>
+ return`<div class="nm">${esc(a.name)} <span style="opacity:.7">${sx}</span></div><div class="sp">${TR(a).n}${a.bought?' · recruited':''}</div><div class="clsline" style="color:${CL[a.cls].col}">${clsIcon(a.cls,18)}<b>${CL[a.cls].n}</b><span>${CL[a.cls].role}${TR(a).aff===a.cls?' · affinity ★':''}</span></div>
  <div>${a.quirks.map(q=>`<span class="tag" title="${esc(QK[q].d)}">${esc(q)}</span>`).join('')}${a.muts.map(m=>`<span class="tag m">${esc(MUT.find(x=>x.id===m).n)}</span>`).join('')}</div>
  <div class="stats">${a.hpNow!=null?`<span>HP ${a.hpNow}/${s.hp}</span><span>ATK ${s.atk}</span><span>DEF ${s.def}</span><span>SPD ${s.spd}</span><span>MOV ${s.mov}</span><span>LCK ${s.luck}</span>`:statLine(s)}</div>${extra}`}
 
@@ -459,19 +505,19 @@ function rollOffers(){const pool=['dog','cat','rat','pigeon',...NEWCOMERS.filter
  return out}
 function squadScreen(reroll){
  if(reroll||!ROSTER.length)rollRoster();
- if(!BANK.offers||BANK.offers.day!==BANK.day){BANK.offers={day:BANK.day,list:rollOffers()};saveBank(BANK)}
+ if(!BANK.offers||BANK.offers.day!==BANK.day||(BANK.offers.list||[]).some(a=>!CL[a.cls])){BANK.offers={day:BANK.day,list:rollOffers()};saveBank(BANK)}
  const n=()=>ROSTER.filter(x=>x.on).length;
  const locked=NEWCOMERS.filter(k=>!BANK.seen.includes(k));
- scr(`<div class="pad"><h2>${esc(CAT)}'s lab</h2><p class="muted">Day ${BANK.day}. Pick up to four animals and choose a class for each. A species' affinity class (★) gives +1 to its key stat. Open Parts to see what each body part does.</p>
+ scr(`<div class="pad"><h2>${esc(CAT)}'s lab</h2><p class="muted">Day ${BANK.day}. Pick up to four animals and choose a class for each. Each class boosts different stats and adds its own moves; a species' affinity class (★) gives one extra point. Open Parts to see what each body part does.</p>
  <div class="cards one" id="cards"></div>
  <div class="row"><button class="btn" id="start" type="button">Start the run</button><button class="btn alt" id="rr" type="button">New starters</button></div>
  <h2 style="font-size:22px;margin-top:20px">Today's recruits</h2><p class="muted">Three random animals turn up each day, drawn from the species you have met on runs, and you can take one of them. Hybrids turn up very rarely. Recruiting costs Genetic Material: you have <b id="gmhave">${BANK.gm}</b> GM banked. Three new ones arrive after each run.${locked.length?' Not met yet: '+locked.map(k=>SP[k].n).join(', ')+'.':''}</p>
  <div class="cards one" id="pool"></div>
- <p class="muted" style="margin-top:14px">Classes: Brawler (+2 HP, +1 Attack, Headbutt), Stalker (+1 Speed, +1 Luck, Pounce), Forager (+1 Luck, +1 Move, Regurgitate), Screecher (+1 Defence, +1 Speed, Shriek).</p></div>`);
+ <h2 style="font-size:22px;margin-top:20px">Classes</h2>${Object.keys(CL).map(k=>`<div class="clsline big" style="color:${CL[k].col}">${clsIcon(k,26)}<div><b>${CL[k].n}</b> <span>${CL[k].role}</span><div class="muted">${boosts(k)}. ${CL[k].blurb} ${CL[k].abs.map(x=>'<b>'+AB[x].n+':</b> '+AB[x].d).join(' ')}</div></div></div>`).join('')}</div>`);
  const wrap=$('#cards');
  const addCard=(a,i)=>{const d=document.createElement('div');const paint=()=>{d.className='card '+(a.on?'on':'off');d.style.cursor='default';d.innerHTML='';d.appendChild(spriteCanvas(a));
-   d.insertAdjacentHTML('beforeend',animalCard(a,`<div class="ctl"><label for="cls${i}">Class</label><select id="cls${i}">${Object.keys(CL).map(k=>`<option value="${k}" ${a.cls===k?'selected':''}>${CL[k].n}${TR(a).aff===k?' ★':''} · ${AB[CL[k].ab].n}</option>`).join('')}</select><button type="button" class="ab tog">${a.on?'In squad':'Staying home'}</button></div>${partsHTML(a.g)}`));
-   d.querySelector('select').onchange=e=>{a.cls=e.target.value;paint()};
+   d.insertAdjacentHTML('beforeend',animalCard(a,`<div class="clsgrid">${Object.keys(CL).map(k=>`<button type="button" class="clsb ${a.cls===k?'sel':''}" data-k="${k}" style="--c:${CL[k].col}">${clsIcon(k,22)}<span><b>${CL[k].n}${TR(a).aff===k?' ★':''}</b><small>${CL[k].role}</small><small>${boosts(k)}</small><small>${CL[k].abs.map(x=>AB[x].n).join(' + ')}</small></span></button>`).join('')}</div><div class="ctl"><button type="button" class="ab tog">${a.on?'In squad':'Staying home'}</button></div>${partsHTML(a.g)}`));
+   d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;paint()});
    d.querySelector('.tog').onclick=()=>{if(a.on&&n()===1)return;if(!a.on&&n()>=4){d.querySelector('.tog').textContent='Squad is full (4)';return}a.on=!a.on;paint()}};
   paint();wrap.appendChild(d)};
  ROSTER.forEach(addCard);
@@ -482,12 +528,12 @@ function squadScreen(reroll){
  paintPool();
  $('#rr').onclick=()=>{const keep=ROSTER.filter(a=>a.bought);rollRoster();keep.forEach(a=>{usedNames.add(a.name);ROSTER.push(a)});squadScreen(false)};
  $('#start').onclick=()=>{const sq=ROSTER.filter(a=>a.on);
-  RUN={stage:0,pounds:0,gm:0,squad:sq.map(a=>Object.assign(a,{hpNow:baseStats(a).hp})),fallen:[],eaten:0,seen:new Set(),kills:0,foes:FIGHTS.map(rollFoes)};ROSTER=[];routeScreen()};
+  RUN={stage:0,pounds:0,gm:0,squad:sq.map(a=>Object.assign(a,{hpNow:baseStats(a).hp})),fallen:[],eaten:0,seen:new Set(),kills:0,foes:FIGHTS.map(rollFoes),variant:FIGHTS.map(()=>R(0,2)),seed:R(1,99999)};ROSTER=[];routeScreen()};
 }
 
 function routeScreen(){
  const f=FIGHTS[RUN.stage];
- scr(`<div class="pad"><h2>Overgrown Suburbs</h2><div class="route">${FIGHTS.map((x,i)=>`<div class="node ${i<RUN.stage?'done':i===RUN.stage?'cur':''}"><div class="n">${i+1}</div><div><div class="px" style="font-size:17px">${esc(x.name)}${x.boss?' (boss)':''}</div><div class="muted">${i<RUN.stage?'Conquered':RUN.foes[i].map(z=>SP[z[0]].wild).join(', ')}</div></div></div>`).join('')}</div>
+ scr(`<div class="pad"><h2>Overgrown Suburbs</h2><div class="route">${FIGHTS.map((x,i)=>`<div class="node ${i<RUN.stage?'done':i===RUN.stage?'cur':''}"><div class="n">${i+1}</div><div><div class="px" style="font-size:17px">${esc(ATLAS?WORLDS[i][RUN.variant[i]].title:x.name)}${x.boss?' (boss)':''}</div><div class="muted">${i<RUN.stage?'Conquered':RUN.foes[i].map(z=>SP[z[0]].wild).join(', ')}</div></div></div>`).join('')}</div>
  <div class="node" style="border-color:var(--ink);align-items:flex-start"><div id="ro" style="flex:none"></div><div><b class="px">${esc(CAT)}:</b> ${esc(f.intro)}</div></div>
  <div class="row"><button class="btn" id="fight" type="button">Send them in</button></div>
  <h2 style="margin-top:18px;font-size:20px">Squad</h2><div class="cards" id="sq"></div></div>`);
@@ -527,12 +573,15 @@ function mkUnit(sp,side,x,y,a){const g=a?a.g:pick(GENES[sp]);const t=sp==='landl
  u.look=lookOf(u);if(a&&a.quirks.includes('Greedy')||t.perks.has('gut'))u.flags.stomach=true;if(t.perks.has('regrow'))u.flags.regen=true;return u}
 function startBattle(i){
  const F=FIGHTS[i];
- const map=F.map.map((row,y)=>row.split('').map((ch,x)=>{const t={t:ch,fire:0,v:(x*7+y*13)%3};if(ch==='.')t.t='g';if(ch==='s'){t.t='g';t.shiny=true}if(ch==='f')t.hp=2;if(ch==='c')t.hp=1;return t}));
+ const variant=RUN.variant[i];
+ const map=ATLAS?makeTerrain(i,variant,RUN.seed):F.map.map((row,y)=>row.split('').map((ch,x)=>{const t={t:ch,fire:0,v:(x*7+y*13)%3};if(ch==='.')t.t='g';if(ch==='s'){t.t='g';t.shiny=true}if(ch==='f')t.hp=2;if(ch==='c')t.hp=1;return t}));
+ const taken=new Set();const okT=t=>t&&!['f','c','B','b','o','w'].includes(t.t);
+ const snap=(x,y)=>{let best=null,bd=1e9;for(let yy=0;yy<ROWS;yy++)for(let xx=0;xx<COLS;xx++){if(!okT(map[yy][xx])||taken.has(xx+','+yy))continue;const d=Math.abs(xx-x)+Math.abs(yy-y)*1.5;if(d<bd){bd=d;best=[xx,yy]}}taken.add(best.join());return best};
  const units=[];
- RUN.squad.forEach((a,k)=>{const [x,y]=SPAWN[k];units.push(mkUnit(a.sp,'p',x,y,a))});
- RUN.foes[i].forEach(([sp,x,y])=>{units.push(mkUnit(sp,'e',x,y));if(sp!=='landlord')RUN.seen.add(sp)});
+ RUN.squad.forEach((a,k)=>{const [x,y]=snap(...SPAWN[k]);units.push(mkUnit(a.sp,'p',x,y,a))});
+ RUN.foes[i].forEach(([sp,x0,y0])=>{const [x,y]=snap(x0,y0);units.push(mkUnit(sp,'e',x,y));if(sp!=='landlord')RUN.seen.add(sp)});
  const cats=units.filter(u=>u.side==='p'&&perk(u,'loner'));if(cats.length===1){const c=cats[0];for(const k of['atk','def','spd','luck'])c.s[k]+=2;c.s.hp+=2;c.hp+=2;c.lone=true}
- B={F,i,map,units,corpses:[],fx:[],queue:[],qi:0,round:0,turn:null,over:false,shake:0,inspect:null,log:''};
+ B={F,i,map,units,title:ATLAS?WORLDS[i][variant].title:F.name,corpses:[],fx:[],queue:[],qi:0,round:0,turn:null,over:false,shake:0,inspect:null,log:''};
  scr(`<div id="queue"></div><div id="boardwrap"><canvas id="board"></canvas></div><div id="onyx"><canvas width="48" height="48" id="oc"></canvas><div class="say">…</div></div>
  <div id="panel"><div id="ucard"></div><div id="log"></div><div id="btns"></div></div>`);
  B.onyxRow=0;B.onyxT=0;
@@ -550,7 +599,7 @@ function startLoop(){cancelAnimationFrame(raf);const f=t=>{draw(t);raf=requestAn
 function stopLoop(){cancelAnimationFrame(raf);cv=null;window.onresize=null}
 const inb=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS;
 const tile=(x,y)=>inb(x,y)?B.map[y][x]:null;
-const SOLID=new Set(['f','c','B','b']);
+const SOLID=new Set(['f','c','B','b','o']);
 const unitAt=(x,y)=>B.units.find(u=>!u.dead&&u.x===x&&u.y===y);
 const foes=u=>B.units.filter(o=>!o.dead&&o.side!==u.side);
 const friends=u=>B.units.filter(o=>!o.dead&&o.side===u.side);
@@ -563,9 +612,9 @@ function draw(now){
  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.imageSmoothingEnabled=false;
  let sx=0,sy=0;if(B.shake>0){sx=(Math.random()-.5)*B.shake;sy=(Math.random()-.5)*B.shake;B.shake*=.85;if(B.shake<.4)B.shake=0}
  ctx.translate(sx,sy);
- for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=B.map[y][x];ctx.drawImage(tileImg(t.t,t.v),x*TS,y*TS,TS,TS);
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=B.map[y][x];if(ATLAS)paintGround(t,x,y,now);else ctx.drawImage(tileImg(t.t,t.v),x*TS,y*TS,TS,TS);
   if(t.shiny){const tw=Math.sin(now/200+x)*.5+.5;ctx.fillStyle='#f2c230';ctx.beginPath();ctx.arc(x*TS+TS*.5,y*TS+TS*.62,TS*.11,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle=`rgba(255,255,255,${tw})`;ctx.fillRect(x*TS+TS*.56,y*TS+TS*.48,TS*.06,TS*.06)}
-  if(t.t==='b'&&t.used){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x*TS,y*TS,TS,TS)}}
+  if(!ATLAS&&t.t==='b'&&t.used){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x*TS,y*TS,TS,TS)}}
  ctx.strokeStyle='rgba(0,0,0,.08)';ctx.lineWidth=1;for(let i=1;i<COLS;i++){ctx.beginPath();ctx.moveTo(i*TS,0);ctx.lineTo(i*TS,ROWS*TS);ctx.stroke()}for(let i=1;i<ROWS;i++){ctx.beginPath();ctx.moveTo(0,i*TS);ctx.lineTo(COLS*TS,i*TS);ctx.stroke()}
  const T=B.turn;
  if(T&&T.u.side==='p'&&!T.busy){
@@ -589,7 +638,8 @@ function draw(now){
   else ctx.drawImage(unitSprite(u),-sz/2,-sz,sz,sz);ctx.restore();ctx.filter='none';
   if(u.dead)continue;
   const hw=TS*.7,hx=cx-hw/2,hy=by+1-TS*.02;ctx.fillStyle=INK;ctx.fillRect(hx-1,hy-1,hw+2,5);ctx.fillStyle='#4a2a3a';ctx.fillRect(hx,hy,hw,3);ctx.fillStyle=u.side==='p'?'#5fd16a':'#ff5a46';ctx.fillRect(hx,hy,hw*Math.max(0,u.hp)/u.s.hp,3);
-  let ix=cx-TS*.45;const icons=[];if(u.st.hiss)icons.push(['#b65ae0','H']);if(u.st.stink)icons.push(['#7ab33a','S']);if(u.st.splat)icons.push(['#e8e2d0','P']);if(u.st.rooted)icons.push(['#e0a020','R']);if(u.st.poison)icons.push(['#5ac04a','V']);if(u.scav)icons.push(['#ff9a3a','+'+u.scav]);
+  if(u.cls){const bx=hx-TS*.1,byy=hy+1,r=TS*.13;ctx.fillStyle=CL[u.cls].col;ctx.beginPath();ctx.arc(bx,byy,r,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.stroke();ctx.save();ctx.translate(bx-r*.8,byy-r*.8);ctx.scale(r*1.6/20,r*1.6/20);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke(clsPaths[u.cls]||(clsPaths[u.cls]=new Path2D(ICONP[u.cls])));ctx.restore()}
+  let ix=cx-TS*.45;const icons=[];if(u.st.hiss)icons.push(['#b65ae0','H']);if(u.st.stink)icons.push(['#7ab33a','S']);if(u.st.splat)icons.push(['#e8e2d0','P']);if(u.st.rooted)icons.push(['#e0a020','R']);if(u.st.poison)icons.push(['#5ac04a','V']);if(u.st.pep)icons.push(['#7dff8a','↑']);if(u.scav)icons.push(['#ff9a3a','+'+u.scav]);
   ctx.font=`bold ${Math.round(TS*.22)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
   for(const [col,tx] of icons){const top=(u.dy)*TS+TS*.02;ctx.fillStyle=col;ctx.fillRect(ix,top,TS*.24,TS*.24);ctx.fillStyle=INK;ctx.fillText(tx,ix+TS*.12,top+TS*.13);ix+=TS*.26}
   if(u.instinct){const bx=cx+TS*.32,byy=u.dy*TS+TS*.1+Math.sin(now/120)*2;ctx.fillStyle='#ffd23a';ctx.beginPath();ctx.arc(bx,byy,TS*.15,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=INK;ctx.fillText('!',bx,byy+1)}
@@ -629,14 +679,14 @@ async function moveToward(u,cells,extra=0,maxDist=null){
  await moveAlong(u,pathTo(r,best.x,best.y));return true}
 
 /* ---------------- stats & combat ---------------- */
-const atkOf=u=>Math.max(0,u.s.atk+u.scav-(u.st.hiss?1:0)-(u.st.stink?2:0)+(perk(u,'furious')&&u.hp<u.s.hp/2?1:0)+(perk(u,'loyal')&&friends(u).some(o=>o!==u&&man(o,u)===1)?1:0)+(perk(u,'pack')?friends(u).filter(o=>o!==u&&perk(o,'pack')).length:0));
+const atkOf=u=>Math.max(0,u.s.atk+(u.st.pep?1:0)+u.scav-(u.st.hiss?1:0)-(u.st.stink?2:0)+(perk(u,'furious')&&u.hp<u.s.hp/2?1:0)+(perk(u,'loyal')&&friends(u).some(o=>o!==u&&man(o,u)===1)?1:0)+(perk(u,'pack')?friends(u).filter(o=>o!==u&&perk(o,'pack')).length:0));
 function addSt(t,k,v){if(perk(t,'unbothered')&&(k==='hiss'||k==='rooted'||k==='stink')){ftext(t.x,t.y,'unbothered','#fff',TS*.24);return}t.st[k]=v}
 const defOf=u=>u.s.def;
 function dodgeOf(t,a){let d=t.s.luck*.02;const tt=tile(t.x,t.y);if(tt&&tt.t==='T')d+=.2;if(perk(t,'flock'))d+=.2;if(perk(t,'slippery'))d+=.15;if(a&&TR(a).pred&&!TR(t).pred&&TR(t).size<TR(a).size)d+=.1;return d}
 function faceTo(a,t){if(t.x!==a.x)a.face=t.x>a.x?1:-1}
 async function lunge(a,t){faceTo(a,t);setClip(a,2);a.lx=(t.x-a.x)*TS*.35;a.ly=(t.y-a.y)*TS*.35;await wait(110)}
 async function strike(a,t,o={}){
- await lunge(a,t);
+ if(o.ranged){faceTo(a,t);setClip(a,3)}else await lunge(a,t);
  let hit=.92-dodgeOf(t,a)-(a.st.splat?.4:0)-(a.st.hiss?.15:0);if(o.sure)hit=1;hit=Math.max(.1,Math.min(.98,hit));
  if(perk(t,'feint')&&!t.feinted&&!o.sure){t.feinted=true;hit=0;ftext(t.x,t.y-.3,'feint','#fff',TS*.24)}
  if(Math.random()>hit){ftext(t.x,t.y,'MISS','#e0e0e0');a.st.splat=0;if(a.side==='p')say('miss',{n:a.name});await wait(250);return false}
@@ -715,8 +765,9 @@ function targetsFor(u,ab){
   case'spit':return en.filter(o=>man(o,u)<=3).map(o=>({x:o.x,y:o.y,u:o}));
   case'lunge':return en.filter(o=>man(o,u)<=3&&(man(o,u)===1||adj(o).some(p=>canEnd(p.x,p.y,u)))).map(o=>({x:o.x,y:o.y,u:o}));
   case'pounce':return en.filter(o=>man(o,u)<=4&&(man(o,u)===1||adj(o).some(p=>canEnd(p.x,p.y,u)))).map(o=>({x:o.x,y:o.y,u:o}));
-  case'regurg':return al.filter(o=>man(o,u)===1&&(o.hp<o.s.hp||o.st.stink)).map(o=>({x:o.x,y:o.y,u:o,ally:true}));
+  case'regurg':return al.filter(o=>man(o,u)===1).map(o=>({x:o.x,y:o.y,u:o,ally:true}));
   case'shriek':return en.some(o=>man(o,u)<=2)?[{x:u.x,y:u.y,self:true}]:[];
+  case'lob':return en.filter(o=>man(o,u)<=4).map(o=>({x:o.x,y:o.y,u:o}));
   case'eat':return B.corpses.filter(c=>!c.eaten&&man(c,u)<=1).map(c=>({x:c.x,y:c.y,c}));
  }return[]}
 function fetchDests(u){const out=[];for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const d=Math.abs(x-u.x)+Math.abs(y-u.y);if(d<1||d>3)continue;const t=tile(x,y);if(unitAt(x,y))continue;if(t.t==='w'||t.t==='B'||standable(x,y))out.push({x,y})}return out}
@@ -729,8 +780,9 @@ async function doAbility(u,ab,tg){
   case'payload':{setClip(u,3);faceTo(u,tg.u);u.z=10;await projectile(u,tg.u,'#efe8d6');u.z=0;ftext(tg.x,tg.y,'SPLAT','#efe8d6',TS*.36);burst(tg.x,tg.y,['#efe8d6','#c8c0a8','#8a8270'],14,2);tg.u.st.splat=2;await hurt(tg.u,2,u);if(u.side==='p')say('poop');B.log=`${n} drops a payload on ${tg.u.name}. It will aim worse.`;break}
   case'headbutt':{const t=tg.u;await strike(u,t,{mult:.75});if(!t.dead){await push(t,t.x-u.x,t.y-u.y,u)}B.log=`${n} headbutts ${t.name}.`;break}
   case'pounce':case'lunge':{const t=tg.u;const fromGrass=ab==='pounce'&&tile(u.x,u.y).t==='T';if(man(u,t)>1){const spots=adj(t).filter(p=>canEnd(p.x,p.y,u)).sort((a,b)=>man(a,u)-man(b,u));const s=spots[0];u.z=TS*.5;u.x=s.x;u.y=s.y;await wait(200);u.z=0;await arrive(u)}if(!u.dead){await strike(u,t,ab==='lunge'?{mult:1.25,sure:true}:{mult:fromGrass?2:1.5});B.log=ab==='lunge'?`${n} lunges at ${t.name}.`:`${n} pounces${fromGrass?' from the tall grass (2x)':''}.`}break}
-  case'regurg':{const t=tg.u;setClip(u,3);faceTo(u,t);ftext(u.x,u.y,'HURK','#c8e07a',TS*.34);burst(u.x,u.y,['#c8b060','#a89040','#e0d080'],14,2);await wait(250);t.st.stink=0;await heal(t,5);B.log=`${n} regurgitates lunch into ${t.name}'s mouth. Heals 5.`;break}
-  case'shriek':{setClip(u,3);ftext(u.x,u.y,'SKREEE','#ffd23a',TS*.36);B.shake=6;for(const o of foes(u).filter(o=>man(o,u)<=2)){addSt(o,'rooted',1);o.lx=(o.x-u.x)*5}B.log=`${n} shrieks. Nearby enemies can't move next turn.`;await wait(300);break}
+  case'regurg':{const t=tg.u;setClip(u,3);faceTo(u,t);ftext(u.x,u.y,'HURK','#c8e07a',TS*.34);burst(u.x,u.y,['#c8b060','#a89040','#e0d080'],14,2);await wait(250);t.st.stink=0;t.st.pep=2;ftext(t.x,t.y-.3,'+1 ATK','#7dff8a',TS*.26);await heal(t,5);B.log=`${n} regurgitates lunch into ${t.name}'s mouth. Heals 5.`;break}
+  case'lob':{const t=tg.u;faceTo(u,t);setClip(u,3);await projectile(u,t,pick(['#8a5a2b','#9aa0a8','#c8b060']));const hit=await strike(u,t,{mult:.75,ranged:true});if(hit)burst(t.x,t.y,['#8a5a2b','#9aa0a8','#c8b060'],8,2);B.log=`${n} lobs ${pick(['a tin can','half a kebab','a used nappy','a garden gnome','a shoe','something wet'])} at ${t.name}.`;break}
+  case'shriek':{setClip(u,3);ftext(u.x,u.y,'SKREEE','#ffd23a',TS*.36);B.shake=6;for(const o of foes(u).filter(o=>man(o,u)<=2)){addSt(o,'rooted',1);addSt(o,'hiss',2);o.lx=(o.x-u.x)*5}B.log=`${n} shrieks. Nearby enemies can't move next turn.`;await wait(300);break}
   case'mug':{const t=tg.u;setClip(u,3);const hit=await strike(u,t,{mult:.6});if(hit){if(u.side==='p'){RUN.pounds+=6;header();ftext(u.x,u.y-.3,'+£6','#ffd23a')}else if(RUN.pounds>0){const st=Math.min(6,RUN.pounds);RUN.pounds-=st;header();ftext(u.x,u.y-.3,'-£'+st,'#ffd23a');say('stolen')}if(!t.dead)addSt(t,'hiss',2)}B.log=`${n} mugs ${t.name}.`;break}
   case'honk':{setClip(u,3);ftext(u.x,u.y,'HONK','#ffd23a',TS*.5);B.shake=8;await wait(200);for(const o of foes(u).filter(o=>man(o,u)<=2)){addSt(o,'hiss',2);if(man(o,u)===1&&!o.dead)await push(o,o.x-u.x,o.y-u.y,u)}B.log=`${n} honks. Everything nearby regrets being nearby.`;break}
   case'spit':{const t=tg.u;faceTo(u,t);setClip(u,3);await projectile(u,t,'#5ac04a');ftext(t.x,t.y,'SPLAT','#5ac04a',TS*.34);burst(t.x,t.y,['#5ac04a','#a8d05a','#2f7a3a'],12,2);t.st.poison=3;await hurt(t,1,u);B.log=`${n} spits toxins at ${t.name}. Poisoned for 3 turns.`;break}
@@ -781,7 +833,7 @@ async function battleLoop(){
   let preMoved=false;
   if(u.instinct&&u.side==='p'){preMoved=await runInstinct(u);if(checkEnd())break;if(u.dead)continue}
   if(u.side==='p')await playerTurn(u,preMoved);else await aiTurn(u);
-  if(!u.dead){if(u.st.hiss)u.st.hiss--;if(u.st.stink)u.st.stink--;if(u.st.splat)u.st.splat--;u.st.rooted=0;if(u.side==='p')rollInstinct(u)}
+  if(!u.dead){if(u.st.hiss)u.st.hiss--;if(u.st.stink)u.st.stink--;if(u.st.splat)u.st.splat--;if(u.st.pep)u.st.pep--;u.st.rooted=0;if(u.side==='p')rollInstinct(u)}
   if(checkEnd())break;
  }
  B.cur=null;B.turn=null;renderPanel();await wait(700);finishBattle()}
@@ -809,7 +861,7 @@ async function tap(x,y){
  if(T.mode==='fetch2'){const tg=T.targets.find(t=>t.x===x&&t.y===y);if(!tg){T.mode='idle';T.ab=null;T.targets=[];renderPanel();return}T.busy=true;renderPanel();await fetchThrow(T.u,T.fetchT,tg);T.busy=false;T.acted=true;afterStep();return}
  if(!T.moved&&T.reach){const r=T.reach.get(key(x,y));if(r&&!(x===T.u.x&&y===T.u.y)){T.busy=true;T.prev={x:T.u.x,y:T.u.y,hp:T.u.hp};renderPanel();const hadShiny=tile(x,y).shiny||tile(x,y).fire>0;await moveAlong(T.u,pathTo(T.reach,x,y));T.busy=false;T.moved=true;if(hadShiny)T.prev=null;afterStep();return}}
  inspectAt(x,y)}
-function inspectAt(x,y){const u=unitAt(x,y);B.inspect=u&&u!==B.cur?u:null;const t=tile(x,y);if(!u){const names={g:'Grass',T:'Tall grass: +20% dodge, Stalkers pounce from it for 2x',d:'Dry grass: burns easily',w:'Pond: most animals can\'t walk on it, and hate landing in it',p:'Paving',f:'Fence: blocks movement. Rats gnaw through it',c:'Crate: smash it for loot',B:'BBQ: attack it or fling something into it for fire',b:'Wheelie bin: rats love it',x:'Scorched ground'};B.log=(names[t.t]||'')+(t.fire?' (on fire)':'')+(t.shiny?' A shiny bottle cap: +£8 to whoever steps on it.':'')+(B.corpses.some(c=>c.x===x&&c.y===y&&!c.eaten)?' A corpse. Edible.':'')}renderPanel()}
+function inspectAt(x,y){const u=unitAt(x,y);B.inspect=u&&u!==B.cur?u:null;const t=tile(x,y);if(!u){const names={o:'Scenery: blocks the way, but flyers pass over it',g:'Grass',T:'Tall grass: +20% dodge, Stalkers pounce from it for 2x',d:'Dry grass: burns easily',w:'Pond: most animals can\'t walk on it, and hate landing in it',p:'Paving',f:'Fence: blocks movement. Rats gnaw through it',c:'Crate: smash it for loot',B:'BBQ: attack it or fling something into it for fire',b:'Wheelie bin: rats love it',x:'Scorched ground'};B.log=(names[t.t]||'')+(t.fire?' (on fire)':'')+(t.shiny?' A shiny bottle cap: +£8 to whoever steps on it.':'')+(B.corpses.some(c=>c.x===x&&c.y===y&&!c.eaten)?' A corpse. Edible.':'')}renderPanel()}
 
 /* ---------------- AI ---------------- */
 function lineTargets(e){const out=[];for(const [dx,dy] of DIRS){const cells=[];let hitP=false;for(let i=1;i<=3;i++){const x=e.x+dx*i,y=e.y+dy*i;const t=tile(x,y);if(!t||SOLID.has(t.t))break;cells.push({x,y});const o=unitAt(x,y);if(o&&o.side==='p')hitP=true}if(hitP)out.push({dx,dy,cells})}return out}
@@ -849,13 +901,13 @@ async function aiTurn(e){
 /* ---------------- UI ---------------- */
 function renderQueue(){const q=$('#queue');if(!q||!B)return;const rest=B.queue.slice(B.qi-1).filter(u=>!u.dead);const next=aliveSorted();
  q.innerHTML=rest.map((u,i)=>`<div class="q ${u.side==='e'?'e':''} ${i===0&&B.cur===u?'now':''}" title="${esc(u.name)}"><img alt="${esc(u.name)}" src="${spriteURL(u)}"></div>`).join('')+`<div class="sep">next</div>`+next.map(u=>`<div class="q ${u.side==='e'?'e':''}" style="opacity:.55"><img alt="" src="${spriteURL(u)}"></div>`).join('')}
-function abBtn(id,label,sub,on,sel,cls=''){return`<button type="button" class="ab ${sel?'sel':''} ${cls}" data-ab="${id}" ${on?'':'disabled'}>${esc(label)}<small>${esc(sub)}</small></button>`}
+function abBtn(id,label,sub,on,sel,cls=''){return`<button type="button" class="ab ${sel?'sel':''} ${cls}" ${cls==='cls'&&B&&B.turn?'style="border-color:'+CL[B.turn.u.cls].col+'"':''} data-ab="${id}" ${on?'':'disabled'}>${esc(label)}<small>${esc(sub)}</small></button>`}
 function renderPanel(){
  if(!B||!$('#ucard'))return;
  const T=B.turn;const u=B.inspect||B.cur;
  const uc=$('#ucard');
- if(u){const sx=u.a?(u.a.sex==='M'?' ♂':' ♀'):'';const st=[];if(u.st.hiss)st.push('hissed');if(u.st.stink)st.push('stinking');if(u.st.splat)st.push('pooped on');if(u.st.rooted)st.push('stunned');if(u.st.poison)st.push('poisoned');if(u.scav)st.push('+'+u.scav+' ATK from death nearby');if(u.lone)st.push('lone cat +2');
-  uc.innerHTML=`<canvas width="48" height="48"></canvas><div style="flex:1"><div class="nm">${esc(u.name)}${sx} <span class="sub">${u.side==='e'?'enemy':''}${B.inspect?' (inspecting)':''}</span></div><div class="sub">${TR(u).n}${u.cls?' · '+CL[u.cls].n:''}${u.quirks.length?' · '+u.quirks.join(', '):''}${u.a&&u.a.muts.length?' · '+u.a.muts.map(m=>MUT.find(x=>x.id===m).n).join(', '):''}</div>
+ if(u){const sx=u.a?(u.a.sex==='M'?' ♂':' ♀'):'';const st=[];if(u.st.hiss)st.push('hissed');if(u.st.stink)st.push('stinking');if(u.st.splat)st.push('pooped on');if(u.st.rooted)st.push('stunned');if(u.st.poison)st.push('poisoned');if(u.st.pep)st.push('pepped up +1 ATK');if(u.scav)st.push('+'+u.scav+' ATK from death nearby');if(u.lone)st.push('lone cat +2');
+  uc.innerHTML=`<canvas width="48" height="48"></canvas><div style="flex:1"><div class="nm">${esc(u.name)}${sx} <span class="sub">${u.side==='e'?'enemy':''}${B.inspect?' (inspecting)':''}</span></div><div class="sub">${TR(u).n}${u.cls?' · <b style="color:'+CL[u.cls].col+'">'+CL[u.cls].n+'</b>':''}${u.quirks.length?' · '+u.quirks.join(', '):''}${u.a&&u.a.muts.length?' · '+u.a.muts.map(m=>MUT.find(x=>x.id===m).n).join(', '):''}</div>
   <div class="sub">HP ${Math.max(0,u.hp)}/${u.s.hp} · ATK ${atkOf(u)} DEF ${u.s.def} SPD ${u.s.spd} MOV ${u.s.mov} LCK ${u.s.luck}${st.length?' · <span class="warn">'+st.join(', ')+'</span>':''}</div>
   <div class="sub">${[...TR(u).perks].map(p=>PERK[p].split(':')[0]).join(', ')}</div>
   ${u.instinct?`<div class="sub warn">Instinct next turn: ${INST[u.instinct]}</div>`:''}<div class="hp"><i style="width:${Math.max(0,u.hp)/u.s.hp*100}%;background:${u.side==='p'?'#4caf50':'#e0533f'}"></i></div></div>`;
@@ -865,8 +917,8 @@ function renderPanel(){
  const bt=$('#btns');
  if(!T||T.u.side!=='p'){bt.innerHTML=B.over?'':`<div class="muted" style="grid-column:1/-1;text-align:center;padding:12px">${B.cur&&B.cur.side==='e'?esc(B.cur.name)+' is thinking about violence…':'…'}</div>`;return}
  const me=T.u;const can=ab=>!T.acted&&!T.busy&&!(me.cd[ab]>0)&&targetsFor(me,ab).length>0;
- const cab=CL[me.cls].ab;const cdt=ab=>me.cd[ab]>0?`ready in ${me.cd[ab]}`:'';
- bt.innerHTML=abBtn('attack',TR(me).bite,'adjacent',can('attack'),T.ab==='attack')+TR(me).moves.map(m=>abBtn(m,AB[m].n,cdt(m)||'part move',can(m),T.ab===m)).join('')+abBtn(cab,AB[cab].n,cdt(cab)||CL[me.cls].n,can(cab),T.ab===cab)
+ const cabs=CL[me.cls].abs;const cdt=ab=>me.cd[ab]>0?`ready in ${me.cd[ab]}`:'';
+ bt.innerHTML=abBtn('attack',TR(me).bite,'adjacent',can('attack'),T.ab==='attack')+TR(me).moves.map(m=>abBtn(m,AB[m].n,cdt(m)||'part move',can(m),T.ab===m)).join('')+cabs.map(c=>abBtn(c,AB[c].n,cdt(c)||CL[me.cls].n,can(c),T.ab===c,'cls')).join('')
   +abBtn('eat','Eat','downed enemy',can('eat'),T.ab==='eat')+abBtn('undo','Undo move','',!!(T.moved&&!T.acted&&T.prev&&!T.busy),false)+abBtn('end','End turn',T.moved?(T.acted?'':'skip action'):(T.acted?'skip move':'wait'),!T.busy,false,'end');
  bt.querySelectorAll('button').forEach(b=>b.onclick=()=>btn(b.dataset.ab));
  if(!B.log&&!T.moved&&!T.acted)$('#log').textContent=me.st.rooted?`${me.name} is stunned and can't move this turn.`:`${me.name}'s turn. Tap a blue tile to move, or pick an action.`;

@@ -19,10 +19,11 @@ Then visit http://localhost:8000. It is laid out for a phone screen.
 - `index.html`: the whole game (rules, screens, combat, AI) in plain JavaScript on a canvas.
 - `cast.js`: the sprite generator. It draws any animal from nine genes (tail, hind legs, body, front legs, ears, head, eyes, coat, markings), so hybrids are drawn live.
 - `sprites/Flock.png`, `sprites/Onyx.png`: sheets for the pigeon flock and Onyx.
+- `sprites/Suburbs.png`: the Suburbs tile atlas (32 px cells). Tile names and the three battlefield layouts per fight are embedded in `index.html`.
 
 ## What is in
 
-- Squad of up to four, random names, sexes and quirks, a class chosen per animal.
+- Squad of up to four, random names, sexes and quirks, a class chosen per animal (Brawler, Slinger, Stalker or Quack).
 - Grid fights with a shared Speed turn queue, terrain that burns and breaks, eating downed enemies, instincts.
 - Body parts decide stats, moves and perks. Eight Suburbs species: dog, cat, rat, pigeon, raccoon, goose, newt, fox.
 - Daily recruits: three random animals from species already met, pick one, hybrids very rare.
