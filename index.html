@@ -692,14 +692,14 @@ const inKennel=a=>!!(BANK.kennel&&BANK.kennel.until>Date.now()&&BANK.kennel.ids.
 const PERV=['They are busy. So, apparently, are you. Pervert.','Stop tapping the kennel, you absolute creep.','I am conducting science in there. You are conducting yourself like a weirdo.','No, you may not watch. What is wrong with you?','Every tap is logged. The file is labelled "Deviant".','It is two animals in a shed, not a matinee. Move along, pervert.','Knock again and I shall have you neutered.','I have seen things through that door I cannot unsee. You want to see them on purpose. Creep.','Privacy is a basic right. Not theirs, obviously. But you are still a weirdo.','Do you press your face against other people\'s windows as well? Do not answer that.','Hands where I can see them, you grubby little voyeur.','I would say get a hobby, but I fear this is the hobby.'];
 let GARDEN=null;
 function gardenScene(cv,pick){
- /* Marley's garden kit: a blank 20x20 isometric lawn, 1280x864 at native size, with only the boundary, the gate, Onyx's house and the
-    gene lab kennel on it. The screen shows a 576-wide window that you drag around. Positions are in cells; iso() turns them into pixels. */
- const GK=window.GARDENKIT||{tiles:[],ground:[],props:[],house:[7,1],kennel:[1,7],gate:[9.5,19]};
+ /* Marley's garden kit: a blank 20x20 isometric lawn, 1280x864 at native size, with only the boundary, the intake gate, the rest home, Onyx's house
+    and the gene lab kennel on it. The screen shows a 576-wide window that you drag around. Positions are in cells; iso() turns them into pixels. */
+ const GK=window.GARDENKIT||{tiles:[],ground:[],props:[],house:[7,1],kennel:[1,7],gate:[9.5,19],rest:[15,1.5]};
  const W=1280,H=864,VW=576,TOP=70,BOT=846,cw=cv.clientWidth||350,VH=Math.round(Math.max(360,Math.min(720,VW*Math.max(300,window.innerHeight*.6)/cw)));
  const S=Math.max(2,Math.min(4,Math.ceil(cw*(window.devicePixelRatio||1)/VW)));cv.width=VW*S;cv.height=VH*S;const g=cv.getContext('2d');
  const iso=(x,y)=>[640+32*(x-y),185+16*(x+y)],cell=(u,v)=>{const a=(u-640)/32,b=(v-185)/16;return[(a+b)/2,(b-a)/2]};
  const st=(c,n,u,v)=>{if(KIT&&KIT[n])kstamp(c,n,u,v)};
- const [HU,HV]=iso(...GK.house),[KU,KV]=iso(...GK.kennel),[GU,GV]=iso(...GK.gate),[RU,RV]=iso(15,2.6);
+ const [HU,HV]=iso(...GK.house),[KU,KV]=iso(...GK.kennel),[GU,GV]=iso(...GK.gate),[RU,RV]=iso(...(GK.rest||[15,1.5]));
  const cam={x:(W-VW)/2,y:TOP};const clampCam=()=>{cam.x=Math.max(0,Math.min(W-VW,cam.x));cam.y=Math.max(TOP,Math.min(BOT-VH,cam.y))};
  cv._view=()=>({x:cam.x,y:cam.y,w:VW,h:VH});cv._pan=(x,y)=>{cam.x=x;cam.y=y;clampCam()};
  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');b.imageSmoothingEnabled=false;
@@ -707,11 +707,11 @@ function gardenScene(cv,pick){
  if(!KIT){b.fillStyle='#5aa84a';b.beginPath();b.moveTo(640,169);b.lineTo(1280,489);b.lineTo(640,809);b.lineTo(0,489);b.fill()}
  GK.ground.forEach((row,y)=>{for(let x=0;x<row.length;x++){const [u,v]=iso(x,y);if(x===19||y===19)st(b,x===19&&y===19?'edge-corner':x===19?'edge-right':'edge-left',u,v);st(b,GK.tiles[row.charCodeAt(x)-97],u,v)}});
  /* everything that stands up is depth sorted with the animals, so they can walk behind the hedge and in front of the fence */
- const props=GK.props.map(([k,x,y])=>({k,x,y,d:x+y+(k==='onyx-house0'||k==='gene-kennel0'?1:0)}));
+ const props=GK.props.map(([k,x,y])=>({k,x,y,d:x+y+(k==='onyx-house0'||k==='gene-kennel0'?1:0),loop:/0$/.test(k)&&KIT&&KIT[k.slice(0,-1)+'3']?k.slice(0,-1):''}));
  const spot=()=>[4+Math.random()*14,4+Math.random()*14],near=()=>[5+Math.random()*6,5+Math.random()*6];
  const actors=BANK.den.map(a=>{const[x,y]=near();return{a,x,y,tx:x,ty:y,wait:Math.random()*3000,flip:Math.random()<.5,react:-1e9}});
- BANK.retired.slice(-6).forEach((a,k)=>actors.push({a,x:12.5+k,y:2.6,retired:true,flip:k%2===0,react:-1e9}));
- const SPOTS=[{id:'kennel',x:KU-104,y:KV-180,w:208,h:226,label:''},{id:'run',x:HU-104,y:HV-180,w:208,h:226,label:'WAR ROOM',lx:HU-44,ly:HV+62},{id:'rec',x:GU-56,y:GV-76,w:112,h:110,label:BANK.offers.taken?'THE GATE':'RECRUITS!',lx:GU+2,ly:GV-70},{id:'den',x:RU-110,y:RV-110,w:230,h:150,label:'RETIRED',lx:RU,ly:RV-78}];
+ BANK.retired.slice(-6).forEach((a,k)=>actors.push({a,x:13.2+k*.9,y:3.3+(k%2)*.5,retired:true,flip:k%2===0,react:-1e9}));
+ const SPOTS=[{id:'kennel',x:KU-104,y:KV-180,w:208,h:226,label:''},{id:'run',x:HU-104,y:HV-180,w:208,h:226,label:'WAR ROOM',lx:HU-44,ly:HV+62},{id:'rec',x:GU-70,y:GV-130,w:140,h:160,label:BANK.offers.taken?'':'NEW STRAYS!',lx:GU,ly:GV-128},{id:'den',x:RU-104,y:RV-140,w:208,h:190,label:''}];
  const PX='"Pixelify Sans",monospace',UI='system-ui,-apple-system,"Segoe UI",sans-serif';
  /* signs are little cream boards with an ink border and a pointer; names are outlined pixel text with no box, so they don't cover the animals */
  const tag=(s,x,y,hot)=>{g.font='700 15px '+PX;g.textAlign='center';const w=(Math.ceil(g.measureText(s).width)+17)&~1;x=Math.round(Math.max(w/2+2,Math.min(W-w/2-2,x)));const l=x-w/2,t=y-17;
@@ -756,7 +756,7 @@ function gardenScene(cv,pick){
   items.sort((p,q)=>p.d-q.d).forEach(it=>{if(it.o)return drawActor(it.o,now);const p=it.p,[u,v]=iso(p.x,p.y);
    if(p.k==='gene-kennel0')return drawKennel(now);
    if(p.k==='onyx-house0'){st(g,'onyx-house'+Math.floor(now/240)%4,u,v);if(SHEETS.Onyx)g.drawImage(SHEETS.Onyx,Math.floor(now/150)%6*48,0,48,48,u-25,v-58,28,28);return}
-   st(g,p.k,u,v)});
+   st(g,p.loop?p.loop+Math.floor(now/240)%4:p.k,u,v)});
   kennelLabels(now);
   SPOTS.forEach(s=>s.label&&tag(s.label,s.lx,s.ly,s.id==='rec'&&!BANK.offers.taken));
   {const placed=[];g.font='600 16px '+PX;actors.filter(o=>!o.inside).map(o=>({o,p:iso(o.x,o.y)})).sort((p,q)=>p.p[1]-q.p[1]).forEach(({o,p})=>{const w=g.measureText(o.a.name).width+10;let x=Math.max(w/2+1,Math.min(W-w/2-1,p[0])),y=p[1]+21;for(let k=0;k<4&&placed.some(r=>Math.abs(r.x-x)<(r.w+w)/2&&Math.abs(r.y-y)<17);k++)y+=17;placed.push({x,y,w});nameTag(o.a.name,x,y,o===drag?'#ffd23a':o.a.feral?'#ff8a75':o.retired?'#cfaacd':'#fff4bb')})}
@@ -783,7 +783,7 @@ function gardenScene(cv,pick){
  cv.onpointerup=cv.onpointercancel=e=>{const d=down;down=null;const at=ptr;ptr=null;if(!d)return;const o=d.o;if(!o&&d.moved)return;
   if(o&&d.moved){drag=null;
    if(e.type==='pointerup'&&at&&overKennel(at[0]+cam.x,at[1]+cam.y)&&kennel.length<2&&!busy)enter(o);
-   else{o.x=Math.max(3.6,o.x);o.y=Math.max(o.retired?1.6:3.6,o.y);if(!o.retired){[o.tx,o.ty]=spot();o.wait=900}}
+   else{o.x=Math.max(3.6,o.x);o.y=Math.max(o.retired?3.1:3.6,o.y);if(!o.retired){[o.tx,o.ty]=spot();o.wait=900}}
    return}
   if(o){o.react=performance.now();o.wait=Math.max(o.wait||0,1500);pick('animal',o.a);return}
   const sp=SPOTS.find(q=>d.x>=q.x&&d.x<q.x+q.w&&d.y>=q.y&&d.y<q.y+q.h);if(!sp)return;
@@ -877,7 +877,7 @@ function homeScreen(){
 
 /* ---------------- tutorial ---------------- */
 const TUT={
- garden:[['#garden','This is the back garden. My army lives out here between missions. Every animal you own wanders about in it, and the retired ones doze in the corner by the house.'],
+ garden:[['#garden','This is the back garden. My army lives out here between missions. Every animal you own wanders about in it, and the retired ones doze at the rest home.'],
   ['#garden','The garden is bigger than the screen. Drag the grass to look around. The arrows at the edges show where there is more.'],
   ['#garden','Tap any animal to look it over: its stats, body parts, quirks and class. You can change its class from there. They enjoy the attention. I do not care either way.'],
   ['#cur','Your funds. £ is money, for upgrades later on. GM is Genetic Material, which pays for new recruits. You earn both on runs.'],
