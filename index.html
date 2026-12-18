@@ -239,11 +239,13 @@ const MUT=[
 ];
 const NAMES=['Sir Leaks-a-Lot','Kevin the Unwell','Gary Two-Teeth','Damp Steven','Princess Gravel','Big Moist Terry','Bin Juice Brenda','Toothless Derek','Captain Itch','Mildred the Moist','Reginald Fleabottom','Clive (Allegedly)','Wet Pete','Doctor Sneeze','Susan From Accounts','Lil Grease','Lord Wobblechin','Nugget the Damned','Crusty Pauline','Hairy Barry','Mr Biscuits','Gaz','Duchess Drool','Uncle Gravy','Sally Sixlegs','The Accountant','Moist Maurice','Brian, Briefly','Wonky Doreen','Sergeant Sniff'];
 
+/* The Landlord's opening exchange, word for word from Marley's boss kit. O = Onyx, L = The Landlord. */
+const LANDLORD_OPEN=[['L','Oh, '+'{c}'+'. Still calling it an empire? Your mum put your name on the bowl in felt tip.'],['O','That woman is my staff. And you’re on my fucking lawn.'],['L','Our lawn. I had the fence moved on Tuesday.']];
 const FIGHTS=[
  {name:'Back garden',map:['.T..d.TT.','..T.dd...','ff.ff.fff','...s..d..','.dd..Bdd.','..ww...cT','.www..T..','..w..s...','.T....dd.','.........'],budget:4,slots:[[1,0],[4,1],[7,1],[3,1]],intro:'A back garden. The locals look soft. They are not expecting an army. Nobody ever is.'},
  {name:'Bin alley',map:['pppbpppbp','p.c.p.c.p','pp.ppp.pp','ddd.B.ddd','.T.....T.','f.ff.ff.f','..s......','.ww.c.TT.','.ww...TT.','.........'],budget:5,slots:[[1,0],[5,0],[4,1],[0,2]],intro:'Bin alley. It smells of ambition and old nappies. Anything with a mask is after my money.'},
  {name:'Cul-de-sac',map:['..TT.TT..','.T.dd.T..','...dBd...','.c.ddd.c.','....s....','wwf...fww','ww.....ww','...T.T...','.dd...dd.','.........'],budget:7,slots:[[4,0],[1,1],[7,0],[8,2]],intro:'A cul-de-sac. The strays here think they run it. Only one of us runs anything.'},
- {name:"The Landlord's conservatory",map:['ppppppppp','pc.ppp.cp','p..pBp..p','TT.....TT','dd.s.s.dd','.ff...ff.','...T.T...','.ww...ww.','.ww.s.ww.','.........'],budget:4,slots:[[1,3],[4,3],[7,3]],bossAt:[4,1],boss:true,intro:'The Landlord. A pampered house cat who REFUSES to join the revolution. He has a food bowl that refills itself. Seize it.'},
+ {name:"The Landlord's conservatory",map:['ppppppppp','pc.ppp.cp','p..pBp..p','TT.....TT','dd.s.s.dd','.ff...ff.','...T.T...','.ww...ww.','.ww.s.ww.','.........'],budget:4,slots:[[1,3],[4,3],[7,3]],bossAt:[4,1],boss:true,intro:'The Landlord. My arch enemy: a cocky, fat house cat from next door. I zapped him with the sentience gun purely so he could argue back. I regret nothing.'},
 ];
 const SPAWN=[[2,9],[3,8],[5,8],[6,9]];
 
@@ -400,16 +402,18 @@ const CLIPMS=[[270,160,200,180,90,240],[100,100,100,100,100,100],[110,130,80,100
 const CLIPLOOP=[true,true,false,false,false,false];
 /* the isometric level kit: four sheets of native 64x32 diamonds, props and landmarks, looked up by name in isokit.js */
 const ISO=[];let KIT=null;
-function loadSheets(){const kit=window.ISOKIT;return Promise.all(['Flock','Onyx','Suburbs',...(kit?kit.sheets.map(n=>'iso/'+n):[])].map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{if(n==='Suburbs')ATLAS=i;else if(n.startsWith('iso/'))ISO[kit.sheets.indexOf(n.slice(4))]=i;else SHEETS[n]=i;r()};i.onerror=()=>r();i.src='sprites/'+n+'.png'}))).then(()=>{if(kit&&kit.sheets.every((_,k)=>ISO[k]))KIT=kit.assets})}
+function loadSheets(){const kit=window.ISOKIT;return Promise.all(['Flock','Onyx','Landlord','Suburbs',...(kit?kit.sheets.map(n=>'iso/'+n):[])].map(n=>new Promise(r=>{const i=new Image();i.onload=()=>{if(n==='Suburbs')ATLAS=i;else if(n.startsWith('iso/'))ISO[kit.sheets.indexOf(n.slice(4))]=i;else SHEETS[n]=i;r()};i.onerror=()=>r();i.src='sprites/'+n+'.png'}))).then(()=>{if(kit&&kit.sheets.every((_,k)=>ISO[k]))KIT=kit.assets})}
 function kstamp(g,name,x,y){const a=KIT[name];if(!a)return;g.drawImage(ISO[a[0]],a[1],a[2],a[3],a[4],Math.round(x)-a[5],Math.round(y)-a[6],a[3],a[4])}
-const M48={w:48,h:48,cx:24,gy:43},MFLOCK={w:96,h:64,cx:48,gy:56};
+const M48={w:48,h:48,cx:24,gy:43},MFLOCK={w:96,h:64,cx:48,gy:56},M64={w:64,h:64,cx:32,gy:56};
+/* The Landlord has his own 64x64 sheet (Marley's): six frames a row, feet at (32,56), his size drawn in, and his own frame timings. */
+const LANDLORD_MS=[[350,180,200,95,170,480],[115,115,115,115,115,115],[130,155,85,140,110,180],[160,180,120,170,200,210],[100,115,140,120,110,210],[150,150,190,200,220,900]];
 const geneSheets={};
 function geneSheet(g){const k=g.join(',');if(geneSheets[k])return geneSheets[k];const c=document.createElement('canvas');c.width=c.height=288;const x=c.getContext('2d');const img=x.createImageData(288,288);const d=img.data;
  for(let row=0;row<6;row++)for(let t=0;t<6;t++){let px;try{px=castSprite(g,row,t,'')}catch(e){try{px=castSprite(g,0,0,'')}catch(e2){continue}}
   for(let i=0;i<2304;i++){const v=px[i];if(!v)continue;const o=((row*48+(i/48|0))*288+t*48+i%48)*4;d[o]=v>>>24;d[o+1]=v>>>16&255;d[o+2]=v>>>8&255;d[o+3]=v&255}}
  x.putImageData(img,0,0);return geneSheets[k]=c}
-function lookOf(x){if(x==='Onyx')return SHEETS.Onyx?{img:SHEETS.Onyx,m:M48}:null;if(!x||!x.g)return null;if(x.sp==='pigeon'&&TR(x).pure&&SHEETS.Flock)return{img:SHEETS.Flock,m:MFLOCK,flock:true};if(!castSprite)return null;return{img:geneSheet(x.g),m:M48}}
-function clipFrame(row,t){const ms=CLIPMS[row];const tot=ms.reduce((a,b)=>a+b,0);if(CLIPLOOP[row])t=t%tot;else if(t>=tot)return row===5?5:-1;let f=0;while(f<5&&t>=ms[f]){t-=ms[f];f++}return f}
+function lookOf(x){if(x==='Onyx')return SHEETS.Onyx?{img:SHEETS.Onyx,m:M48}:null;if(x&&x.sp==='landlord'&&SHEETS.Landlord)return{img:SHEETS.Landlord,m:M64,ms:LANDLORD_MS,own:true};if(!x||!x.g)return null;if(x.sp==='pigeon'&&TR(x).pure&&SHEETS.Flock)return{img:SHEETS.Flock,m:MFLOCK,flock:true};if(!castSprite)return null;return{img:geneSheet(x.g),m:M48}}
+function clipFrame(row,t,MS){const ms=(MS||CLIPMS)[row];const tot=ms.reduce((a,b)=>a+b,0);if(CLIPLOOP[row])t=t%tot;else if(t>=tot)return row===5?5:-1;let f=0;while(f<5&&t>=ms[f]){t-=ms[f];f++}return f}
 function setClip(u,row){if(!u||!u.look||u.clip===5)return;u.clip=row;u.clipT=performance.now()}
 function portrait(c,who,row=0,fr=0){const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,c.width,c.height);const L=lookOf(who);
  if(L){const m=L.m;const k=Math.min(c.width/m.w,c.height/m.h);x.drawImage(L.img,fr*m.w,row*m.h,m.w,m.h,(c.width-m.w*k)/2,(c.height-m.h*k)/2,m.w*k,m.h*k)}
@@ -1074,7 +1078,7 @@ function startBattle(nd){
  setupCanvas();startLoop();
  setTimeout(()=>{if($('#board'))tutor('battle')},700);
  bindBoard();
- if(F.boss){setTimeout(()=>sayRaw('The Landlord',pick(LINES.landlord)),600);setTimeout(()=>say('start',{},true),4200)}else setTimeout(()=>say('start',{},true),400);
+ if(F.boss){LANDLORD_OPEN.forEach(([who,line],k)=>setTimeout(()=>{if(B&&B.F===F)sayRaw(who==='O'?CAT:'The Landlord',line.replace('{c}',CAT))},600+k*3800))}else setTimeout(()=>say('start',{},true),400);
  battleLoop();
 }
 
@@ -1170,7 +1174,7 @@ function draw(now){
  if(KIT)for(const o of B.scenery.stand){const [px,py]=isoMid(o.x,o.y);const fr=Math.floor(now/230)%4;items.push({d:o.x+o.y,f:()=>kstamp(ctx,o.k==='laundry0'?'laundry'+fr:o.k,px,py)})}
  for(const k of B.corpses){const [px,py]=isoMid(k.x,k.y);items.push({d:k.x+k.y+.05,f:()=>{
   if(k.eaten){ctx.fillStyle='#f4efe2';ctx.fillRect(px-TS*.2,py-TS*.04,TS*.4,TS*.07);ctx.fillRect(px-TS*.24,py-TS*.08,TS*.08,TS*.15);ctx.fillRect(px+TS*.16,py-TS*.08,TS*.08,TS*.15)}
-  else if(k.look){const m=k.look.m;const s=(k.look.flock?TS*1.28/72:TS*1.3/46)*(k.boss?1.5:1);ctx.save();ctx.translate(px,py+TS*.14);ctx.scale(k.face,1);ctx.filter='saturate(.6) brightness(.85)';ctx.drawImage(k.look.img,5*m.w,5*m.h,m.w,m.h,-m.cx*s,-(m.gy+1)*s,m.w*s,m.h*s);ctx.restore();ctx.filter='none'}}})}
+  else if(k.look){const m=k.look.m;const s=(k.look.flock?TS*1.28/72:TS*1.3/46)*(k.boss&&!k.look.own?1.5:1);ctx.save();ctx.translate(px,py+TS*.14);ctx.scale(k.face,1);ctx.filter='saturate(.6) brightness(.85)';ctx.drawImage(k.look.img,5*m.w,5*m.h,m.w,m.h,-m.cx*s,-(m.gy+1)*s,m.w*s,m.h*s);ctx.restore();ctx.filter='none'}}})}
  for(const u of B.units){if(u.dead&&!(u.fade>0))continue;u.dx+=(u.x-u.dx)*.3;u.dy+=(u.y-u.dy)*.3;u.lx*=.8;u.ly*=.8;items.push({d:u.dx+u.dy+.2,f:()=>drawUnit(u,now)})}
  items.sort((a,b)=>a.d-b.d);for(const it of items)it.f();
  for(let i=B.fx.length-1;i>=0;i--){const f=B.fx[i];f.life--;if(f.life<=0){B.fx.splice(i,1);continue}
@@ -1186,10 +1190,10 @@ function drawUnit(u,now){
  ctx.save();if(u.dead){ctx.globalAlpha=Math.max(0,Math.min(1,u.fade));u.fade-=u.look?.012:.04}
  ctx.translate(cx,by-u.z+bob);ctx.scale(u.face,1);
  if(u.flash>0){ctx.filter='brightness(3)';u.flash--}
- if(u.look){const m=u.look.m;let fr=clipFrame(u.clip,now-u.clipT);if(fr<0){u.clip=0;u.clipT=now;fr=0}const k=(u.look.flock?TS*1.28/72:TS*1.3/46)*(TR(u).boss?1.5:1);ctx.drawImage(u.look.img,fr*m.w,u.clip*m.h,m.w,m.h,-m.cx*k,-(m.gy+1)*k,m.w*k,m.h*k)}
+ if(u.look){const m=u.look.m;let fr=clipFrame(u.clip,now-u.clipT,u.look.ms);if(fr<0){u.clip=0;u.clipT=now;fr=0}const k=(u.look.flock?TS*1.28/72:TS*1.3/46)*(TR(u).boss&&!u.look.own?1.5:1);ctx.drawImage(u.look.img,fr*m.w,u.clip*m.h,m.w,m.h,-m.cx*k,-(m.gy+1)*k,m.w*k,m.h*k)}
  else ctx.drawImage(unitSprite(u),-sz/2,-sz,sz,sz);ctx.restore();ctx.filter='none';
  if(u.dead)return;
- const top=by-sz*(TR(u).boss?1.5:1)-TS*.1;
+ const top=u.look&&u.look.own?by-TS*1.75:by-sz*(TR(u).boss?1.5:1)-TS*.1;
  const hw=TS*.7,hx=cx-hw/2,hy=by+3;ctx.fillStyle=INK;ctx.fillRect(hx-1,hy-1,hw+2,6);ctx.fillStyle='#4a2a3a';ctx.fillRect(hx,hy,hw,4);ctx.fillStyle=u.side==='p'?'#5fd16a':'#ff5a46';ctx.fillRect(hx,hy,hw*Math.max(0,u.hp)/u.s.hp,4);
  if(u.cls){const bx=hx-TS*.1,byy=hy+1,r=TS*.13;ctx.fillStyle=CL[u.cls].col;ctx.beginPath();ctx.arc(bx,byy,r,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.stroke();ctx.save();ctx.translate(bx-r*.8,byy-r*.8);ctx.scale(r*1.6/20,r*1.6/20);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke(clsPaths[u.cls]||(clsPaths[u.cls]=new Path2D(ICONP[u.cls])));ctx.restore()}
  let ix=cx-TS*.45;const icons=[];if(u.st.hiss)icons.push(['#b65ae0','H']);if(u.st.stink)icons.push(['#7ab33a','S']);if(u.st.splat)icons.push(['#e8e2d0','P']);if(u.st.rooted)icons.push(['#e0a020','R']);if(u.st.poison)icons.push(['#5ac04a','V']);if(u.st.pep)icons.push(['#7dff8a','↑']);if(u.scav)icons.push(['#ff9a3a','+'+u.scav]);
