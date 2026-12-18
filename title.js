@@ -1,4 +1,4 @@
-function reignScene(c,art,clock,react=-1,focus=''){
+function reignScene(c,art,clock,react=-1,focus='',song=-1){
  const g=c.getContext('2d'),mid=c.width>>1,t=clock%108,F=Math.floor
  g.imageSmoothingEnabled=false;g.setTransform(1,0,0,1,mid,0)
  const dark='#110e22',ink='#20152f',deep='#332343',steel='#584267',light='#947298',gold='#ffbc46',lemon='#fff4bb',ruby='#a12549',red='#ff614b',mint='#83ffca',jade='#25bf9e'
@@ -82,8 +82,22 @@ function reignScene(c,art,clock,react=-1,focus=''){
  const q=react>=0&&react<17?react:t
  let row=react>=0&&react<17?2:t<19?1:t>=55&&t<73?2:t>=84&&t<96?3:0
  let frame=F((row===0?clock:row===1?t:row===2&&q>17?t-55:row===3?t-84:q)/(row===3?2:3))%6
+ // Follow audio time so buffering and slow frames cannot shift the punchline.
+ if(song>=0){
+  const beat=(song-.045)/.364
+  if(beat<5){row=0;frame=F(song*4)%4}
+  else if(beat<11){row=1;frame=F((beat-5)*2)%6}
+  else if(beat<15.32){row=2;frame=1+F((beat-11)*4)%4}
+  else if(beat<17.94){
+   // Wide-eyed freeze, then an uncomfortable double blink.
+   const shut=(song>=6.03&&song<6.2)||(song>=6.36&&song<6.49)
+   row=shut?5:4;frame=2
+  }else if(beat<19.18){row=3;frame=1+F((beat-17.94)*3)}
+  else{row=1;frame=4}
+ }
  if(art.Onyx)g.drawImage(art.Onyx,frame*48,row*48,48,48,-54,139,108,108)
- if(row===1)glint(20,166,5-Math.abs(t-9),lemon)
+ if(song>=0)glint(20,166,5-Math.round(Math.min(...[2.6,3.34,7.06].map(s=>Math.abs(song-s)))*26),lemon)
+ else if(row===1)glint(20,166,5-Math.abs(t-9),lemon)
  glow(0,277,101,'#6e2d5955')
  for(let side of [-1,1])for(let j=0;j<8;j++)r(side*(88+j*3),257+j*3,3,3,deep)
  function button(y,label,id,main){
