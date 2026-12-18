@@ -27,3 +27,15 @@ body.reign{background:#110e22}
 #cinehint{position:relative;text-align:center;color:#947298;font:13px 'Pixelify Sans',sans-serif;padding-bottom:8px}
 #cinehold{position:absolute;left:25%;bottom:0;height:3px;width:0;background:#ffbc46}
 #cinehold.on{width:50%;transition:width .9s linear}
+
+#garden{width:100%;display:block;image-rendering:pixelated;border:3px solid #2e193a;border-radius:10px;box-shadow:0 3px 0 #2e193a;cursor:pointer;touch-action:manipulation;background:#5aa84a}
+dialog.sheet{width:min(92vw,400px);max-height:88dvh;overflow:auto;background:#f4e9d4;color:#2e193a;padding:14px;border:3px solid #2e193a;border-radius:14px}
+dialog.sheet::backdrop{background:#100a20ce}
+#coach{position:fixed;inset:0;z-index:50}
+#coachring{position:fixed;border:3px solid #ffbc46;border-radius:10px;box-shadow:0 0 0 200vmax #100a20b8;box-sizing:border-box;pointer-events:none;transition:all .15s}
+#coachbox{position:fixed;left:50%;transform:translateX(-50%);width:min(94vw,420px);box-sizing:border-box;display:flex;gap:8px;align-items:flex-start;background:#fff9e8;color:#2e193a;border:3px solid #2e193a;border-radius:14px;padding:10px;box-shadow:0 4px 0 #2e193a}
+#coachbox.low{bottom:10px}#coachbox.high{top:10px}
+#coachbox>div:last-child{flex:1;min-width:0}
+#coachtext{margin:2px 0 8px;font-size:15px;line-height:1.35}
+.coachrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#coachn{font-size:12px;opacity:.7}

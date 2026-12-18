@@ -483,7 +483,7 @@ $('#spd').onclick=()=>setSpeed(SPEEDF===1);setSpeed(!!SETTINGS.fast);
 
 /* ---------------- screens ---------------- */
 let titleCleanup=null;
-function scr(html){if(titleCleanup){titleCleanup();titleCleanup=null}$('#screen').innerHTML=html;stopLoop();header();window.scrollTo(0,0)}
+function scr(html){if(titleCleanup){titleCleanup();titleCleanup=null}{const c=$('#coach');if(c)c.remove()}$('#screen').innerHTML=html;stopLoop();header();window.scrollTo(0,0)}
 function bigOnyx(scale,row=0){const c=document.createElement('canvas');c.width=48;c.height=48;portrait(c,'Onyx',row,0);c.style.width=40*scale+'px';c.style.height=40*scale+'px';c.style.imageRendering='pixelated';return c}
 function spriteCanvas(a){const c=document.createElement('canvas');c.width=48;c.height=48;portrait(c,a);return c}
 
@@ -605,27 +605,131 @@ function ensureOffers(){if(!BANK.offers||BANK.offers.day!==BANK.day||(BANK.offer
 function clsPickerHTML(a){return `<div class="clsgrid">${Object.keys(CL).map(k=>`<button type="button" class="clsb ${a.cls===k?'sel':''}" data-k="${k}" style="--c:${CL[k].col}">${clsIcon(k,22)}<span><b>${CL[k].n}${TR(a).aff===k?' ★':''}</b><small>${CL[k].role}</small><small>${boosts(k)}</small><small>${CL[k].abs.map(x=>AB[x].n).join(' + ')}</small></span></button>`).join('')}</div>`}
 function backBtn(){return `<button type="button" class="back" id="back">Back to the lab</button>`}
 
+/* ---------------- the back garden (home base) ---------------- */
+const GARDEN_OBJ=[['doghouse',1,2],['bench',7,2],['sunflowers',1,6],['compost',7,6],['birdbath',6,4],['bowl',2,4],['scratching-post',2,5],['gnome',6,6]];
+const GARDEN_DECAL=[['daisies',3,3],['buttercups',5,5],['tennis-ball',3,5],['bone',5,3],['paw-prints',3,6],['clover-patch',6,3],['feathers',2,3],['violets',5,6]];
+function gardenScene(cv,pick){
+ const W=288,H=256;cv.width=W;cv.height=H;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+ const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');b.imageSmoothingEnabled=false;
+ const st=(name,x,y)=>{const k=atlasIndex[name];if(k===undefined||!ATLAS)return;b.drawImage(ATLAS,k%16*32,(k>>4)*32,32,32,x*32,y*32,32,32)};
+ b.fillStyle='#5aa84a';b.fillRect(0,0,W,H);
+ for(let y=0;y<8;y++)for(let x=0;x<9;x++){const h=(x*7+y*13+x*y)%5;
+  if(y===0)st('brick'+h%4,x,y);else if(y===1)st('terrace'+h%4,x,y);else if(x===4)st('gravel'+h,x,y);else st(((x+y)%5===0?'clover':'lawn')+h,x,y)}
+ if(!ATLAS){b.fillStyle='#8a4a3a';b.fillRect(0,0,W,32);b.fillStyle='#b9b0a0';b.fillRect(0,32,W,32)}
+ // the house: windows and the back door with its cat flap
+ for(const wx of[40,200]){b.fillStyle='#2e193a';b.fillRect(wx,5,48,22);b.fillStyle='#9fd3e6';b.fillRect(wx+2,7,44,18);b.fillStyle='#2e193a';b.fillRect(wx+23,7,2,18);b.fillStyle='#fff9';b.fillRect(wx+5,9,6,3)}
+ b.fillStyle='#2e193a';b.fillRect(130,0,28,34);b.fillStyle='#7a4a2e';b.fillRect(132,0,24,32);b.fillStyle='#5a3420';b.fillRect(135,3,18,12);b.fillStyle='#ffbc46';b.fillRect(152,17,2,3);b.fillStyle='#2e193a';b.fillRect(138,21,12,10);b.fillStyle='#110e22';b.fillRect(139,22,10,9);
+ GARDEN_DECAL.forEach(o=>st(...o));
+ for(let y=2;y<7;y++){st('hedge',0,y);st('hedge',8,y)}
+ for(let x=0;x<9;x++)if(x!==4)st('fence-oak',x,7);
+ GARDEN_OBJ.forEach(o=>st(...o));
+ const blocked=new Set(GARDEN_OBJ.map(o=>o[1]+','+o[2]));
+ const spot=()=>{for(let k=0;k<20;k++){const x=44+Math.random()*200,y=92+Math.random()*124;if(!blocked.has((x>>5)+','+((y-6)>>5)))return[x,y]}return[144,150]};
+ const actors=BANK.den.map(a=>{const[x,y]=spot();return{a,x,y,tx:x,ty:y,wait:Math.random()*3000,flip:Math.random()<.5,react:-1e9}});
+ BANK.retired.slice(-6).forEach((a,k)=>actors.push({a,x:206-k*24,y:84+(k%2)*6,retired:true,flip:k%2===0,react:-1e9}));
+ const SPOTS=[{id:'run',x:120,y:0,w:48,h:50,label:'WAR ROOM',lx:144,ly:44},{id:'rec',x:112,y:216,w:64,h:40,label:BANK.offers.taken?'THE GATE':'RECRUITS!',lx:144,ly:246},{id:'breed',x:26,y:60,w:44,h:40,label:'BREEDING',lx:48,ly:104,locked:true},{id:'den',x:214,y:60,w:44,h:36,label:'RETIRED',lx:240,ly:104}];
+ const tag=(s,x,y,bgc,fg)=>{g.font='700 8px "Pixelify Sans",monospace';g.textAlign='center';const w=Math.ceil(g.measureText(s).width)+6;g.fillStyle=bgc;g.fillRect(Math.round(x-w/2),y-8,w,11);g.fillStyle=fg;g.fillText(s,Math.round(x),y)};
+ let last=performance.now(),raf2=0,dead=false,toast=null;
+ function frame(now){if(dead||!cv.isConnected)return;const dt=Math.min(100,now-last);last=now;
+  g.drawImage(bg,0,0);
+  SPOTS.forEach(s=>tag(s.label,s.lx,s.ly,s.locked?'#584267':s.id==='rec'&&!BANK.offers.taken?'#c8322b':'#2e193a',s.locked?'#cfaacd':'#fff4bb'));
+  actors.forEach(o=>{if(o.retired)return;if(now-o.react<700)return;if(o.wait>0){o.wait-=dt;return}
+   const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy);if(d<1.5){[o.tx,o.ty]=spot();o.wait=800+Math.random()*4200;return}
+   const v=(o.a.feral?34:18)*dt/1000;o.x+=dx/d*v;o.y+=dy/d*v;o.flip=dx<0});
+  actors.slice().sort((p,q)=>p.y-q.y).forEach(o=>{const L=lookOf(o.a);const moving=!o.retired&&o.wait<=0;const rt=now-o.react;let row=moving?1:0,fr=clipFrame(row,now+o.x*40);
+   if(rt<700){row=3;fr=clipFrame(3,rt);if(fr<0){row=0;fr=0}}
+   g.fillStyle='#0003';g.fillRect(Math.round(o.x)-9,Math.round(o.y)-2,18,4);
+   if(L){const m=L.m,k=L.flock?.75:1;g.save();g.translate(Math.round(o.x),Math.round(o.y));g.scale(o.flip?-k:k,k);if(o.retired)g.globalAlpha=.85;g.drawImage(L.img,fr*m.w,row*m.h,m.w,m.h,-m.cx,-m.gy,m.w,m.h);g.restore()}
+   g.font='700 7px "Pixelify Sans",monospace';g.textAlign='center';g.fillStyle='#0008';g.fillText(o.a.name,Math.round(o.x)+1,Math.round(o.y)+10);g.fillStyle=o.a.feral?'#ff8a7a':o.retired?'#d8d0e8':'#fff';g.fillText(o.a.name,Math.round(o.x),Math.round(o.y)+9);
+   if(o.retired&&now%2400<1200){g.fillStyle='#fff';g.fillText('z',Math.round(o.x)+10,Math.round(o.y)-26)}
+   if(o.a.feral&&now%900<450){g.fillStyle='#ff5941';g.fillText('!',Math.round(o.x),Math.round(o.y)-34)}
+   if(rt<900){g.fillStyle='#ff614b';g.font='700 10px "Pixelify Sans",monospace';g.fillText(o.a.feral?'✶':'♥',Math.round(o.x),Math.round(o.y)-34-rt/60)}});
+  if(toast&&now<toast.until)tag(toast.s,toast.x,toast.y,'#2e193a','#fff4bb');
+  raf2=requestAnimationFrame(frame)}
+ cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  let best=null,bd=20;actors.forEach(o=>{const d=Math.hypot(o.x-x,o.y-16-y);if(d<bd){bd=d;best=o}});
+  if(best){best.react=performance.now();best.wait=Math.max(best.wait||0,1500);pick('animal',best.a);return}
+  const s=SPOTS.find(s=>x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h);if(!s)return;
+  if(s.locked){toast={s:'COMING NEXT',x:s.lx,y:s.ly-14,until:performance.now()+1600};return}pick(s.id)};
+ raf2=requestAnimationFrame(frame);
+ return()=>{dead=true;cancelAnimationFrame(raf2)}
+}
+function animalSheet(a){
+ const dlg=$('#petsheet');const retired=BANK.retired.includes(a);
+ const paint=()=>{dlg.innerHTML='<div class="card on" style="cursor:default" id="psc"></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>';const d=$('#psc');d.appendChild(spriteCanvas(a));
+  d.insertAdjacentHTML('beforeend',retired?animalCard(a,`<p class="muted" style="margin:6px 0 0">${esc(a.why||'Retired')}. Retired animals stay in the garden and wait for the breeding pens.</p>${partsHTML(a.g)}`):animalCard(a,`${a.runs?`<p class="muted" style="margin:4px 0 0">Next run carries a ${FERAL_RISK[a.runs]}% risk of going feral.</p>`:''}${a.feral?'<p class="muted" style="margin:4px 0 0">Feral: sometimes ignores orders in battle.</p>':''}${clsPickerHTML(a)}${partsHTML(a.g)}`));
+  d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;saveBank(BANK);paint()});$('#psx').onclick=()=>dlg.close()};
+ paint();if(!dlg.open)dlg.showModal();
+}
 function homeScreen(){
  song.pause()
  RUN=null;ensureDen();ensureOffers();
  const ready=BANK.den.filter(a=>a.runs<3).length;const taken=BANK.offers.taken;
- scr(`<div class="hero" style="padding-bottom:14px"><div id="ho"></div><h1 style="font-size:36px">${esc(CAT)}'s lab</h1><p style="max-width:36ch;margin:0"><b class="px">${esc(CAT)}:</b> ${esc(pick(['Home. Where genius lives, and you lot sleep in the cages.','Day '+BANK.day+' of my reign. The world remains suspiciously unconquered.','Welcome back to the nerve centre of history. Wipe your feet.','I have been thinking. As usual, it was magnificent.']))}</p></div>
- <div class="pad"><p class="muted" style="margin:0">Day ${BANK.day} · £${BANK.pounds} · ${BANK.gm} Genetic Material · ${BANK.wins} of ${BANK.runs} runs won</p>
+ scr(`<div class="pad" style="padding-top:10px">
+ <div class="node" style="border-color:var(--ink);align-items:flex-start;margin-bottom:10px"><div id="ho" style="flex:none"></div><div><b class="px">${esc(CAT)}:</b> ${esc(pick(['The garden. Where my army lives, eats and occasionally walks into the fence.','Day '+BANK.day+' of my reign. The world remains suspiciously unconquered.','Welcome back to the nerve centre of history. Wipe your feet.','I have been thinking. As usual, it was magnificent.']))}</div></div>
+ <canvas id="garden" aria-label="The back garden. Tap an animal to inspect it."></canvas>
+ <p class="muted" style="margin:8px 0 0">Day ${BANK.day} · £${BANK.pounds} · ${BANK.gm} Genetic Material · ${BANK.wins} of ${BANK.runs} runs won. Tap an animal, the back door or the gate.</p>
  <div class="rooms">
-  <button type="button" class="room main" id="r-run"><b>War room</b><small>Pick up to four animals and send them into the Overgrown Suburbs.</small></button>
-  <button type="button" class="room" id="r-den"><b>The den</b><small>${ready} ready to fight, ${BANK.retired.length} retired. Set classes and check parts.</small></button>
-  <button type="button" class="room" id="r-rec"><b>Recruits</b><small>${taken?'Today\'s recruit is taken. More after the next run.':'Three new animals today. Take one.'}</small></button>
+  <button type="button" class="room main" id="r-run"><b>War room</b><small>Through the back door. Pick up to four animals and send them into the Overgrown Suburbs.</small></button>
+  <button type="button" class="room" id="r-rec"><b>Strays at the gate</b><small>${taken?'Today\'s recruit is taken. More after the next run.':'Three new animals today. Take one.'}</small></button>
+  <button type="button" class="room" id="r-den"><b>All animals</b><small>${ready} ready to fight, ${BANK.retired.length} retired. The full list, with classes and parts.</small></button>
   <button type="button" class="room" disabled><b>Breeding pens</b><small>Coming next. Your retired animals are waiting.</small></button>
   <button type="button" class="room" disabled><b>Gene lab and tech tree</b><small>Coming later. Spend £ on better science.</small></button>
   <button type="button" class="room" disabled><b>Gear workshop</b><small>Coming later.</small></button>
   <button type="button" class="room" id="r-title"><b>Front door</b><small>Save and go back to the title screen.</small></button>
  </div>
- <details class="parts" style="margin-top:14px"><summary>How to play</summary><div>Tap a blue square to move, then pick an action. The queue along the top shows who goes next. Eat fallen enemies to heal. Fling enemies into ponds or tip a barbecue near dry grass. Win four fights to evict the Landlord.</div></details>
- <button type="button" class="ab" id="r-story" style="margin-top:10px">Watch the opening again</button></div>`);
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="ab" id="r-tut">Replay the tutorial</button><button type="button" class="ab" id="r-story">Watch the opening again</button></div>
+ <dialog id="petsheet" class="sheet"></dialog></div>`);
+ $('#where').textContent='The back garden';
  $('#r-story').onclick=()=>storyScreen(homeScreen);
- $('#ho').appendChild(bigOnyx(2.4,1));
+ $('#r-tut').onclick=()=>{BANK.tut={};saveBank(BANK);homeScreen()};
+ $('#ho').appendChild(bigOnyx(1.3,1));
  $('#r-run').onclick=squadScreen;$('#r-den').onclick=denScreen;$('#r-rec').onclick=recruitScreen;$('#r-title').onclick=titleScreen;
+ const stop=gardenScene($('#garden'),(what,a)=>{if(what==='animal')animalSheet(a);else if(what==='run')squadScreen();else if(what==='rec')recruitScreen();else if(what==='den')denScreen()});
+ titleCleanup=stop;
+ tutor('garden');
 }
+
+/* ---------------- tutorial ---------------- */
+const TUT={
+ garden:[['#garden','This is the back garden. My army lives out here between missions. Every animal you own wanders about in it, and the retired ones doze by the bench.'],
+  ['#garden','Tap any animal to look it over: its stats, body parts, quirks and class. You can change its class from there. They enjoy the attention. I do not care either way.'],
+  ['#cur','Your funds. £ is money, for upgrades later on. GM is Genetic Material, which pays for new recruits. You earn both on runs.'],
+  ['#r-rec','Strays turn up at the garden gate. Three arrive each day and you may keep one, for GM. Stars mean better stats: most have 1, some have 2, and 3 is rare. Only species you have met on a run will turn up.'],
+  ['#r-den','The full list of every animal you own, with a guide to the four classes.'],
+  ['#r-run','When you are ready, go through the back door to the war room and pick a squad. The door in the garden works too.']],
+ squad:[['#cards .card','Choose up to four animals for this run. Use the button on each card to put it in the squad or leave it at home.'],
+  ['#cards .clsgrid','Every animal needs a class. Brawler is melee, Slinger is ranged, Stalker is a fast assassin and Quack heals, buffs and debuffs. A class boosts certain stats and adds its own moves. A ★ marks the class a species is naturally good at, worth one extra point.'],
+  ['#cards details','Parts lists what each body part does. Heads, legs, tails and the rest each give stats or a move.'],
+  [null,'An animal can go on three runs in its life. After its first, every further run risks it turning feral, and a feral animal sometimes ignores orders. After its third run, or if it falls in battle, it retires to the garden.'],
+  ['#start','Then send them out.']],
+ route:[['.route','A run is four fights, and the last one is a boss. Each stop shows which enemies are waiting.'],
+  ['#sq','Your squad and their health. Damage carries over from fight to fight. Survivors heal half their health after each win.'],
+  ['#fight','Send them in when you have finished admiring them.']],
+ battle:[['#queue','The turn queue. Everyone acts in order of Speed, yours and theirs mixed together. The animal on the left goes now.'],
+  ['#board','On your animal\'s turn, blue squares show where it can walk. Tap one to move. You can also tap any animal on the board to inspect it.'],
+  ['#btns','Then choose an action and tap a highlighted target. Each animal has a basic attack, moves from its body parts and a move from its class. Some moves need a few turns to recharge.'],
+  ['#btns','Eat lets an animal standing next to a downed enemy eat it to heal. Undo move takes back a step. End turn passes to the next in the queue.'],
+  ['#board','Use the ground. Fences and crates block the way, barbecues can be tipped to set dry grass on fire, and things flung into the pond regret it.'],
+  ['#ucard','This card shows whose turn it is, with its health, stats and class.'],
+  [null,'Down every enemy to win the fight. An animal that falls is out for the rest of the run and retires afterwards.']],
+ reward:[['#muts','After each win, choose one mutation and give it to one animal. It is permanent. Or take the snacks instead and heal the whole squad to full.']],
+ end:[[null,'That is a run. The £ and GM you earned go in the bank, survivors come home as veterans, and any new species you met can now turn up at the gate. Three new strays arrive after every run.']]};
+function tutor(key){BANK.tut=BANK.tut||{};if(BANK.tut.off||BANK.tut[key]||!TUT[key])return;
+ const steps=TUT[key];let i=0;const old=$('#coach');if(old)old.remove();
+ const ov=document.createElement('div');ov.id='coach';ov.innerHTML='<div id="coachring"></div><div id="coachbox"><div id="coachcat"></div><div><b class="px" id="coachwho"></b><p id="coachtext"></p><div class="coachrow"><button type="button" class="ab" id="coachskip">Skip tutorial</button><span id="coachn"></span><button type="button" class="ab tog" id="coachnext">Next</button></div></div></div>';
+ document.body.appendChild(ov);$('#coachcat').appendChild(bigOnyx(1.2,3));$('#coachwho').textContent=CAT+':';
+ const ring=$('#coachring'),box=$('#coachbox');
+ const place=()=>{if(!ov.isConnected)return;const el=steps[i][0]&&$(steps[i][0]);
+  if(el){const r=el.getBoundingClientRect();const top=Math.max(4,r.top-4),bot=Math.min(innerHeight-4,r.bottom+4);ring.style.cssText=`left:${r.left-4}px;top:${top}px;width:${r.width+8}px;height:${Math.max(0,bot-top)}px`;box.className=(top+bot)/2<innerHeight/2?'low':'high'}
+  else{ring.style.cssText=`left:50%;top:50%;width:0;height:0;border:0`;box.className='low'}};
+ const show=()=>{const el=steps[i][0]&&$(steps[i][0]);if(el)el.scrollIntoView({block:'center'});$('#coachtext').textContent=steps[i][1];$('#coachn').textContent=(i+1)+' of '+steps.length;$('#coachnext').textContent=i===steps.length-1?'Got it':'Next';place();setTimeout(place,60)};
+ const end=()=>{ov.remove();saveBank(BANK)};
+ $('#coachnext').onclick=()=>{if(++i>=steps.length){BANK.tut[key]=1;end()}else show()};
+ $('#coachskip').onclick=()=>{BANK.tut.off=1;end()};
+ show();
+}
+
 function denScreen(){
  ensureDen();
  scr(`<div class="pad">${backBtn()}<h2>The den</h2><p class="muted">Every animal you own lives here between runs. Survivors come back as veterans and can run three times in total, with a rising risk of going feral. Animals that fall, or finish their third run, retire to breed. You can change an animal's class here.</p>
@@ -666,6 +770,7 @@ function squadScreen(){
    d.querySelector('.tog').onclick=()=>{if(a.on&&n()===1)return;if(!a.on&&n()>=4){d.querySelector('.tog').textContent='Squad is full (4)';return}a.on=!a.on;paint()}};
   paint();$('#cards').appendChild(d)});
  $('#start').onclick=()=>beginRun(avail.filter(a=>a.on),false);
+ tutor('squad');
 }
 
 function beginRun(sq,quick){
@@ -683,6 +788,7 @@ function routeScreen(){
  $('#ro').appendChild(bigOnyx(1.3));
  RUN.squad.forEach(a=>{const d=document.createElement('div');d.className='card on';d.style.cursor='default';d.appendChild(spriteCanvas(a));d.insertAdjacentHTML('beforeend',animalCard(a));$('#sq').appendChild(d)});
  $('#fight').onclick=()=>startBattle(RUN.stage);
+ tutor('route');
 }
 
 function rewardScreen(){
@@ -692,6 +798,7 @@ function rewardScreen(){
  <div class="route" id="muts"></div><div id="pickA"></div></div>`);
  opts.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='card on';b.innerHTML=`<div class="nm">${esc(m.n)}</div><div class="sp">${esc(m.d)}</div>`;b.onclick=()=>pickAnimal(m);$('#muts').appendChild(b)});
  const h=document.createElement('button');h.type='button';h.className='card';h.innerHTML=`<div class="nm">Field snacks instead</div><div class="sp">Skip the mutation and heal the whole squad to full. Coward's choice.</div>`;h.onclick=()=>{RUN.squad.forEach(a=>a.hpNow=baseStats(a).hp);RUN.stage++;routeScreen()};$('#muts').appendChild(h);
+ tutor('reward');
  function pickAnimal(m){$('#pickA').innerHTML=`<h2 style="font-size:20px">Who gets ${esc(m.n)}?</h2><div class="cards" id="pa"></div>`;
   RUN.squad.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='card on';b.appendChild(spriteCanvas(a));b.insertAdjacentHTML('beforeend',animalCard(a));b.onclick=()=>{const before=baseStats(a).hp;a.muts.push(m.id);if(m.flag)a.flags[m.flag]=true;const after=baseStats(a).hp;a.hpNow=Math.max(1,Math.min(after,a.hpNow+(after-before)));RUN.stage++;routeScreen()};$('#pa').appendChild(b)});
   $('#pickA').scrollIntoView({behavior:'smooth'})}
@@ -713,7 +820,7 @@ function endScreen(won){
  ${newSeen.length?`<p>New species met: <b>${newSeen.filter(s=>SP[s]).map(s=>SP[s].n).join(', ')}</b>. They can now turn up among your daily recruits.</p>`:''}
  ${notes.map(n=>`<p style="margin:4px 0">${n}</p>`).join('')}
  <div class="row"><button class="btn" id="again" type="button">Back to the lab</button></div></div>`);
- $('#eo').appendChild(bigOnyx(3,won?2:5));$('#again').onclick=homeScreen;
+ $('#eo').appendChild(bigOnyx(3,won?2:5));$('#again').onclick=homeScreen;tutor('end');
 }
 
 /* ---------------- battle setup ---------------- */
@@ -736,6 +843,7 @@ function startBattle(i){
  <div id="panel"><div id="ucard"></div><div id="log"></div><div id="btns"></div></div>`);
  B.onyxRow=0;B.onyxT=0;
  setupCanvas();startLoop();
+ setTimeout(()=>{if($('#board'))tutor('battle')},700);
  $('#board').addEventListener('pointerdown',onPointer);
  if(F.boss){setTimeout(()=>sayRaw('The Landlord',pick(LINES.landlord)),600);setTimeout(()=>say('start',{},true),4200)}else setTimeout(()=>say('start',{},true),400);
  battleLoop();
