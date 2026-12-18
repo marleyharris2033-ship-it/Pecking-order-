@@ -194,6 +194,7 @@ const ICONP={brawler:'M5 5L15 15M15 5L5 15',slinger:'M10 4a6 6 0 1 0 .01 0M10 8.
 const clsIcon=(k,sz=20)=>`<svg viewBox="0 0 20 20" width="${sz}" height="${sz}" aria-hidden="true" style="flex:none;border-radius:50%;background:${CL[k].col}"><path d="${ICONP[k]}" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const clsPaths={};
 const AB={
+ hairball:{n:'Hairball Cannon',cd:0,d:'Once a fight. 5 damage to everything on and around the tile, friends included. Then it loses its next turn.'},
  attack:{n:'Attack',cd:0,d:'Hit an adjacent enemy, crate, fence or BBQ.'},
  fetch:{n:'Fetch',cd:2,d:'Grab an adjacent tiny or small enemy, then fling it up to 3 tiles. Ponds and BBQs hurt more.'},
  hiss:{n:'Hiss',cd:2,d:'Adjacent enemies lose 1 Attack and aim worse for 2 turns.'},
@@ -246,6 +247,21 @@ const MUT=[
  {id:'sticky',n:'Sticky Fingers',d:'Steals £1 on every hit. Drops £2 every time it gets hit.',flag:'sticky'},
  {id:'preg',n:'Phantom Pregnancy',d:'+4 HP. After three more won fights it turns out not to be phantom, and a baby joins the den.',tw:{hp:4},flag:'preg'},
  {id:'haunted',n:'Haunted',d:'The ghost of the last animal you lost follows it and slaps a random enemy for 2 on each of its turns.',flag:'haunted'},
+ {id:'glands',n:'Anal Glands',d:'The first time it drops below half HP it sprays. Everything next to it gets -2 Attack for two turns, your side included.',flag:'glands'},
+ {id:'ticks',n:'Ticks',d:'Every hit it lands heals it 1. The ticks get fat, so it loses 1 Speed for good after each fight.',flag:'ticks'},
+ {id:'prolapse',n:'Prolapse',d:'+2 Move, because it is trying to outrun it. Takes 1 extra damage from every hit.',tw:{mov:2},flag:'prolapse'},
+ {id:'hairball',n:'Hairball Cannon',d:'Once a fight: cough a hairball up to 4 tiles away for 5 damage to anything in the blast, friends included. Loses its next turn retching.',flag:'hairball'},
+ {id:'dentures',n:'Stolen Dentures',d:'+2 Attack. 1 hit in 5 the teeth fly out and it spends its next turn fetching them.',tw:{atk:2},flag:'dentures'},
+ {id:'botfly',n:'Botfly',d:'Nothing for two fights. In the third a fly bursts out of it for 2 damage, then follows it for good as a pet that bites for 2 poison damage.',flag:'botfly'},
+ {id:'poo',n:'Eau de Fox Poo',d:'Rolled in it. Enemies will not attack it unless it is the only target. Your own animals will not heal or buff it either.',flag:'poo'},
+ {id:'chem',n:'Chemical Burns',d:'Its attacks set the target\'s tile on fire. So does getting hit.',flag:'chem'},
+ {id:'sneeze',n:'Explosive Sneeze',d:'1 turn in 4 it sneezes and shoves everything next to it one tile away.',flag:'sneeze'},
+ {id:'lid',n:'Bin Lid',d:'Blocks the first hit of every fight completely, then drops the lid on its own foot for 1.',flag:'lid'},
+ {id:'lead',n:'Lead Paint Habit',d:'+3 HP, -2 Luck. Sometimes wanders one tile in a random direction before its turn.',tw:{hp:3,luck:-2},flag:'lead'},
+ {id:'twin',n:'Vestigial Twin',d:'A tiny twin on its back has a 50% chance to punch back for 1 whenever the host is hit.',flag:'twin'},
+ {id:'stockholm',n:'Stockholm Syndrome',d:'The first enemy it downs each fight gets back up at 1 HP on your side until the fight ends.',flag:'stockholm'},
+ {id:'kidney',n:'Unlicensed Kidney',d:'Sells for £25 on the spot. -3 HP forever.',tw:{hp:-3},flag:'kidney',cash:25},
+ {id:'blessing',n:'Onyx\'s Blessing',d:'He tells it it is special. +1 HP, Attack, Defence, Speed and Luck. If it goes down he sulks and the whole squad gets -1 Attack for the rest of the fight.',tw:{hp:1,atk:1,def:1,spd:1,luck:1},flag:'blessing'},
  // bad mutations: only ever come from breeding
  {id:'b_knees',n:'Backwards Knees',d:'-1 Move. Reverses with total confidence.',tw:{mov:-1},bad:true},
  {id:'b_bones',n:'Glass Bones',d:'-3 HP. Do not hug.',tw:{hp:-3},bad:true},
@@ -1072,7 +1088,7 @@ function rewardScreen(){
  const h=document.createElement('button');h.type='button';h.className='card';h.innerHTML=`<div class="nm">Field snacks instead</div><div class="sp">Skip the mutation and heal the whole squad to full. Coward's choice.</div>`;h.onclick=()=>{RUN.squad.forEach(a=>a.hpNow=baseStats(a).hp);advance()};$('#muts').appendChild(h);
  tutor('reward');
  function pickAnimal(m){$('#pickA').innerHTML=`<h2 style="font-size:20px">Who gets ${esc(m.n)}?</h2><div class="cards" id="pa"></div>`;
-  RUN.squad.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='card on';b.appendChild(spriteCanvas(a));b.insertAdjacentHTML('beforeend',animalCard(a));b.onclick=()=>{const before=baseStats(a).hp;a.muts.push(m.id);if(m.flag)a.flags[m.flag]=true;const after=baseStats(a).hp;a.hpNow=Math.max(1,Math.min(after,a.hpNow+(after-before)));advance()};$('#pa').appendChild(b)});
+  RUN.squad.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='card on';b.appendChild(spriteCanvas(a));b.insertAdjacentHTML('beforeend',animalCard(a));b.onclick=()=>{const before=baseStats(a).hp;a.muts.push(m.id);if(m.flag)a.flags[m.flag]=true;if(m.cash){RUN.pounds+=m.cash}const after=baseStats(a).hp;a.hpNow=Math.max(1,Math.min(after,a.hpNow+(after-before)));advance()};$('#pa').appendChild(b)});
   $('#pickA').scrollIntoView({behavior:'smooth'})}
 }
 
@@ -1116,6 +1132,10 @@ function startBattle(nd){
   if(f.catnip){const ks=shuffle(['atk','def','spd','luck']),NM={atk:'Attack',def:'Defence',spd:'Speed',luck:'Luck'};u.s[ks[0]]+=3;u.s[ks[1]]=Math.max(0,u.s[ks[1]]-2);pre.push(`${u.name} is off its face on catnip: +3 ${NM[ks[0]]}, -2 ${NM[ks[1]]}.`)}
   if(f.scream){u.skip=1;units.filter(e=>e.side==='e').sort((a,b)=>man(a,u)-man(b,u)).slice(0,2).forEach(e=>e.skip=1);pre.push(`${u.name} will not stop screaming.`)}});
  B={F,i,nd,map,units,scenery:sceneryFor(i,variant),title:ATLAS?WORLDS[i][variant].title:F.name,corpses:[],fx:[],queue:[],qi:0,round:0,turn:null,over:false,shake:0,inspect:null,log:pre.join(' ')};
+ units.filter(u=>u.side==='p'&&u.a).forEach(u=>{const f=u.flags,a=u.a;
+  if(f.ticks){u.s.spd=Math.max(1,u.s.spd-(a.tickN||0));a.tickN=(a.tickN||0)+1}
+  if(f.twin&&!a.twin)a.twin=newName();u.twin=a.twin;
+  if(f.botfly){a.flyN=(a.flyN||0)+1;if(a.flyN>=3){if(a.flyN===3){u.hp=Math.max(1,u.hp-2);B.log+=` A botfly bursts out of ${u.name}. It seems loyal.`}const q=nearestFree(u.x,u.y);const w=mkUnit('pigeon','p',q.x,q.y);w.name=u.name+"'s botfly";w.auto=true;w.worm=true;w.pet='fly';w.s={hp:3,atk:2,def:0,spd:8,mov:4,luck:0};w.hp=3;w.instinct=null;B.units.push(w)}}});
  scr(`<div id="queue"></div><div id="boardwrap"><canvas id="board"></canvas><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zmid" aria-label="Back to the animal whose turn it is">&#9678;</button></div></div><div id="onyx"><canvas width="48" height="48" id="oc"></canvas><div class="say">…</div></div>
  <div id="panel"><div id="ucard"></div><div id="log"></div><div id="btns"></div></div>`);
  B.onyxRow=0;B.onyxT=0;
@@ -1276,13 +1296,14 @@ async function moveToward(u,cells,extra=0,maxDist=null){
  await moveAlong(u,pathTo(r,best.x,best.y));return true}
 
 /* ---------------- stats & combat ---------------- */
-const atkOf=u=>Math.max(0,u.s.atk+(u.st.pep?1:0)+u.scav-(u.st.hiss?1:0)-(u.st.stink?2:0)+(perk(u,'furious')&&u.hp<u.s.hp/2?1:0)+(perk(u,'loyal')&&friends(u).some(o=>o!==u&&man(o,u)===1)?1:0)+(perk(u,'pack')?friends(u).filter(o=>o!==u&&perk(o,'pack')).length:0));
+const atkOf=u=>Math.max(0,u.s.atk-(u.side==='p'&&B.sulk?B.sulk:0)+(u.st.pep?1:0)+u.scav-(u.st.hiss?1:0)-(u.st.stink?2:0)+(perk(u,'furious')&&u.hp<u.s.hp/2?1:0)+(perk(u,'loyal')&&friends(u).some(o=>o!==u&&man(o,u)===1)?1:0)+(perk(u,'pack')?friends(u).filter(o=>o!==u&&perk(o,'pack')).length:0));
 function addSt(t,k,v){if(perk(t,'unbothered')&&(k==='hiss'||k==='rooted'||k==='stink')){ftext(t.x,t.y,'unbothered','#fff',TS*.24);return}t.st[k]=v}
 const defOf=u=>u.s.def;
 function dodgeOf(t,a){let d=t.s.luck*.02;const tt=tile(t.x,t.y);if(tt&&tt.t==='T')d+=.2;if(perk(t,'flock'))d+=.2;if(perk(t,'slippery'))d+=.15;if(a&&TR(a).pred&&!TR(t).pred&&TR(t).size<TR(a).size)d+=.1;return d}
 function faceTo(a,t){const d=(t.x-a.x)-(t.y-a.y);if(d)a.face=d>0?1:-1}
 async function lunge(a,t){faceTo(a,t);setClip(a,2);a.lx=(t.x-a.x)*TS*.35;a.ly=(t.y-a.y)*TS*.35;await wait(110)}
 async function strike(a,t,o={}){
+ if(a.pet==='fly'&&o.flat==null)o={...o,flat:2,sure:true,venomTxt:true};
  if(a.st.slip){a.st.slip=0;ftext(a.x,a.y-.3,'slipped','#b08a5a',TS*.26);await wait(200);return false}
  if(a.flags.heads&&!o._h&&o.flat==null){const h={...o,_h:1,mult:(o.mult||1)*.5};const r1=await strike(a,t,h);let r2=false;if(!t.dead&&!a.dead){await wait(160);r2=await strike(a,t,h)}return r1||r2}
  if(o.ranged){faceTo(a,t);setClip(a,3)}else await lunge(a,t);
@@ -1295,9 +1316,13 @@ async function strike(a,t,o={}){
  if(crit&&a.flags.paw&&Math.random()<.15){a.st.splat=0;ftext(a.x,a.y-.3,'OOPS','#ffd23a',TS*.34);B.log=`${a.name} crits itself with the lucky paw.`;await hurt(a,Math.ceil(dmg*(o.mult||1)),null,'CRIT');return true}
  dmg=Math.ceil(dmg*(o.mult||1));
  a.st.splat=0;
+ if(o.venomTxt)ftext(t.x,t.y-.3,'poison','#5ac04a',TS*.26);
  await hurt(t,dmg,a,crit?'CRIT':null);
  if(crit){B.shake=8;if(a.side==='p')say('crit')}
  if(!t.dead&&a.flags.venom){t.st.poison=2}
+ if(a.flags.ticks&&!a.dead)await heal(a,1);
+ if(a.flags.dentures&&!a.dead&&!a.skip&&Math.random()<.2){a.skip=1;a.skipWhy='fetching teeth';ftext(a.x,a.y-.4,'teeth!','#fff',TS*.3);B.log=`${a.name}'s dentures fly out. It will spend next turn fetching them.`}
+ if(a.flags.chem)await ignite(t.x,t.y,2);
  if(a.side==='p'&&a.flags.sticky&&!a.dead){RUN.pounds+=1;header();ftext(a.x,a.y-.3,'+£1','#ffd23a',TS*.26)}
  if(!t.dead&&!a.dead&&a.flags.fleas&&o.flat==null){await wait(180);ftext(t.x,t.y-.3,'fleas','#e8a04a',TS*.26);await hurt(t,1,a)}
  if(perk(t,'toxic')&&!a.dead&&man(a,t)===1&&!a.st.poison){a.st.poison=2;ftext(a.x,a.y-.3,'toxic','#5ac04a',TS*.26)}
@@ -1307,12 +1332,17 @@ async function strike(a,t,o={}){
  return true}
 async function hurt(t,dmg,src,tag){
  if(t.dead||dmg<=0)return;
+ if(src&&t.flags.lid&&!t.lidUsed){t.lidUsed=true;ftext(t.x,t.y-.4,'CLANG','#cfd3dc',TS*.4);B.log=`${t.name} blocks it with the bin lid, then drops the lid on its own foot.`;dmg=1;src=null;tag=null}
+ if(src&&t.flags.prolapse)dmg+=1;
  t.hp-=dmg;t.flash=4;setClip(t,4);ftext(t.x,t.y,(tag==='CRIT'?'CRIT ':tag==='BURN'?'BURN ':'')+'-'+dmg,tag==='CRIT'?'#ffd23a':tag==='BURN'?'#ff8a3a':'#ff5a5a',tag==='CRIT'?TS*.46:null);
  burst(t.x,t.y,t.sp==='pigeon'?['#8d93a3','#cfd3dc','#b02a2a']:['#b02a2a','#d63c3c','#7a1414'],Math.min(24,6+dmg*2));
  if(src&&src.side==='e'&&perk(src,'pick')&&t.side==='p'&&RUN.pounds>0){const st=Math.min(5,RUN.pounds);RUN.pounds-=st;header();ftext(src.x,src.y,'-£'+st,'#ffd23a');say('stolen')}
  if(t.quirks&&t.quirks.includes('Flatulent')&&!t._gas){const near=foes(t).filter(o=>man(o,t)===1);if(near.length){t._gas=true;ftext(t.x,t.y-0.3,'PFFFT','#a8d05a',TS*.3);burst(t.x,t.y,['#a8d05a','#7a9a3a','#c8e07a'],10,1.5,-.05);say('fart',{n:t.name});for(const o of near)await hurt(o,1,t);t._gas=false}}
  if(t.side==='p'&&t.flags.sticky&&src&&RUN.pounds>0){const d=Math.min(2,RUN.pounds);RUN.pounds-=d;header();ftext(t.x,t.y-.3,'-£'+d,'#ffd23a',TS*.26)}
  if(t.flags.bladder&&t.hp>0){const w=tile(t.x,t.y);if(w&&!w.wee){w.wee=t.side;ftext(t.x,t.y-.3,'wee','#e0c23a',TS*.26)}}
+ if(t.flags.glands&&!t.sprayed&&t.hp>0&&t.hp<t.s.hp/2){t.sprayed=true;ftext(t.x,t.y-.4,'PSSSHT','#c8a03a',TS*.36);burst(t.x,t.y,['#c8a03a','#8a6a2a','#e0c86a'],16,3);B.log=`${t.name} empties its anal glands. Everyone nearby regrets everything.`;for(const o of B.units.filter(o=>!o.dead&&o!==t&&Math.abs(o.x-t.x)<=1&&Math.abs(o.y-t.y)<=1))addSt(o,'stink',2)}
+ if(src&&t.flags.twin&&t.hp>0&&!src.dead&&src!==t&&man(src,t)===1&&Math.random()<.5){ftext(t.x,t.y-.4,'twin!','#f2b8c8',TS*.3);B.log=`${t.twin||'The twin'}, the twin on ${t.name}'s back, punches ${src.name}.`;await hurt(src,1,t)}
+ if(src&&t.flags.chem&&t.hp>0)await ignite(t.x,t.y,2);
  if(t.hp<=0)await kill(t,src);
  await wait(120)}
 async function kill(t,src){
@@ -1322,6 +1352,8 @@ async function kill(t,src){
  else if(!t.a){}
  else{ftext(t.x,t.y,'Retrieved','#9fd0ff',TS*.28);RUN.fallen.push(t.name);RUN.lastFallen=TR(t).n.split(' ').pop();say('allyDown',{n:t.name,s:TR(t).n.split(' ').pop().toLowerCase()},true);t.a.hpNow=0;t.a.dead=true}
  for(const o of B.units){if(!o.dead&&perk(o,'scav')&&o!==t&&man(o,t)<=3&&o.scav<3){o.scav++;ftext(o.x,o.y,'+1 ATK','#ff9a3a',TS*.26)}}
+ if(t.flags.blessing&&t.a){B.sulk=(B.sulk||0)+1;sayRaw(CAT,'My favourite. MY FAVOURITE. You are all dead to me.');B.log='Onyx is sulking. The whole squad gets -1 Attack.'}
+ if(t.side==='e'&&src&&src.flags.stockholm&&!src.stock&&!TR(t).boss){src.stock=true;B.corpses.pop();const w=mkUnit(t.sp,'p',t.x,t.y);w.g=t.g;w.t=t.t;w.look=t.look;w.s=Object.assign({},t.s);w.hp=1;w.name=t.name+' (confused)';w.auto=true;w.worm=true;w.instinct=null;B.units.push(w);ftext(t.x,t.y-.4,'loves you now','#f2b8c8',TS*.3);B.log=`${t.name} gets back up and decides ${src.name} was right all along.`;await wait(300)}
  if(t.flags.tapeworm&&t.a){const w=mkUnit('rat','p',t.x,t.y);w.name=t.name+"'s tapeworm";w.auto=true;w.worm=true;w.s={hp:4,atk:3,def:0,spd:7,mov:3,luck:2};w.hp=4;w.instinct=null;B.units.push(w);ftext(t.x,t.y-.4,'WORM!','#f2b8c8',TS*.4);B.log=`${t.name} is down. The tapeworm crawls out, furious.`;await wait(300)}
  if(t.flags.boom){ftext(t.x,t.y,'KABOOM','#ff8a3a',TS*.5);B.shake=12;burst(t.x,t.y,['#ff8a3a','#ffd23a','#b02a2a'],30,6);if(t.side==='p')say('boom',{n:t.name},true);for(const o of B.units.filter(o=>!o.dead&&Math.abs(o.x-t.x)<=1&&Math.abs(o.y-t.y)<=1))await hurt(o,4,null)}
  await wait(200)}
@@ -1358,7 +1390,8 @@ function nearestFree(x,y){let best=null,bd=1e9;for(let yy=0;yy<ROWS;yy++)for(let
 /* ---------------- abilities ---------------- */
 function adj(u){return DIRS.map(([dx,dy])=>({x:u.x+dx,y:u.y+dy})).filter(p=>inb(p.x,p.y))}
 function targetsFor(u,ab){
- const en=foes(u),al=friends(u).filter(o=>o!==u);
+ const en=foes(u),al=friends(u).filter(o=>o!==u&&!o.flags.poo);
+ if(ab==='hairball'){const out=[];if(!u.flags.hairball||u.hairUsed)return out;for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const d=Math.abs(x-u.x)+Math.abs(y-u.y);if(d>=1&&d<=4)out.push({x,y})}return out}
  const adjE=en.filter(o=>man(o,u)===1);
  switch(ab){
   case'attack':return[...adjE.map(o=>({x:o.x,y:o.y,u:o})),...adj(u).filter(p=>['B','c','f','b'].includes(tile(p.x,p.y).t)&&tile(p.x,p.y).t!=='b').map(p=>({x:p.x,y:p.y,obj:true}))];
@@ -1380,6 +1413,8 @@ function fetchDests(u){const out=[];for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x+
 async function doAbility(u,ab,tg){
  const n=u.name;B.log='';
  switch(ab){
+  case'hairball':{u.hairUsed=true;faceTo(u,tg);setClip(u,3);ftext(u.x,u.y-.3,'HHHURK','#c8b060',TS*.36);await wait(250);await projectile(u,tg,'#6b4a2a');ftext(tg.x,tg.y,'SPLAT','#c8b060',TS*.44);burst(tg.x,tg.y,['#6b4a2a','#8a6a3a','#c8b060'],34,5);B.shake=10;
+   for(const o of B.units.filter(o=>!o.dead&&Math.abs(o.x-tg.x)<=1&&Math.abs(o.y-tg.y)<=1))await hurt(o,5,u);if(!u.dead){u.skip=1;u.skipWhy='retching'}B.log=`${n} fires a hairball the size of a fist. It will be retching next turn.`;break}
   case'attack':if(tg.obj){await hitObject(u,tg.x,tg.y);B.log=`${n} attacks the scenery.`}else{await strike(u,tg.u);B.log=`${n} uses ${TR(u).bite} on ${tg.u.name}.`}break;
   case'gnaw':if(tg.obj){const t=tile(tg.x,tg.y);await lunge(u,tg);t.t='g';ftext(tg.x,tg.y,'CHOMP','#e0c080');burst(tg.x,tg.y,['#b07a3c','#8a5a2b','#d9a868'],14,2.5);B.log=`${n} chews straight through it.`}else{await strike(u,tg.u,{ignoreDef:true});B.log=`${n} gnaws ${tg.u.name}, ignoring Defence.`}break;
   case'hiss':{setClip(u,3);faceTo(u,foes(u).find(o=>man(o,u)===1)||u);ftext(u.x,u.y,'HSSSS','#d9a0ff',TS*.36);u.ly=-4;for(const o of foes(u).filter(o=>man(o,u)===1)){addSt(o,'hiss',2);o.lx=(o.x-u.x)*6}B.log=`${n} hisses. Neighbours lose 1 Attack and aim worse.`;await wait(300);break}
@@ -1431,7 +1466,7 @@ async function battleLoop(){
   B.cur=u;B.inspect=null;renderQueue();renderPanel();
   for(const k in u.cd)if(u.cd[k]>0)u.cd[k]--;
   const t=tile(u.x,u.y);
-  if(u.skip){u.skip=0;ftext(u.x,u.y-.3,u.flags.scream?'AAAAAA':'stunned','#fff',TS*.3);await wait(350);continue}
+  if(u.skip){u.skip=0;ftext(u.x,u.y-.3,u.skipWhy||(u.flags.scream?'AAAAAA':'stunned'),'#fff',TS*.3);u.skipWhy=null;await wait(350);continue}
   if(u.flags.cone)u.st.poison=0;
   if(u.st.poison){u.st.poison--;ftext(u.x,u.y,'poison','#5ac04a',TS*.26);await hurt(u,1,null)}
   if(!u.dead&&u.flags.regen&&u.hp<u.s.hp)await heal(u,1);
@@ -1441,6 +1476,8 @@ async function battleLoop(){
   if(!u.dead&&u.flags.haunted&&foes(u).length){const v=pick(foes(u));const gh=RUN.fallen[RUN.fallen.length-1]||((BANK.retired||[]).filter(a=>a.why&&a.why.startsWith('Fell')).pop()||{}).name||'a stranger';ftext(v.x,v.y-.4,'BOO','#cfe8ff',TS*.34);B.log=`The ghost of ${gh} slaps ${v.name}.`;await hurt(v,2,u)}
   if(checkEnd())break;
   if(u.dead)continue;
+  if(u.flags.lead&&!u.st.rooted&&Math.random()<.25){const sp=shuffle(adj(u).filter(q=>canEnd(q.x,q.y,u)&&!unitAt(q.x,q.y)));if(sp.length){ftext(u.x,u.y-.3,'?','#cfd3dc',TS*.4);B.log=`${u.name} forgets where it is and wanders off a bit.`;u.x=sp[0].x;u.y=sp[0].y;await wait(250);await arrive(u);if(checkEnd())break;if(u.dead)continue}}
+  if(u.flags.sneeze&&Math.random()<.25){const near=B.units.filter(o=>!o.dead&&o!==u&&man(o,u)===1);if(near.length){ftext(u.x,u.y-.4,'ACHOO','#fff',TS*.44);B.shake=8;B.log=`${u.name} sneezes hard enough to move furniture.`;for(const o of near)await push(o,o.x-u.x,o.y-u.y,u);if(checkEnd())break;if(u.dead)continue}}
   if(u.flags.heads&&Math.random()<1/6){ftext(u.x,u.y-.3,'arguing','#fff',TS*.3);B.log=`${u.name}'s heads are arguing. Nothing gets done.`;renderPanel();await wait(500);continue}
   if(u.flags.rabies&&Math.random()<.2){const v=B.units.filter(o=>!o.dead&&o!==u).sort((a,b)=>man(a,u)-man(b,u))[0];if(v){ftext(u.x,u.y-.3,'RABID','#ff5a5a',TS*.36);B.log=`${u.name} foams at the mouth and goes for ${v.name}.`;renderPanel();await wait(350);if(man(u,v)>1)await moveToward(u,adj(v).filter(q=>canEnd(q.x,q.y,u)));if(!u.dead&&!v.dead&&man(u,v)===1)await strike(u,v);if(checkEnd())break;u.st.slip=0;continue}}
   let preMoved=false;
@@ -1509,7 +1546,9 @@ async function spray(e,L){{const d=(L.dx||0)-(L.dy||0);if(d)e.face=d>0?1:-1}ftex
 function aiPickDest(e,t){const ds=fetchDests(e);if(!ds.length)return null;const wet=ds.filter(d=>tile(d.x,d.y).t==='w'&&!perk(t,'swim')),bbq=ds.filter(d=>tile(d.x,d.y).t==='B');if(bbq.length)return pick(bbq);if(wet.length)return pick(wet);
  const mates=friends(e).filter(o=>o!==e);ds.sort((a,b)=>Math.min(...mates.map(m=>man(m,a)),9)-Math.min(...mates.map(m=>man(m,b)),9));return ds[0]}
 async function aiMove(e){
- for(const m of TR(e).moves){if(e.cd[m]>0)continue;const tg=targetsFor(e,m).filter(t=>!t.obj);if(!tg.length)continue;
+ if(e.pet)return false;
+ const clean=foes(e).some(o=>!o.flags.poo);
+ for(const m of TR(e).moves){if(e.cd[m]>0)continue;const tg=targetsFor(e,m).filter(t=>!t.obj&&!(clean&&t.u&&t.u.side!==e.side&&t.u.flags.poo));if(!tg.length)continue;
   if((m==='hiss'||m==='honk')&&Math.random()<.35)continue;
   if(m==='gnaw'&&Math.random()<.4)continue;
   const best=tg.slice().sort((a,b)=>(a.u?a.u.hp:0)-(b.u?b.u.hp:0))[0];
@@ -1518,7 +1557,7 @@ async function aiMove(e){
  return false}
 async function aiTurn(e){
  await wait(280);
- const ps=()=>foes(e);if(!ps().length)return;
+ const ps=()=>{const f=foes(e),c=f.filter(o=>!o.flags.poo);return c.length?c:f};if(!ps().length)return;
  const adjP=()=>ps().filter(p=>man(p,e)===1).sort((a,b)=>a.hp-b.hp);
  if(TR(e).boss){
   e.flop=!e.flop;
@@ -1557,7 +1596,7 @@ function renderPanel(){
  const me=T.u;const can=ab=>!T.acted&&!T.busy&&!(me.cd[ab]>0)&&targetsFor(me,ab).length>0;
  const cabs=CL[me.cls].abs;const cdt=ab=>me.cd[ab]>0?`ready in ${me.cd[ab]}`:'';
  bt.innerHTML=abBtn('attack',TR(me).bite,'adjacent',can('attack'),T.ab==='attack')+TR(me).moves.map(m=>abBtn(m,AB[m].n,cdt(m)||'part move',can(m),T.ab===m)).join('')+cabs.map(c=>abBtn(c,AB[c].n,cdt(c)||CL[me.cls].n,can(c),T.ab===c,'cls')).join('')
-  +abBtn('eat','Eat','downed enemy',can('eat'),T.ab==='eat')+abBtn('undo','Undo move','',!!(T.moved&&!T.acted&&T.prev&&!T.busy),false)+abBtn('end','End turn',T.moved?(T.acted?'':'skip action'):(T.acted?'skip move':'wait'),!T.busy,false,'end');
+  +(me.flags.hairball?abBtn('hairball','Hairball Cannon',me.hairUsed?'used':'once a fight',can('hairball'),T.ab==='hairball'):'')+abBtn('eat','Eat','downed enemy',can('eat'),T.ab==='eat')+abBtn('undo','Undo move','',!!(T.moved&&!T.acted&&T.prev&&!T.busy),false)+abBtn('end','End turn',T.moved?(T.acted?'':'skip action'):(T.acted?'skip move':'wait'),!T.busy,false,'end');
  bt.querySelectorAll('button').forEach(b=>b.onclick=()=>btn(b.dataset.ab));
  if(!B.log&&!T.moved&&!T.acted)$('#log').textContent=me.st.rooted?`${me.name} is stunned and can't move this turn.`:`${me.name}'s turn. Tap a blue tile to move, or pick an action.`;
 }
