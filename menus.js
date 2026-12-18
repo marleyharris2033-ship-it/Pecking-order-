@@ -121,7 +121,7 @@ function gateUI(){
  S.gate=Math.min(S.gate,list.length-1)
  const a=list[S.gate],s=baseStats(a),change=d=>S.gate=(S.gate+d+list.length)%list.length
  arrow(19,199,-1,()=>change(-1));arrow(205,199,1,()=>change(1))
- txt(fit(a.name,150)+'  '+(S.gate+1)+'/'+list.length,112,195,cream,1,1)
+ txt(fit(a.name,120)+'  '+(S.gate+1)+'/'+list.length,112,195,cream,1,1)
  panel(9,218,206,84)
  txt(fit((a.hybrid?'Rare hybrid':TR(a).n)+' / '+CL[a.cls].n,190),112,229,a.hybrid?orchid:gold,1,1)
  const vals=[s.hp,s.atk,s.spd],tops=[20,10,10]
@@ -143,7 +143,7 @@ function filesUI(){
  S.file=Math.min(S.file,list.length-1)
  const a=list[S.file],change=d=>S.file=(S.file+d+list.length)%list.length
  arrow(19,199,-1,()=>change(-1));arrow(205,199,1,()=>change(1))
- txt(fit(a.name,150)+'  '+(S.file+1)+'/'+list.length,112,195,cream,1,1)
+ txt(fit(a.name,120)+'  '+(S.file+1)+'/'+list.length,112,195,cream,1,1)
  panel(9,218,206,84);rect(15,225,3,70,CLS_COL[a.cls]||grey)
  txt('Class',25,230,lilac);txt(CL[a.cls].n,202,230,gold,1,2)
  txt('Species',25,248,lilac);txt(fit(TR(a).n+' '+a.sex,104),202,248,cream,1,2)
