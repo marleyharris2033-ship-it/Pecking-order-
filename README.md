@@ -21,7 +21,7 @@ The title screen has **Start** and **Settings**. Start opens the save screen (th
 - `index.html` contains the game rules, screens, combat and AI.
 - `title.js` and `title.css` draw and lay out the animated lab menu.
 - The home screen is the back garden: your animals wander in it and can be tapped to inspect them and change class; the back door leads to the war room and the gate to the daily strays. A step-by-step tutorial runs the first time each screen is seen and can be replayed from the garden.
-- `cinematic.js`: the opening cinematic (Marley's script), shown when a new save is created and replayable from the lab. Tap to advance, hold to skip. Scene art is placeholder drawn in code; sounds are synthesised.
+- `cinematic.js`: the opening cinematic (Marley's script), shown when a new save is created and replayable from the lab. Tap to advance, hold to skip. Animated pixel art, synthesised score, optional device narration and a jingle finale.
 - `cast.js`: the sprite generator. It draws any animal from nine genes (tail, hind legs, body, front legs, ears, head, eyes, coat, markings), so hybrids are drawn live.
 - `sprites/Flock.png`, `sprites/Onyx.png`: sheets for the pigeon flock and Onyx.
 - `sprites/Suburbs.png`: the Suburbs tile atlas (32 px cells). Tile names and the three battlefield layouts per fight are embedded in `index.html`.
