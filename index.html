@@ -230,6 +230,7 @@ const MUT=[
  {id:'spikes',n:'Back Spikes',d:'Anything that hits it from next door takes 1 damage.',flag:'spikes'},
  {id:'gut',n:'Volatile Gut',d:'Explodes when downed: 4 damage to everything around it.',flag:'boom'},
  {id:'regen',n:'Troll Liver',d:'Heals 1 HP at the start of each of its turns.',flag:'regen'},
+ {id:'fleas',n:'Fleas',d:'After each of its attacks the fleas bite the target for 1 more. Every third turn they bite their host for 1 instead.',flag:'fleas'},
  // bad mutations: only ever come from breeding
  {id:'b_knees',n:'Backwards Knees',d:'-1 Move. Reverses with total confidence.',tw:{mov:-1},bad:true},
  {id:'b_bones',n:'Glass Bones',d:'-3 HP. Do not hug.',tw:{hp:-3},bad:true},
@@ -1272,6 +1273,7 @@ async function strike(a,t,o={}){
  await hurt(t,dmg,a,crit?'CRIT':null);
  if(crit){B.shake=8;if(a.side==='p')say('crit')}
  if(!t.dead&&a.flags.venom){t.st.poison=2}
+ if(!t.dead&&!a.dead&&a.flags.fleas&&o.flat==null){await wait(180);ftext(t.x,t.y-.3,'fleas','#e8a04a',TS*.26);await hurt(t,1,a)}
  if(perk(t,'toxic')&&!a.dead&&man(a,t)===1&&!a.st.poison){a.st.poison=2;ftext(a.x,a.y-.3,'toxic','#5ac04a',TS*.26)}
  if(a.side==='p'&&perk(a,'pick')&&!a.dead){RUN.pounds+=3;header();ftext(a.x,a.y-.3,'+£3','#ffd23a',TS*.26)}
  if(perk(a,'buffet')&&!t.dead&&!a.dead&&o.flat==null&&!o.mult&&!o.ignoreDef&&man(a,t)===1)await push(t,t.x-a.x,t.y-a.y,a);
@@ -1401,6 +1403,7 @@ async function battleLoop(){
   const t=tile(u.x,u.y);
   if(u.st.poison){u.st.poison--;ftext(u.x,u.y,'poison','#5ac04a',TS*.26);await hurt(u,1,null)}
   if(!u.dead&&u.flags.regen&&u.hp<u.s.hp)await heal(u,1);
+  if(!u.dead&&u.flags.fleas){u.itch=(u.itch||0)+1;if(u.itch%3===0&&u.hp>1){ftext(u.x,u.y-.3,'itch','#e8a04a',TS*.26);B.log=`${u.name} stops to scratch. The fleas take 1.`;await hurt(u,1,null)}}
   if(!u.dead&&t.fire>0)await hurt(u,3,null,'BURN');
   if(checkEnd())break;
   if(u.dead)continue;
