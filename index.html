@@ -247,10 +247,15 @@ const LINES={
 };
 
 /* ---------------- persistence ---------------- */
-const BANK_KEY='po_bank_v1';
-function loadBank(){try{return Object.assign({pounds:0,gm:0,runs:0,wins:0,seen:[],day:1,offers:null,den:null,retired:[]},JSON.parse(localStorage.getItem(BANK_KEY)||'{}'))}catch(e){return{pounds:0,gm:0,runs:0,wins:0,seen:[]}}}
+const SLOT_KEYS=['po_bank_v1','po_bank_v1_s2','po_bank_v1_s3'];
+let BANK_KEY=SLOT_KEYS[0];
+const freshBank=()=>({pounds:0,gm:0,runs:0,wins:0,seen:[],day:1,offers:null,den:null,retired:[]});
+function readSlot(i){try{const v=localStorage.getItem(SLOT_KEYS[i]);return v?Object.assign(freshBank(),JSON.parse(v)):null}catch(e){return null}}
+function loadBank(){try{return Object.assign(freshBank(),JSON.parse(localStorage.getItem(BANK_KEY)||'{}'))}catch(e){return freshBank()}}
 function saveBank(b){try{localStorage.setItem(BANK_KEY,JSON.stringify(b))}catch(e){}}
 let BANK=loadBank();
+let SETTINGS={fast:false};try{Object.assign(SETTINGS,JSON.parse(localStorage.getItem('po_settings')||'{}'))}catch(e){}
+function saveSettings(){try{localStorage.setItem('po_settings',JSON.stringify(SETTINGS))}catch(e){}}
 
 /* ---------------- pixel art ---------------- */
 const hexCache={};
@@ -471,7 +476,8 @@ function header(){
  $('#where').textContent=RUN&&RUN.stage!=null?('Overgrown Suburbs · '+(RUN.stage<FIGHTS.length?(ATLAS?WORLDS[RUN.stage][RUN.variant[RUN.stage]].title:FIGHTS[RUN.stage].name):'Done')):'First playable test';
  $('#cur').textContent=RUN?('£'+RUN.pounds+' · GM '+RUN.gm):('£'+BANK.pounds+' · GM '+BANK.gm);
 }
-$('#spd').onclick=()=>{SPEEDF=SPEEDF===1?.5:1;$('#spd').textContent=SPEEDF===1?'1x':'2x'};
+function setSpeed(fast){SPEEDF=fast?.5:1;$('#spd').textContent=fast?'2x':'1x';SETTINGS.fast=fast;saveSettings()}
+$('#spd').onclick=()=>setSpeed(SPEEDF===1);setSpeed(!!SETTINGS.fast);
 
 /* ---------------- screens ---------------- */
 let titleCleanup=null;
@@ -485,26 +491,17 @@ function titleScreen(){
  <canvas id="labscene" aria-hidden="true"></canvas>
  <h1 class="sr">Reign of Error</h1>
  <button type="button" id="emperor" aria-label="Make the emperor laugh"></button>
- <button type="button" id="quick" aria-label="Play now"></button>
- <button type="button" id="go" aria-label="Choose squad"></button>
- <button type="button" id="notes" aria-label="Lab notes and settings"></button></div></div>
- <dialog id="notebook"><h2>Lab notes</h2><p>Tap the emperor to make him laugh. He thinks very highly of himself.</p>
- <label for="catname"><b>Name your genius cat</b></label>
- <input type="text" id="catname" maxlength="16" value="${esc(CAT)}" autocomplete="off">
- <p><b>Play now</b> sends your first four fit animals straight into battle. <b>Choose squad</b> opens the lab, where you pick your squad and classes, visit the den and take a daily recruit.</p>
- <p>Tap a blue square to move, then pick an action. The queue shows who goes next. Eat fallen enemies to heal. Fling enemies into ponds or tip a barbecue near dry grass. Win four fights to evict the Landlord.</p>
- <p><b>Lab bank</b> · £${BANK.pounds} · ${BANK.gm} GM · ${BANK.wins} wins in ${BANK.runs} runs</p>
- <p>Species met · ${BANK.seen.filter(k=>SP[k]).map(k=>esc(SP[k].n)).join(', ')||'None yet'}</p>
- <p>Meet these locals on runs to unlock them as daily recruits. Pick one of three each day.</p>
- <div class="lineup" id="lineup2"></div>
- <label><input id="motion" type="checkbox"> Pause title animation</label>
+ <button type="button" id="go" aria-label="Start"></button>
+ <button type="button" id="notes" aria-label="Settings"></button></div></div>
+ <dialog id="notebook"><h2>Settings</h2>
+ <p><label><input id="motion" type="checkbox"> Pause title animation</label></p>
+ <p><label><input id="fast" type="checkbox"> Fast battles (2x speed)</label></p>
  <button type="button" id="closeBook" class="btn">Back to title</button></dialog>`)
- $('#lineup2').append(...NEWCOMERS.map(k=>spriteCanvas({sp:k,g:GENES[k][0]})))
  document.body.classList.add('reign')
  const c=$('#labscene'),stage=$('#stage'),book=$('#notebook')
  let focus='',tick=0,laugh=-100,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
  try{paused=JSON.parse(localStorage.getItem('reignStill'))??paused}catch{}
- $('#motion').checked=paused
+ $('#motion').checked=paused;$('#fast').checked=!!SETTINGS.fast
  const art={Onyx:SHEETS.Onyx,Rat:geneSheet(GENES.rat[0]),Tabby:geneSheet(GENES.cat[0])}
  const paint=()=>reignScene(c,art,tick,tick-laugh,focus)
  function size(){
@@ -518,17 +515,35 @@ function titleScreen(){
  size();window.onresize=size
  const timer=setInterval(schedule,1000/12)
  titleCleanup=()=>{clearInterval(timer);window.onresize=null;document.body.classList.remove('reign')}
- for(let id of ['quick','go','notes']){
+ for(let id of ['go','notes']){
   let btn=$('#'+id);btn.onpointerenter=btn.onfocus=()=>{focus=id;paint()}
   btn.onpointerleave=btn.onblur=()=>{focus='';paint()}
  }
  $('#emperor').onclick=()=>{if(!paused){laugh=tick;paint()}}
  $('#notes').onclick=()=>book.showModal()
  $('#motion').onchange=e=>{paused=e.target.checked;try{localStorage.setItem('reignStill',JSON.stringify(paused))}catch{}}
+ $('#fast').onchange=e=>setSpeed(e.target.checked)
  $('#closeBook').onclick=()=>book.close()
- book.onclose=()=>{CAT=($('#catname').value||'Onyx').trim().slice(0,16)||'Onyx';$('#catname').value=CAT;BANK.cat=CAT;saveBank(BANK)}
- $('#quick').onclick=()=>{ensureDen();beginRun(BANK.den.filter(a=>a.runs<3).slice(0,4),true)}
- $('#go').onclick=()=>homeScreen()
+ $('#go').onclick=()=>saveScreen()
+}
+
+/* ---------------- save slots ---------------- */
+function saveScreen(){
+ RUN=null;
+ scr(`<div class="pad"><button type="button" class="ab" id="back" style="margin-bottom:10px">Back to title</button><h2>Choose a save</h2><p class="muted">Three save slots. Each one keeps its own cat, den, money and progress on this device.</p><div class="cards one" id="slots"></div></div>`);
+ $('#back').onclick=titleScreen;
+ SLOT_KEYS.forEach((key,i)=>{const d=document.createElement('div');d.className='card';d.style.cursor='default';
+  const paint=(mode)=>{const b=readSlot(i);d.innerHTML='';
+   if(mode==='new'){d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}: new game</div><label class="px" for="cn${i}">Name your genius cat</label><input type="text" id="cn${i}" maxlength="16" value="Onyx" autocomplete="off"><div class="ctl"><button type="button" class="ab tog ok">Begin world domination</button><button type="button" class="ab no">Cancel</button></div>`);
+    d.querySelector('.no').onclick=()=>paint();
+    d.querySelector('.ok').onclick=()=>{const nm=(d.querySelector('input').value||'Onyx').trim().slice(0,16)||'Onyx';BANK_KEY=key;BANK=freshBank();BANK.cat=nm;CAT=nm;usedNames.clear();saveBank(BANK);homeScreen()};return}
+   if(!b){d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}</div><div class="sp">Empty</div><div class="ctl"><button type="button" class="ab tog new">New game</button></div>`);d.querySelector('.new').onclick=()=>paint('new');return}
+   d.appendChild(bigOnyx(1.3));
+   d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}: ${esc(b.cat||'Onyx')}'s lab</div><div class="sp">Day ${b.day} · £${b.pounds} · ${b.gm} GM · ${b.wins} of ${b.runs} runs won</div><div class="sp">${b.den?b.den.length+' in the den, '+(b.retired||[]).length+' retired':'Not started yet'}</div>
+   <div class="ctl">${mode==='del'?`<button type="button" class="ab del2" style="background:#c8322b;color:#fff">Yes, delete this save</button><button type="button" class="ab no">Keep it</button>`:`<button type="button" class="ab tog load">Continue</button><button type="button" class="ab del">Delete</button>`}</div>`);
+   if(mode==='del'){d.querySelector('.no').onclick=()=>paint();d.querySelector('.del2').onclick=()=>{try{localStorage.removeItem(key)}catch(e){}paint()}}
+   else{d.querySelector('.load').onclick=()=>{BANK_KEY=key;BANK=loadBank();CAT=BANK.cat||'Onyx';usedNames.clear();homeScreen()};d.querySelector('.del').onclick=()=>paint('del')}};
+  paint();$('#slots').appendChild(d)});
 }
 
 function statLine(s){return`<span>HP ${s.hp}</span><span>ATK ${s.atk}</span><span>DEF ${s.def}</span><span>SPD ${s.spd}</span><span>MOV ${s.mov}</span><span>LCK ${s.luck}</span>`}
@@ -569,8 +584,9 @@ function homeScreen(){
   <button type="button" class="room" disabled><b>Breeding pens</b><small>Coming next. Your retired animals are waiting.</small></button>
   <button type="button" class="room" disabled><b>Gene lab and tech tree</b><small>Coming later. Spend £ on better science.</small></button>
   <button type="button" class="room" disabled><b>Gear workshop</b><small>Coming later.</small></button>
-  <button type="button" class="room" id="r-title"><b>Front door</b><small>Title screen, how to play, rename the cat.</small></button>
- </div></div>`);
+  <button type="button" class="room" id="r-title"><b>Front door</b><small>Save and go back to the title screen.</small></button>
+ </div>
+ <details class="parts" style="margin-top:14px"><summary>How to play</summary><div>Tap a blue square to move, then pick an action. The queue along the top shows who goes next. Eat fallen enemies to heal. Fling enemies into ponds or tip a barbecue near dry grass. Win four fights to evict the Landlord.</div></details></div>`);
  $('#ho').appendChild(bigOnyx(2.4,1));
  $('#r-run').onclick=squadScreen;$('#r-den').onclick=denScreen;$('#r-rec').onclick=recruitScreen;$('#r-title').onclick=titleScreen;
 }

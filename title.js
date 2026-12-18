@@ -92,8 +92,6 @@ function reignScene(c,art,clock,react=-1,focus=''){
  box(-84,y,168,32,main?(lit?lemon:'#ffbf42'):lit?steel:'#382443',main?lemon:light,main?'#df7331':deep)
  for(let d of [-1,1]){let u=d*74;r(u-1,y+14,3,3,main?ruby:light);dot(u-1,y+14,lemon)}
  text(label,0,y+9,2,main?ink:lemon,2)}
- button(260,'PLAY NOW','quick',true);button(302,'CHOOSE SQUAD','go',false)
+ button(260,'START','go',true);button(302,'SETTINGS','notes',false)
  for(let d of [-1,1])for(let j=0;j<5;j++)r((88+Math.round(Math.sin(t*.2)*2)+j)*d,271+j,2,10-j*2,gold)
- text('LAB NOTES',0,354,1,focus==='notes'?lemon:'#cfaacd',2)
- r(-30,364,61,1,steel)
 }

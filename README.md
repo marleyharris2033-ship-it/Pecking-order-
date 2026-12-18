@@ -14,7 +14,7 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000. It is laid out for a phone screen.
 
-**Play Now** takes your first four fit animals directly into battle. **Choose Squad** opens the lab (home base): the war room for squad and class selection, the den where your animals live between runs, and the daily recruits (pick one of three, rated 1 to 3 stars). Animals can go on three runs, with a rising risk of turning feral, and then retire. **Lab Notes** includes the bank, cat name and animation settings.
+The title screen has **Start** and **Settings**. Start opens the save screen (three save slots, each with its own cat, den and bank), and a save opens the lab (home base): the war room for squad and class selection, the den where your animals live between runs, and the daily recruits (pick one of three, rated 1 to 3 stars). Animals can go on three runs, with a rising risk of turning feral, and then retire.
 
 ## Files
 

@@ -7,7 +7,7 @@ body.reign{background:#110e22}
 #stage button{position:absolute;background:none;border:0;cursor:pointer;width:80%;height:9%;left:10%;outline-offset:2px}
 #stage button:focus-visible{outline:2px solid #aaffde}
 #stage #emperor{width:48%;height:28%;left:26%;top:37%}
-#quick{top:67.5%}#go{top:78.4%}#notes{top:88.5%}
+#go{top:67.5%}#notes{top:78.4%}
 #notebook{width:min(90vw,380px);max-height:88dvh;overflow:auto;background:#ffefcb;color:#2e193a;padding:22px;border:4px solid #f3ac39;box-shadow:0 0 0 5px #2e193a;border-radius:5px}
 #notebook::backdrop{background:#100a20ce}
 #notebook p{margin:12px 0}
