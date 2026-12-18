@@ -16,5 +16,3 @@ body.reign{background:#110e22}
 .sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 
 #notebook .lineup{margin:10px 0;flex-wrap:wrap}
-#stage #fanfare{top:89%;height:10%;color:#ffcf78;font:bold clamp(12px,min(4vw,2.3vh),18px) monospace;letter-spacing:.08em}
-#stage #fanfare:hover{color:#fff4bb}

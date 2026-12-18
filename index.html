@@ -108,6 +108,7 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 <link rel="stylesheet" href="title.css">
 </head>
 <body>
+<audio id="royal" preload="auto" src="Onyx-Royal-Blunder.mp3"></audio>
 <div id="app">
   <div id="top"><b>Reign of Error</b><span class="where" id="where">First playable test</span><span class="cur" id="cur"></span><button id="spd" type="button">1x</button></div>
   <div id="screen"></div>
@@ -485,7 +486,17 @@ function scr(html){if(titleCleanup){titleCleanup();titleCleanup=null}$('#screen'
 function bigOnyx(scale,row=0){const c=document.createElement('canvas');c.width=48;c.height=48;portrait(c,'Onyx',row,0);c.style.width=40*scale+'px';c.style.height=40*scale+'px';c.style.imageRendering='pixelated';return c}
 function spriteCanvas(a){const c=document.createElement('canvas');c.width=48;c.height=48;portrait(c,a);return c}
 
+const song=$('#royal')
 let titlePlayed=false
+song.onplaying=()=>{titlePlayed=true}
+function playIntro(){
+ if(!titlePlayed&&SETTINGS.fanfare!==false&&!document.hidden&&song.paused)
+  song.play().catch(()=>{}) // Retry on the first tap if autoplay is restricted.
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)song.pause()
+ else if($('#intro'))playIntro()
+})
 function titleScreen(){
  RUN=null
  scr(`<div id="intro"><div id="stage">
@@ -494,8 +505,7 @@ function titleScreen(){
  <button type="button" id="emperor" aria-label="Play Onyx’s fanfare or make him laugh"></button>
  <button type="button" id="go" aria-label="Start"></button>
  <button type="button" id="notes" aria-label="Settings"></button>
- <button id="fanfare" type="button">♫ PLAY JINGLE</button>
- <audio id="royal" preload="auto" src="Onyx-Royal-Blunder.mp3"></audio></div></div>
+ </div></div>
  <dialog id="notebook"><h2>Settings</h2>
  <p><label><input id="autoplay" type="checkbox"> Play jingle on launch</label></p>
  <p><label><input id="motion" type="checkbox"> Pause title animation</label></p>
@@ -507,23 +517,11 @@ function titleScreen(){
  try{paused=JSON.parse(localStorage.getItem('reignStill'))??paused}catch{}
  $('#motion').checked=paused;$('#fast').checked=!!SETTINGS.fast
  const art={Onyx:SHEETS.Onyx,Rat:geneSheet(GENES.rat[0]),Tabby:geneSheet(GENES.cat[0])}
- const song=$('#royal'),music=$('#fanfare'),auto=$('#autoplay')
+ const auto=$('#autoplay')
  auto.checked=SETTINGS.fanfare!==false
  const paint=()=>reignScene(c,art,tick,tick-laugh,focus,paused||song.paused?-1:song.currentTime)
- function updateSong(){
-  music.textContent=song.paused?(titlePlayed?'♫ REPLAY JINGLE':'♫ PLAY JINGLE'):'■ STOP JINGLE'
-  if(c.isConnected)paint()
- }
- function playSong(){
-  song.currentTime=0
-  song.play().catch(updateSong)
- }
- song.onplaying=()=>{titlePlayed=true;updateSong()}
- song.onpause=song.onended=updateSong
- music.onclick=()=>song.paused?playSong():song.pause()
- auto.onchange=()=>{SETTINGS.fanfare=auto.checked;saveSettings();if(!auto.checked)song.pause()}
- const hideSong=()=>{if(document.hidden)song.pause()}
- document.addEventListener('visibilitychange',hideSong)
+ auto.onchange=()=>{SETTINGS.fanfare=auto.checked;saveSettings();if(auto.checked)playIntro();else song.pause()}
+ $('#intro').addEventListener('click',playIntro,true)
  function size(){
   const w=$('#intro').clientWidth,h=$('#intro').clientHeight
   const sc=Math.min(w/216,h/384)
@@ -534,15 +532,14 @@ function titleScreen(){
  function schedule(){if(!c.isConnected)return;if(!paused&&!book.open&&!document.hidden){tick++;paint()}}
  size();window.onresize=size
  const timer=setInterval(schedule,1000/12)
- updateSong()
- if(auto.checked&&!titlePlayed&&!document.hidden)playSong()
- titleCleanup=()=>{document.removeEventListener('visibilitychange',hideSong);song.pause();clearInterval(timer);window.onresize=null;document.body.classList.remove('reign')}
+ playIntro()
+ titleCleanup=()=>{clearInterval(timer);window.onresize=null;document.body.classList.remove('reign')}
  for(let id of ['go','notes']){
   let btn=$('#'+id);btn.onpointerenter=btn.onfocus=()=>{focus=id;paint()}
   btn.onpointerleave=btn.onblur=()=>{focus='';paint()}
  }
- $('#emperor').onclick=()=>{if(auto.checked&&song.paused&&!titlePlayed)playSong();else if(!paused&&song.paused){laugh=tick;paint()}}
- $('#notes').onclick=()=>{song.pause();book.showModal()}
+ $('#emperor').onclick=()=>{if(!paused&&song.paused){laugh=tick;paint()}}
+ $('#notes').onclick=()=>book.showModal()
  $('#motion').onchange=e=>{paused=e.target.checked;try{localStorage.setItem('reignStill',JSON.stringify(paused))}catch{}}
  $('#fast').onchange=e=>setSpeed(e.target.checked)
  $('#closeBook').onclick=()=>book.close()
@@ -595,6 +592,7 @@ function clsPickerHTML(a){return `<div class="clsgrid">${Object.keys(CL).map(k=>
 function backBtn(){return `<button type="button" class="back" id="back">Back to the lab</button>`}
 
 function homeScreen(){
+ song.pause()
  RUN=null;ensureDen();ensureOffers();
  const ready=BANK.den.filter(a=>a.runs<3).length;const taken=BANK.offers.taken;
  scr(`<div class="hero" style="padding-bottom:14px"><div id="ho"></div><h1 style="font-size:36px">${esc(CAT)}'s lab</h1><p style="max-width:36ch;margin:0"><b class="px">${esc(CAT)}:</b> ${esc(pick(['Home. Where genius lives, and you lot sleep in the cages.','Day '+BANK.day+' of my reign. The world remains suspiciously unconquered.','Welcome back to the nerve centre of history. Wipe your feet.','I have been thinking. As usual, it was magnificent.']))}</p></div>
