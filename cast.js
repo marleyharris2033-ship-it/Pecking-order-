@@ -1,0 +1,302 @@
+const parts=['Tail','Hind legs','Body','Front legs','Ears','Head','Eyes','Coat','Markings']
+const options=[['Brush','Pink curl','Bob','Bent','Fan'],['Paws','Pink feet','Talons','Socks'],['Terrier','Rat','Tabby','Pigeon'],['Paws','Pink claws','Wings','Mittens','Talons'],['Lopsided','Round','Floppy','Pointed','Smooth'],['Terrier','Rat','Tabby','Pigeon'],['Startled','Vacant','Suspicious'],['Marmalade','Chestnut','Coal','Honey','Silver','Slate'],['Patches','Plain','Stripes','Iridescent']]
+const coats=[['#ef843e','#bd5135'],['#af7557','#784344'],['#53435d','#372943'],['#eeba62','#b77b44'],['#a99bc0','#736985'],['#969acc','#565689']]
+const dog=[0,0,0,0,0,0,0,0,0],rat=[1,1,1,1,1,1,1,1,1]
+const presets=[dog,[2,0,0,0,2,0,2,2,0],[0,0,0,0,3,0,1,3,0],rat,[1,1,1,1,1,1,0,4,1],[3,3,2,3,3,2,0,4,2],[4,2,3,2,4,3,1,5,3]],titles=['Scruffy terrier','Coal terrier','Honey terrier','Brown rat','Silver rat','Alley cat','Pigeon']
+const roster={Terrier:dog,Coal:presets[1],Honey:presets[2],Rat:rat,Silver:presets[4],Tabby:presets[5],Pigeon:presets[6],Tall:presets[6],Round:presets[6],Pip:presets[6],Onyx:dog}
+const newcomers=['Raccoon','Goose','Newt','Fox']
+Object.assign(roster,{Raccoon:[5,4,4,5,5,4,3,6,4],Goose:[6,5,5,6,6,5,4,7,5],Newt:[7,6,6,7,7,6,5,8,6],Fox:[8,7,7,8,8,7,6,9,7]})
+const extraOptions=[['Ring tail','Goose plume','Paddle','White brush'],['Dark boots','Webbed','Splayed','Black socks'],newcomers,['Graspers','Goose wings','Splayed','Black socks'],['Cups','Crown','Crest','Black tips'],newcomers,['Shifty','Furious','Goggle','Side-eye'],['Ash','Ivory','Lagoon','Russet'],['Bandit','Scallop','Gold spots','Bib']]
+extraOptions.forEach((a,j)=>options[j].push(...a))
+coats.push(['#9e9297','#5b5265'],['#fff6d9','#bcb2bc'],['#3bb8a6','#19677c'],['#ec6934','#ac3738'])
+for(let name of newcomers){presets.push(roster[name]);titles.push(name)}
+ const clips=['Idle','Move','Attack','Special','Hurt','Faint'],emotes=['Idle','Plot','Laugh','Order','Shock','Sulking']
+function sprite(g,row=0,t=0,form='',only=-1){
+ let data=new Uint32Array(2304),X=0,Y=0,L=0
+ const n=(...a)=>a[t], [tail,hind,b,arm,e,h,v,k,m]=g,[f,s]=coats[k]
+ const i='301832',w='fff3d8',a='dcb39d',p='ff999c',q='c45169',y='ffb632',hi='ffe593',up=[1,3,4,5].includes(b),base=m?f:w,shade=m?s:a
+ function box(x,z,l,r,col){if(only>=0&&only!==L)return
+ let value=parseInt(col.replace('#','')+'ff',16)
+ for(let j=z+Y;j<z+Y+r;j++)for(let u=x+X;u<x+X+l;u++){if(j<0||u<0||j>=48||u>=48)throw Error(JSON.stringify({g,row,t,form,u,j,L}));data[j*48+u]=value}}
+ function poly(col,...pts){
+ let arr=[];for(let j=0;j<pts.length;j+=2)arr.push([pts[j],pts[j+1]])
+ for(let z=-16;z<48;z++){
+ let xs=[]
+ arr.forEach(([x1,y1],j)=>{let [x2,y2]=arr[(j+1)%arr.length];if((y1>z)!=(y2>z))xs.push(Math.round(x1+(x2-x1)*(z-y1)/(y2-y1)))})
+ xs.sort((a,b)=>a-b);for(let j=0;j<xs.length;j+=2)box(xs[j],z,xs[j+1]-xs[j]+1,1,col)
+ }}
+ function dot(x,z,r,col){for(let j=-r;j<=r;j++){let d=Math.floor(Math.sqrt(r*r+r/2-j*j));box(x-d,z+j,2*d+1,1,col)}}
+ function line(col,r,...u){for(let j=2;j<u.length;j+=2){let [x,z,m,n]=u.slice(j-2,j+2),l=Math.max(Math.abs(m-x),Math.abs(n-z));for(let t=0;t<=l;t++)dot(Math.round(x+(m-x)*t/l),Math.round(z+(n-z)*t/l),r,col)}}
+ const P=poly,D=dot,B=box,F=line
+ function path(col,r,...u){F(i,r+1,...u);F(col,r,...u)}
+ function orb(x,z,r,c){D(x,z,r,i);D(x,z,r-1,c)}
+ const idle=row===0,walk=row===1,atk=row===2,skill=row===3,hurt=row===4,fall=row===5
+ const bob=idle?n(0,0,-1,-1,0,0):walk?n(0,-1,0,0,-1,0):atk?n(0,2,-1,-1,1,0):skill?n(0,1,-1,-2,-1,0):hurt?n(0,1,2,1,0,0):n(0,1,3,5,7,7)
+ const dx=atk?n(0,-2,2,2,1,0):hurt?n(0,-3,-2,-1,0,0):skill?n(0,-1,1,1,0,0):0
+ const wind=idle?n(0,1,1,0,-1,0):walk?n(-1,0,1,1,0,-1):n(0,-1,1,2,1,0)
+ const peak=(atk||skill)&&(t===2||t===3),down=fall&&t>=3,shut=(idle&&t===4)||(hurt&&t>0&&t<4)
+ if(form==='Onyx'){
+ let laugh=atk&&t>0&&t<5,ang=skill&&t>0&&t<5,sad=fall&&t>0,start=hurt&&t>0&&t<5
+ let bounce=laugh?n(0,-2,1,-2,1,0):ang?n(0,1,0,-2,0,0):sad?n(0,1,2,2,2,2):start?-2:idle?bob:0
+ const gold='ee9b30',red='a62a4f',mar='601938',black='20142d',lit='493055',deep='120e21'
+ Y=0
+ P(i,2,40,6,36,40,36,45,40,43,45,5,45);P(mar,3,40,8,37,39,37,44,40,42,44,6,44);B(6,40,37,1,gold)
+ for(let x of [4,42]){orb(x,41,2,gold);B(x-1,43,3,3,gold)}
+ P(i,3,38,9,22,31,20,40,24,44,39,33,41,11,40);P(red,5,38,10,23,32,22,39,25,42,38,32,40,12,39);F(gold,0,5,38,11,23,36,23,42,38)
+ D(24,31,12,deep);D(24,30,11,black);D(24,33,9,deep)
+ for(let x of [17,30]){orb(x,39,3,lit);B(x-3,40,7,2,deep);B(x,38,1,2,black)}
+ Y=bounce
+ for(let x of [15,28]){let z=walk?27-n(0,1,2,2,1,0):27;let u=x+(walk?(x<20?1:-1)*n(0,2,4,4,3,0):0)
+ if(ang&&x>20){path(lit,2,30,28,39,27,43,23);D(43,22,2,lit)}
+ else{orb(u,z,3,lit);B(u-1,z+1,1,2,black)}}
+ P(i,5,17,13,15,36,16,42,19,38,25,29,26,24,24,14,26,6,23);P(red,6,18,18,17,40,19,37,24,27,25,23,23,14,25,7,22);F('ea5058',0,8,20,19,22,25,23,37,21)
+ for(let x of [10,29]){P(deep,x-2,13,x,3,x+2,3,x+11,10);P(lit,x,10,x+1,5,x+8,10)}
+ P(deep,6,14,11,8,18,6,32,6,38,9,41,14,37,19,29,22,16,22,7,19,10,18,4,17)
+ P(black,7,14,12,9,20,7,31,7,38,10,39,15,31,20,17,20,9,18)
+ B(17,7,11,1,lit);orb(25,24,3,gold);B(24,23,2,2,hi)
+ for(let x of [15,31]){
+ if(start)orb(x+2,13,4,'efe345')
+ else if((idle&&t===4)||sad||laugh)F(lit,1,x-2,14,x+1,laugh?12:15,x+4,14)
+ else{P('efe345',x-3,13,x+6,12,x+4,15,x,15);B(x+2,12,2,2,deep)}
+ if(ang||start)B(x+2,12,2,2,black)}
+ F('ad6086',0,17,16,20,18,23,18,26,15,29,17,31,16);B(25,15,3,1,'dc779d')
+ if(laugh||ang||sad||start){B(19,16,13,4,black);if(sad)F(lit,0,21,19,25,17,29,18)
+ else{D(25,18,start?2:3,deep);B(24,19,3,1,p);if(laugh)B(23,16,2,2,w)}}
+ for(let x of [4,39]){B(x-2,14,7,1,deep);B(x-1,17,6,1,deep)}
+ for(let j=0;j<15;j+=2)B(39+(j>6?wind:0),14+j,1,2,gold)
+ D(39+wind,29,1,hi)
+ for(let z=-5;z<=5;z++)for(let x=-5;x<=5;x++){let r=x*x+z*z;if(r>=18&&r<=30)B(33+x,12+z,1,1,r<24?gold:hi)}
+ if(walk){let x=29+t;B(x,8,1,5,w);B(x-2,10,5,1,w)}
+ return data}
+ const tall=form==='Tall',fat=form==='Round',small=form==='Pip',bird=b===3||b===5
+ let hop=bird&&b!==5&&(walk||skill)?n(0,-2,-4,-4,-2,0):0
+ let bx=dx+(up?22:19),by=(up?29:28)+bob+hop
+ if(b===6){by=Math.min(36,by+6);bx+=1}
+ if(b===5)by+=1
+ if(b===7&&skill){by+=n(0,3,0,-2,2,0);bx+=n(0,-1,1,4,2,0)}
+ const ink='372840',amber='ff9941',mint='95e4ba'
+ if(fall)by=Math.min(by,fat?33:up?33:35)
+ X=bx;Y=by
+ const action=skill&&t>=1&&t<=4, power=skill?n(0,1,3,4,2,0):0
+ let tx=up?-6:Math.max(-9,11-X)
+ if(tail===0){path(f,1,tx,0,tx-4,-4,tx-4+wind,-10);D(tx-4+wind,-10,1,w);B(tx-5+wind,-9,3,2,w)}
+ if(tail===1){path(p,0,tx,4,tx-5,6,tx-9,4,tx-9,wind,tx-6,-2+wind,tx-4,wind,tx-5,2+wind)}
+ if(tail===2)orb(tx-2,0,3,base)
+ if(tail===3){path(base,1,tx,0,tx-4,-4,tx-4,-8,tx,-12,tx-3+wind,-16,tx-6+wind,-15);B(tx-5,-7,3,2,s);B(tx-2,-13,3,2,s)}
+ if(tail===4){P(i,tx+1,3,tx-8,2,tx-9,-4+wind,tx+3,-1);P(s,tx,2,tx-7,1,tx-8,-3+wind,tx+2,0)}
+ if(tail===5){
+ let u=-Math.min(X-5,15),d=-6+wind
+ path(ink,4,tx+3,4,u+1,3,u,d)
+ F(f,3,u,0,u,1);F(f,3,u,d+1,u,d);B(u-3,d,7,2,ink);F(f,2,tx,2,tx,6)
+ B(u-3,d+3,7,2,ink);B(u-2,2,7,2,ink)
+ }
+ if(tail===6){P(i,-5,1,-16,-8+wind,-15,-2,-15,-2,-10,5);P(base,-6,1,-15,-6+wind,-13,0,-15,-1,-10,4)}
+ if(tail===7){
+ let z=wind*2-(skill?power*2:0),u=Math.max(1-X,-19)
+ P(i,tx+5,-4,tx-2,0,u+3,1+z,u,z-5,u,z+1,u+3,z+5,tx+3,5)
+ P(f,tx+4,-3,tx-2,1,u+3,2+z,u+1,z-1,u+1,z+1,u+3,z+4,tx+3,4)
+ F(s,0,u+3,z+4,tx,4);D(tx-1,2,1,y);F(s,0,u+3,z+3,tx,3);F(f,0,u+2,z+2,tx,2)
+ }
+ if(tail===8){
+ let u=Math.max(-X+1,-17),z=wind*2
+ P(i,tx+5,4,tx+1,6,u+2,2,u,-6,u+1,-16+z,u+5,-12+z,tx+2,-9,tx+4,-3)
+ P(f,tx+4,3,tx,4,u+3,1,u+1,-6,u+2,-14+z,u+5,-11+z,tx+1,-8,tx+3,-3)
+ P(w,u+1,-5,u+2,-14+z,u+5,-11+z,u+8,-9,u+5,-8,u+6,-6,u+3,-7)
+ F(s,1,u+3,-3,u+4,0,tx,3)
+ }
+ function leg(x,far,kind,front=false){
+ let phase=(t+(far?3:0)+(front?3:0))%6
+ let swing=walk?[2,0,-2,-2,0,2][phase]:0
+ let lift=walk?[0,0,0,1,3,1][phase]:0
+ if(front&&!far&&b===2&&idle){lift=5;swing=3}
+ if(front&&peak){lift=skill?6:4;swing=skill?-2:3}
+ let toe=43+hop-lift,dy=toe-by
+ let end=x+swing+(down?(front?3:-3):0),c=far?shade:base
+ if(kind>=4){
+ const col=[ink,amber,f,ink][kind-4]
+ let root=kind===6?1:2
+ if(kind===6){let elbow=front?2:-2
+ path(far?shade:base,1,x,root,x+elbow,dy-4,end,dy-2)
+ for(let j of [-2,0,2]){F(i,1,end,dy-3,end+j,dy-1);B(end+j,dy-1,1,1,far?s:mint)}
+ }else{
+ path(kind===5?amber:c,kind===5?0:1,x,root,x,dy-5,end,dy-2)
+ if(kind===7)path(ink,1,end,dy-5,end,dy-2)
+ path(col,0,end-1,dy-1,end+3,dy-1)
+ if(kind===5){F(i,1,end,dy-3,end+4,dy-1);F(amber,0,end,dy-3,end+4,dy-1);B(end,dy-2,3,1,amber)}
+ else B(end+1,dy-1,1,1,s)
+ }
+ return}
+ if(kind===2){
+ path(far?q:p,0,x,4,end-1,dy-4,end,dy-2)
+ F(i,1,end-2,dy-1,end+3,dy-1);F(p,0,end-2,dy-1,end+3,dy-1);B(end,dy-1,1,1,q)
+ }else{
+ path(c,1,x,3,x+(front?0:-1),Math.max(4,dy-6),end,dy-2)
+ let foot=kind===1?p:kind===3||!m?w:c
+ F(i,1,end-1,dy-1,end+(kind===1?4:2),dy-1);F(far?(kind===1?q:shade):foot,0,end-1,dy-1,end+(kind===1?4:2),dy-1);B(end+1,dy-1,1,1,kind===1?q:a)
+ }}
+ L=1
+ let two=up||arm===2||arm===6
+ leg(two?5:-3,true,hind);leg(two?-4:-8,false,hind)
+ L=2
+ if(b===4){
+ orb(0,0,11,base);orb(1,-5,10,base);D(0,0,9,base)
+ P(shade,-9,-2,-7,4,1,8,8,4,5,8,0,10,-7,7)
+ P(w,-3,2,2,-9,8,-6,9,3,5,7,1,7)
+ }else if(b===5){
+ let neck=down?-5:-20+(idle&&t===3?1:0)
+ path(base,2,2,1,6,-6,6,neck)
+ P(i,-13,-4,-5,-6,7,-5,12,-3,13,3,10,8,0,10,-9,7)
+ P(base,-12,-3,-5,-5,7,-4,11,-2,12,3,9,7,0,9,-8,6)
+ P(shade,-9,3,1,7,10,5,8,7,0,9,-8,6)
+ }else if(b===6){
+ P(i,-12,2,-10,-4,2,-6,9,-10,14,-7,13,1,6,5,-6,5)
+ P(base,-11,2,-9,-3,3,-5,9,-9,13,-6,12,1,6,4,-6,4)
+ P(shade,-10,1,1,2,12,-1,6,4,-6,4)
+ P(amber,-5,3,9,0,8,2,6,4,-4,4)
+ }else if(!up){
+ P(i,-11,0,-8,-5,3,-5,9,-12,14,-8,12,0,9,6,-7,6,-11,4)
+ P(base,-10,0,-8,-4,4,-4,9,-11,13,-8,11,0,9,5,-7,5,-10,4)
+ P(shade,-9,2,-4,4,9,3,9,5,-7,5)
+ if(!m)P(f,-10,0,-8,-4,2,-4,-1,0,-5,2,-5,0,-9,2)
+ if(m===2)for(let x of [-7,-3,1])P(s,x,-4,x+2,-4,x+1,1)
+ P(w,5,-5,12,-7,11,0,9,4,8,1,6,3)
+ }else if(!bird){
+ P(i,-9,5,-5,-6,0,-14,9,-12,11,7,6,10,-5,10)
+ P(base,-8,5,-4,-6,0,-13,8,-11,10,6,6,9,-5,9)
+ P(shade,-8,5,-4,-5,-4,4,0,9,-5,9);P(a,0,6,3,-6,7,-6,9,5,6,8,2,8)
+ if(!m)B(-3,-4,5,6,f)
+ }else{
+ let r=fat?13:tall?8:small?7:10
+ D(0,0,r,i);D(0,0,r-1,base)
+ P(shade,-r+2,1,0,r-5,r-2,0,4,r-3,0,r-1,-4,r-3)
+ let neck=down?-4:-14;B(0,neck,9,-neck,i);B(1,neck,7,2-neck,base)
+ if(!m)B(1,-8,6,6,f)
+ if(fat)B(8,-2,3,2,'c8caeb')
+ }
+ if(m===4){B(-5,1,3,2,ink);B(-5,4,4,1,s)}
+ if(m===5){F(shade,0,2,2,4,4,7,2);F(shade,0,-5,1,-3,3,0,1)}
+ if(m===6){for(let [x,z] of [[-6,-1],[-2,1],[1,-3],[5,-1],[8,-4]]){D(x,z,1,s);B(x,z-1,2,2,y)}}
+ if(m===7)P(w,2,-3,9,-7,10,0,8,5,6,2,5,4)
+ if(!m&&b>=4)P(f,-8,0,-6,-3,2,-3,-2,2)
+ if(!up&&b===6&&m===2)for(let x of [-7,-3,1])B(x,-3,2,3,s)
+ if(up&&m===2)for(let z of [-3,1,5])B(-3,z,5,1,s)
+ if(m===3&&!down){let u=up?0:4;P('46c7ac',u,-8,u+8,-8,u+8,-3,u+6,-5,u+4,-2,u+2,-5,u,-3);B(u,-3,3,2,'9658b9');B(u+5,-3,3,2,'9658b9')}
+ L=3
+ if(arm===6){
+ let lift=skill?n(0,3,12,15,5,0):walk?n(0,2,2,0,2,2):atk?n(0,4,9,6,2,0):0
+ P(i,-15,-5-lift,-9,-4-lift,-3,-6,2,-5,5,-2,4,3,0,6,-9,6-lift,-14,3-lift,-12,1-lift)
+ P(base,-13,-4-lift,-8,-3-lift,-3,-5,2,-4,4,-2,3,3,0,5,-9,5-lift,-12,3-lift,-10,1-lift)
+ for(let l of [0,3])F(shade,0,-10,l-lift,-5,l+1-Math.floor(lift/2),-2,l)
+ }else if(arm===5){
+ for(let d of [1,-1]){
+ let reach=action?power*2:peak?7:0,x=d===1?7:-4,z=up?(walk?wind*d:0):Math.min(9,39-Y)
+ let u=Math.min(42-X,x+4+reach),r=z+(d===1?-1:2)-(action?power:0)
+ path(base,1,x,-4,x-1,z,u,r);orb(u,r,2,ink)
+ for(let j of [-2,0,2])F(ink,0,u+1,r,u+3,r+j)
+ }}else if(arm===2){
+ let flap=(walk||skill||atk)?n(0,6,17,13,1,0):0
+ P(i,-14,6-flap,-11,-flap,-5,-5,0,-5,3,-1,1,4,-7,7-flap/1,-7,5-flap,-11,7-flap)
+ P(s,-13,5-flap,-10,-flap,-5,-4,0,-4,2,-1,0,3,-6,5-flap,-6,3-flap,-11,5-flap)
+ P(f,-10,1-flap,-4,-4,0,-4,2,-1,-1,2,-4,0,-6,2-flap,-7,-flap)
+ F('c2bbe2',0,-6,-2,-4,-3,-1,-3)
+ }else if(!up){leg(11,true,arm===4?2:arm>=7?arm-1:arm,true);leg(5,false,arm===4?2:arm>=7?arm-1:arm,true)}
+ else for(let x of [-3,6]){
+ let mov=walk?(x<0?wind:-wind):action?power+1:peak?4:0,z=action?6-power*3:peak?0:6
+ path(base,1,x,-5,x+mov,z-1);orb(x+mov,z,2,arm===1||arm===4?p:w)
+ B(x+mov,z+1,1,1,q)}
+ let extra=fall?n(0,2,5,9,12,13):0
+ X=bx+(up?4:10)+(peak?1:0)+(bird&&walk?wind:0)
+ Y=Math.max(14,by-(up?12:10)+(tall?-3:small?2:0)+extra+(idle?n(0,0,0,-1,0,0):peak?2:0))
+ Y=Math.min(Y,34);X=Math.min(31,X)
+ if(action){Y=Math.max(14,Y+(h===1?power:h===3?-power:-power*2));X=Math.max(14,X-power+1)}
+ if(b===5){Y=Math.max(e===6?8:14,Y-(down?1:7));X=Math.min(31,bx+6+(peak?4:0))}
+ if(b===6)Y=Math.min(34,Y+3)
+ if(h===7&&action){X=Math.min(32,X+power*2);Y+=power}
+ if(h===6&&action)Y=Math.min(32,Y+power*2)
+ if(h===1)X=Math.min(X,31)
+ Y=Math.min(Y,34)
+ 
+ L=4
+ if(e===6){B(-3,-7,4,3,base);B(-2,-8,2,2,i);B(-5,-7,3,2,i)}
+ else if(e===7){for(let x of [-6,-1,4]){P(i,x-3,-3,x,-9,x+3,-4);P(amber,x-2,-3,x,-7,x+2,-4)}}
+ else if(e!==4)for(let d of [-1,1]){
+ let x=d===1?5:-6,j=idle&&t===3?1:0
+ if(e===5){orb(x,-6,5,ink);D(x,-6,3,w);D(x,-5,2,s)}
+ else if(e===8){let u=x+d*3
+ P(i,x-5,-3,u-1,-14,u+1,-14,x+5,-3);P(f,x-4,-3,u,-11,x+4,-3);P(p,x-2,-4,u,-9,x+2,-4)}
+ else if(e===1){orb(x,-6,6,p);D(x,-6,4,q);D(x,-5,3,p);B(x-2,-10,3,1,w)}
+ else if(e===2||e===0&&d===1){path(f,2,x-2,-5,x+1,-8+j,x+4,-7+j,x+5,-4+j);B(x+4,-5+j,3,2,s)}
+ else{P(i,x-4,-3,x-2,-13+j,x,-13+j,x+5,-4);P(f,x-3,-4,x-1,-12+j,x+3,-4);P(p,x-2,-4,x-1,-9,x+1,-4)}
+ }
+ L=5
+ if(h===4){
+ P(i,-12,1,-7,-6,6,-6,11,2,8,7,1,10,-7,8,-12,5,-10,4)
+ P(base,-11,1,-6,-5,6,-5,10,2,7,6,1,9,-6,7,-10,5,-8,4)
+ P(w,-10,0,-6,-4,1,-2,7,-4,9,0,2,5,-8,4)
+ P(ink,-11,2,-6,-3,1,0,7,-3,10,2,6,5,1,3,-6,6)
+ P(w,-4,6,1,3,6,4,7,6,1,9)
+ orb(3,4,2,i);B(2,3,2,1,'937d90');B(2,7,2,1,i)
+ }else if(h===5){
+ orb(0,0,7,base)
+ let gape=peak?4:0
+ P(i,3,0,8,1,12,3,14,3,14,6,11,7,5,7+gape)
+ P(amber,4,1,8,2,12,4,13,4,13,5,5,5);B(7,3,2,1,s)
+ F(amber,0,5,6+gape,11,6);if(gape)F(p,0,6,8,8,7)
+ }else if(h===6){
+ P(i,-11,-2,-7,-5,7,-5,11,-2,12,4,6,8,-5,8,-11,5)
+ P(base,-10,-2,-6,-4,7,-4,10,-2,11,4,6,7,-5,7,-10,4)
+ P(mint,-9,4,0,5,10,3,6,7,-4,7)
+ F(i,0,-6,3,-1,5,6,5,10,3);B(2,2,1,1,s);B(5,2,1,1,s)
+ if(action){let r=power+1;orb(2,6,r,amber);B(1,6,2,1,hi)}else if(peak){D(3,6,2,i);B(2,6,3,2,p)}
+ }else if(h===7){
+ P(i,-12,0,-6,-6,5,-6,9,0,15,2,13,6,3,9,-6,7,-12,3,-9,3)
+ P(base,-10,0,-5,-5,5,-5,8,1,14,3,12,5,3,8,-6,6,-9,4,-6,3)
+ P(w,-10,1,-2,4,4,5,12,3,11,6,3,8,-5,6,-8,4,-5,4)
+ orb(13,3,2,i);B(12,2,2,1,'82617c');F(i,0,2,5,4,6,9,5)
+ }else if(h===3){orb(0,0,8,base);P(shade,-7,0,-3,4,5,4,3,6,0,7,-4,6);B(-3,-6,5,1,'c2bbe2')}
+ else{
+ P(i,-9,-2,-5,-7,4,-7,8,-2,8,5,3,9,-5,9,-10,5,-8,4,-11,3)
+ P(base,-8,-2,-5,-6,4,-6,7,-2,7,5,3,8,-5,8,-8,5,-6,4,-9,3)
+ if(!m)P(f,-8,-2,-5,-6,0,-6,0,1,-4,5,-8,3)
+ if(m===2)for(let x of [-4,0,4])B(x,-6,2,3,s)
+ }
+ if(h>=4){}else if(h===2){
+ P(w,-6,4,2,2,8,3,6,6,3,8,-3,7);B(2,3,3,1,q);B(3,4,1,2,i)
+ F(i,0,-13,2,-7,3);F(i,0,-12,7,-6,5);F(i,0,7,4,12,2);F(i,0,7,5,12,7)
+ if(!peak){B(2,6,3,2,i);B(3,7,1,1,p)}
+ }else if(h===3){
+ P(i,1,2,6,1,11,5,8,5,5,10);P('e3967e',3,3,6,2,9,4,6,4);B(4,3,3,1,w);B(5,6,2,2,p)
+ }else if(!h){
+ P(i,2,2,11,1,14,6,14,10,10,8,8,11,5,8,2,10,1,7,-2,8)
+ P(w,-1,3,11,2,13,6,13,8,10,6,8,9,5,6,3,8,2,6,-1,7)
+ orb(11,2,3,i);B(10,0,3,1,'987289')
+ F(a,0,9,6,10,8);F(a,0,5,6,4,8);B(12,6,1,2,a)
+ F(i,0,-8,6,-10,8,-6,8);B(-8,7,3,1,base)
+ B(6,6,3,2,i);B(7,7,1,1,p);B(3,4,1,2,a)
+ }else{
+ P(i,5,-2,13,2,9,7,3,7);P(base,4,-2,12,2,8,6,2,6)
+ B(6,6,4,5,i);B(7,7,2,3,w);orb(12,2,3,p);B(12,1,2,1,w);B(11,6,5,1,i);B(12,8,3,1,i);B(0,5,1,1,s);B(2,4,1,1,s)}
+ if(h===5||h===6){}else if(action&&h===2){
+ P(i,-7,5,-5,8,1,11,7,9,9,5);B(0,5,6,5,'6e203e');B(1,8,4,2,p);B(0,5,1,2,w);B(5,5,1,2,w)
+ }else if(action&&h===0){path(q,1,6,8,8,10,9,9)}
+ else if(peak||hurt&&t===1){let mx=h===2?3:h===3?6:7;D(mx,7,3,i);B(mx-1,8,3,2,q);B(mx-2,5,2,2,w)}
+ L=6
+ for(let j of [1,0]){
+ let x=j?5:-4,z=j?-2:-1,r=j?3:4
+ if(h===3){x=j?6:-5;r=4;z=j?-1:0}
+ if(h===6){x=j?7:-6;z=-4;r=4}
+ if(h===4){x=j?6:-5;z=0}
+ if(h===5){x=j?4:-3;z=-1;r=j?3:4}
+ if(down){F(i,0,x-2,z-2,x+2,z+2);F(i,0,x-2,z+2,x+2,z-2);continue}
+ if(shut){F(i,0,x-2,z,x,z+1,x+2,z);continue}
+ orb(x,z,r,tall&&!j?w:y);B(x-1,z-r+1,3,1,hi)
+ let look=v===1||v===5?(j?0:-2):v===3?(t<3?-2:0):v===6?-1:j?0:1
+ B(x+look,z+(idle&&t===3?-1:0),2,2,i)
+ B(x-1,z-2,1,1,w)
+ if(v===4){let d=j?1:-1;F(i,0,x+d*3,z-4,x-d*2,z-2);F(i,0,x+d*3,z-3,x-d*2,z-1);B(x,z,1,2,i)}
+ if(v===6){B(x-r+1,z-r,2*r-1,r-1,base);B(x-r,z-1,2*r+1,1,i)}
+ if(v===2){B(x-r+1,z-r,2*r-1,r,i);B(x-r+1,z-1,2*r-1,1,f)}
+ }
+ return data
+}
+if(typeof module!=='undefined')module.exports={newcomers,sprite,roster,clips,emotes,parts,options}

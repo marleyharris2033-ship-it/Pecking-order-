@@ -1,0 +1,33 @@
+# Pecking Order
+
+An unhinged tactics roguelite. A smug genius cat, the first sentient animal, sends a gene-spliced animal army out to conquer the world one biome at a time. He does not fight personally.
+
+This is the first playable test: the Overgrown Suburbs, four fights ending with The Landlord.
+
+## Play
+
+It is a plain web page with no build step. Serve the folder and open `index.html`:
+
+```
+python3 -m http.server 8000
+```
+
+Then visit http://localhost:8000. It is laid out for a phone screen.
+
+## Files
+
+- `index.html`: the whole game (rules, screens, combat, AI) in plain JavaScript on a canvas.
+- `cast.js`: the sprite generator. It draws any animal from nine genes (tail, hind legs, body, front legs, ears, head, eyes, coat, markings), so hybrids are drawn live.
+- `sprites/Flock.png`, `sprites/Onyx.png`: sheets for the pigeon flock and Onyx.
+
+## What is in
+
+- Squad of up to four, random names, sexes and quirks, a class chosen per animal.
+- Grid fights with a shared Speed turn queue, terrain that burns and breaks, eating downed enemies, instincts.
+- Body parts decide stats, moves and perks. Eight Suburbs species: dog, cat, rat, pigeon, raccoon, goose, newt, fox.
+- Daily recruits: three random animals from species already met, pick one, hybrids very rare.
+- A permanent mutation after each win. £ and Genetic Material bank between runs.
+
+## Not in yet
+
+Breeding, veterans and going feral, the lab tech tree, gear, sound, later biomes.
