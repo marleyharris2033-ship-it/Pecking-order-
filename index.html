@@ -73,6 +73,10 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 #queue .q.now{width:42px;height:42px;border-width:3px;border-color:var(--gold)}
 #queue .q img{width:100%;height:100%;image-rendering:pixelated}
 #queue .sep{flex:none;align-self:center;font-size:10px;color:var(--soft);padding:0 3px;writing-mode:vertical-rl}
+#intro{position:relative}
+#tapgate{position:absolute;inset:0;z-index:5;border:0;margin:0;padding:0 0 18vh;background:rgba(17,14,34,.55);display:flex;align-items:flex-end;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tapgate span{font:700 26px 'Pixelify Sans',system-ui;color:#fff4bb;background:#2e193a;border:3px solid #fff4bb;border-radius:12px;padding:12px 22px;animation:tapgate 1.1s ease-in-out infinite alternate}
+@keyframes tapgate{to{transform:scale(1.07)}}
 #boardwrap{position:relative;background:#1c1430;display:flex;justify-content:center}
 #board{touch-action:none;display:block}
 #zoom{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:6px}
@@ -560,6 +564,14 @@ function titleScreen(){
  size();window.onresize=size
  const timer=setInterval(schedule,1000/12)
  playIntro()
+ /* Browsers refuse to play sound until the player has tapped the page, so the very first thing on screen is a tap that starts the music. */
+ if(!titlePlayed&&SETTINGS.fanfare!==false){
+  const gate=document.createElement('button');gate.type='button';gate.id='tapgate';gate.innerHTML='<span>Tap to begin</span>'
+  $('#intro').appendChild(gate)
+  const open=()=>{gate.remove();song.removeEventListener('playing',open)}
+  gate.onclick=e=>{e.stopPropagation();song.currentTime=0;song.play().catch(()=>{});open()}
+  song.addEventListener('playing',open)
+ }
  titleCleanup=()=>{clearInterval(timer);window.onresize=null;document.body.classList.remove('reign')}
  for(let id of ['go','notes']){
   let btn=$('#'+id);btn.onpointerenter=btn.onfocus=()=>{focus=id;paint()}
