@@ -14,7 +14,7 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000. It is laid out for a phone screen.
 
-The title screen has **Start** and **Settings**. Start opens the save screen (three save slots, each with its own cat, den and bank), and a save opens the lab (home base): the war room for squad and class selection, the den where your animals live between runs, and the daily recruits (pick one of three, rated 1 to 3 stars). Animals can go on three runs, with a rising risk of turning feral, and then retire.
+The title screen has **Start** and **Settings**. Start opens the save screen (three save slots, each with its own cat, den and bank), and a save opens the lab (home base): the garden where your animals live between runs, and four animated menus drawn from Marley's menu kit (`menus.js`, art in `art/menus/`): the War room to pick a squad, the Gate for the daily recruits (pick one of three, rated 1 to 3 stars), Records for every animal's file and class, and the Gene lab to pick parents and breed them. Animals can go on three runs, with a rising risk of turning feral, and then retire.
 
 ## Files
 

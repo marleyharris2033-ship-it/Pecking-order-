@@ -34,6 +34,7 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 .hero{background:var(--red);color:#fff8e6;padding:18px 16px 8px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .hero h1{color:#fff8e6;margin-top:4px}
 .hero canvas{image-rendering:pixelated}
+.menuwrap{flex:1;display:flex;justify-content:center;align-items:flex-start;padding:8px 0 12px;background:#120e21}#menu{image-rendering:pixelated;touch-action:manipulation;cursor:pointer;display:block}
 .lineup{display:flex;gap:4px;justify-content:center;align-items:flex-end;margin-top:-6px}
 .lineup canvas{width:76px;height:76px;image-rendering:pixelated}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -127,6 +128,7 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 <script src="cast.js"></script>
 <script src="title.js"></script>
 <script src="cinematic.js"></script>
+<script src="menus.js"></script>
 <script>
 {
 const castSprite=window.sprite;
@@ -829,9 +831,9 @@ function homeScreen(){
  <div class="rooms">
   <button type="button" class="room main" id="r-run"><b>War room</b><small>Through the back door. Pick up to four animals and send them into the Overgrown Suburbs.</small></button>
   <button type="button" class="room" id="r-rec"><b>Strays at the gate</b><small>${taken?'Today\'s recruit is taken. More after the next run.':'Three new animals today. Take one.'}</small></button>
-  <button type="button" class="room" id="r-den"><b>All animals</b><small>${ready} ready to fight, ${BANK.retired.length} retired. The full list, with classes and parts.</small></button>
-  <button type="button" class="room" id="r-ken"><b>The kennel</b><small>Drag two animals onto the kennel in the garden to see their odds and breed them.</small></button>
-  <button type="button" class="room" disabled><b>Gene lab and tech tree</b><small>Coming later. Spend £ on better science.</small></button>
+  <button type="button" class="room" id="r-den"><b>Records</b><small>${ready} ready to fight, ${BANK.retired.length} retired. Every animal's file, and their class.</small></button>
+  <button type="button" class="room" id="r-ken"><b>Gene lab</b><small>Pick two parents, read the kennel report and breed them. Dragging two onto the kennel works too.</small></button>
+  <button type="button" class="room" disabled><b>Tech tree</b><small>Coming later. Spend £ on better science.</small></button>
   <button type="button" class="room" disabled><b>Gear workshop</b><small>Coming later.</small></button>
   <button type="button" class="room" id="r-title"><b>Front door</b><small>Save and go back to the title screen.</small></button>
  </div>
@@ -841,10 +843,10 @@ function homeScreen(){
  $('#r-story').onclick=()=>storyScreen(homeScreen);
  $('#r-tut').onclick=()=>{BANK.tut={};saveBank(BANK);homeScreen()};
  $('#ho').appendChild(bigOnyx(1.3,1));
- $('#r-run').onclick=squadScreen;$('#r-den').onclick=denScreen;$('#r-rec').onclick=recruitScreen;$('#r-title').onclick=titleScreen;
- const stop=gardenScene($('#garden'),(what,a,after,start)=>{if(what==='animal')animalSheet(a);else if(what==='pair')pairSheet(a,after,start);else if(what==='perv')onyxSays(pick(PERV.filter(x=>x!==lastPerv)),true);else if(what==='done'){const r=breedFinish();homeScreen();bornSheet(r)}else if(what==='run')squadScreen();else if(what==='rec')recruitScreen();else if(what==='den')denScreen()});
+ $('#r-run').onclick=()=>menuScreen(0);$('#r-rec').onclick=()=>menuScreen(1);$('#r-den').onclick=()=>menuScreen(2);$('#r-title').onclick=titleScreen;
+ const stop=gardenScene($('#garden'),(what,a,after,start)=>{if(what==='animal')animalSheet(a);else if(what==='pair')pairSheet(a,after,start);else if(what==='perv')onyxSays(pick(PERV.filter(x=>x!==lastPerv)),true);else if(what==='done'){const r=breedFinish();homeScreen();bornSheet(r)}else if(what==='run')menuScreen(0);else if(what==='rec')menuScreen(1);else if(what==='den')menuScreen(2)});
  titleCleanup=stop;
- $('#r-ken').onclick=()=>{$('#garden').scrollIntoView({block:'center'});BANK.tut=BANK.tut||{};delete BANK.tut.kennel;const off=BANK.tut.off;BANK.tut.off=0;tutor('kennel');BANK.tut.off=off};
+ $('#r-ken').onclick=()=>menuScreen(3);
  if((BANK.tut||{}).garden)tutor('kennel');else tutor('garden');
 }
 
@@ -855,7 +857,7 @@ const TUT={
   ['#garden','Tap any animal to look it over: its stats, body parts, quirks and class. You can change its class from there. They enjoy the attention. I do not care either way.'],
   ['#cur','Your funds. £ is money, for upgrades later on. GM is Genetic Material, which pays for new recruits. You earn both on runs.'],
   ['#r-rec','Strays turn up at the garden gate. Three arrive each day and you may keep one, for GM. Stars mean better stats: most have 1, some have 2, and 3 is rare. Only species you have met on a run will turn up.'],
-  ['#r-den','The full list of every animal you own, with a guide to the four classes.'],
+  ['#r-den','Records holds a file on every animal you own. Tap a file for the full dossier, or change its class: Brawler hits up close, Slinger throws from range, Stalker is a fast assassin and Quack heals.'],
   ['#r-run','When you are ready, go through the back door to the war room and pick a squad. The door in the garden works too.']],
  kennel:[['#garden','The old dog kennel has been repurposed. Drag an animal onto it, then drag a second one on, and you get a report on the pair: the odds of offspring, the risk of bad mutations, the cost, and which body parts the young could inherit. It needs one male and one female. Pay the Genetic Material, give them a little while, and with luck a new animal joins the garden.']],
  squad:[['#cards .card','Choose up to four animals for this run. Use the button on each card to put it in the squad or leave it at home.'],
@@ -1473,6 +1475,10 @@ function btn(id){const T=B.turn;if(!T||T.busy)return;
  const tg=targetsFor(T.u,id);
  if(id==='hiss'||id==='shriek'||id==='honk'){T.busy=true;renderPanel();doAbility(T.u,id,tg[0]).then(()=>{T.busy=false;T.acted=true;afterStep()});return}
  T.mode='target';T.ab=id;T.targets=tg;B.log=AB[id].d+' Tap a highlighted tile.';renderPanel()}
+
+/* The lab menus (menus.js): War room, Gate, Records and Gene lab, drawn with Marley's menu kit. */
+const menuScreen=window.reignMenus({get BANK(){return BANK},get CAT(){return CAT},set GARDEN(v){GARDEN=v},set titleCleanup(v){titleCleanup=v},
+ CL,TR,baseStats,lookOf,inKennel,breedOdds,ensureDen,ensureOffers,saveBank,header,scr,homeScreen,animalSheet,beginRun,onyxSays,$});
 
 loadSheets().then(titleScreen);
 }

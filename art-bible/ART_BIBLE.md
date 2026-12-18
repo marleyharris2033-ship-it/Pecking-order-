@@ -43,9 +43,9 @@ These are the hard rules. Art that breaks one gets fixed before it goes in.
 
 | Thing | Rule |
 | --- | --- |
-| Character sprite | 96 x 96 pixel cell (Marley’s pick, for more detail), feet on row 86, facing right (the game flips for left). 6 animation rows: Idle, Move, Attack, Special, Hurt, Faint; 6 frames each. The current 48 x 48 sprites get redrawn at the new size. |
-| Animal size in the cell | Small animals (rat, pigeon) about 48 to 60 pixels tall; dogs and cats about 68 to 80; Onyx and bosses can fill the cell. |
-| Map tiles | Isometric, sized to match 96 pixel characters. Proposed: 64 x 32 pixel diamond tops with 16 pixel side walls. |
+| Character sprite | 64 x 64 pixel cell, one map tile wide, so an animal never spills onto the next square (Marley’s pick, 18 Dec, to fit the isometric kit). Feet on row 56, facing right (the game flips for left). 6 animation rows: Idle, Move, Attack, Special, Hurt, Faint; 6 frames each. Human bosses use a 64 x 128 cell. The current 48 x 48 sprites get redrawn at the new size. |
+| Animal size in the cell | Measured against the map props (crates, BBQs and fences 35 to 37 pixels tall; wheelie bins and gnomes 47): rat and pigeon 26 to 32 pixels tall, cat 34 to 38, dog 38 to 44 (about crate height), Onyx and bosses up to 56, human bosses about 90. |
+| Map tiles | Isometric 64 x 32 pixel diamonds with 16 pixel side walls, from Marley’s Overgrown Suburbs kit. Props sit in 96 x 112 frames anchored at (48, 92); landmarks span 3 x 3 tiles. |
 | Outline | 1 pixel, #301832 on the outside of every character and prop. Inside lines (between legs, under a cape) use the darkest shade of that part, not the outline colour. |
 | Shading | 2 to 3 tones per material: base, shadow, one highlight. Light comes from the top left. |
 | Edges | No anti-aliasing, no soft brushes, no blur, no gradients. Every pixel is a solid palette colour. |
