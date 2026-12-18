@@ -1,4 +1,4 @@
-# Pecking Order
+# Reign of Error
 
 An unhinged tactics roguelite. A smug genius cat, the first sentient animal, sends a gene-spliced animal army out to conquer the world one biome at a time. He does not fight personally.
 
@@ -14,9 +14,12 @@ python3 -m http.server 8000
 
 Then visit http://localhost:8000. It is laid out for a phone screen.
 
+**Play Now** takes the four starters directly into battle. **Choose Squad** opens the lab for class selection and daily recruits. **Lab Notes** includes the bank, cat name and animation settings.
+
 ## Files
 
-- `index.html`: the whole game (rules, screens, combat, AI) in plain JavaScript on a canvas.
+- `index.html` contains the game rules, screens, combat and AI.
+- `title.js` and `title.css` draw and lay out the animated lab menu.
 - `cast.js`: the sprite generator. It draws any animal from nine genes (tail, hind legs, body, front legs, ears, head, eyes, coat, markings), so hybrids are drawn live.
 - `sprites/Flock.png`, `sprites/Onyx.png`: sheets for the pigeon flock and Onyx.
 - `sprites/Suburbs.png`: the Suburbs tile atlas (32 px cells). Tile names and the three battlefield layouts per fight are embedded in `index.html`.

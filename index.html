@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Pecking Order: first playable</title>
-<meta name="claude:search" content="A playable prototype of Pecking Order, a turn-based grid tactics roguelite in pixel art. A smug genius cat sends a squad of lab animals (a stray dog, an alley cat, a rat and a pigeon flock) through four fights in an overgrown suburb, ending with a boss house cat. Players move animals on a grid, use species and class abilities, eat downed enemies, set barbecues on fire and pick mutations between fights.">
+<title>Reign of Error</title>
+<meta name="claude:search" content="A playable prototype of Reign of Error, a turn-based grid tactics roguelite in pixel art. A smug genius cat sends a squad of lab animals (a stray dog, an alley cat, a rat and a pigeon flock) through four fights in an overgrown suburb, ending with a boss house cat. Players move animals on a grid, use species and class abilities, eat downed enemies, set barbecues on fire and pick mutations between fights.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -102,14 +102,16 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 #err{position:fixed;left:0;right:0;bottom:0;background:#900;color:#fff;font:12px monospace;padding:6px;display:none;z-index:9;white-space:pre-wrap}
 @media (prefers-reduced-motion:reduce){#onyx{transition:none}}
 </style>
+<link rel="stylesheet" href="title.css">
 </head>
 <body>
 <div id="app">
-  <div id="top"><b>Pecking Order</b><span class="where" id="where">First playable test</span><span class="cur" id="cur"></span><button id="spd" type="button">1x</button></div>
+  <div id="top"><b>Reign of Error</b><span class="where" id="where">First playable test</span><span class="cur" id="cur"></span><button id="spd" type="button">1x</button></div>
   <div id="screen"></div>
 </div>
 <div id="err"></div>
 <script src="cast.js"></script>
+<script src="title.js"></script>
 <script>
 {
 const castSprite=window.sprite;
@@ -465,23 +467,62 @@ function header(){
 $('#spd').onclick=()=>{SPEEDF=SPEEDF===1?.5:1;$('#spd').textContent=SPEEDF===1?'1x':'2x'};
 
 /* ---------------- screens ---------------- */
-function scr(html){$('#screen').innerHTML=html;stopLoop();header();window.scrollTo(0,0)}
+let titleCleanup=null;
+function scr(html){if(titleCleanup){titleCleanup();titleCleanup=null}$('#screen').innerHTML=html;stopLoop();header();window.scrollTo(0,0)}
 function bigOnyx(scale,row=0){const c=document.createElement('canvas');c.width=48;c.height=48;portrait(c,'Onyx',row,0);c.style.width=40*scale+'px';c.style.height=40*scale+'px';c.style.imageRendering='pixelated';return c}
 function spriteCanvas(a){const c=document.createElement('canvas');c.width=48;c.height=48;portrait(c,a);return c}
 
 function titleScreen(){
- RUN=null;scr(`<div class="hero"><div id="heroOnyx"></div><div class="lineup" id="lineup"></div><h1>Pecking Order</h1><p style="max-width:34ch">The first sentient animal wants the world. He will not be fighting for it personally.</p></div>
- <div class="pad"><label class="px" for="catname" style="font-size:18px">Name your genius cat</label>
+ RUN=null
+ scr(`<div id="intro"><div id="stage">
+ <canvas id="labscene" aria-hidden="true"></canvas>
+ <h1 class="sr">Reign of Error</h1>
+ <button type="button" id="emperor" aria-label="Make the emperor laugh"></button>
+ <button type="button" id="quick" aria-label="Play now"></button>
+ <button type="button" id="go" aria-label="Choose squad"></button>
+ <button type="button" id="notes" aria-label="Lab notes and settings"></button></div></div>
+ <dialog id="notebook"><h2>Lab notes</h2><p>Tap the emperor to make him laugh. He thinks very highly of himself.</p>
+ <label for="catname"><b>Name your genius cat</b></label>
  <input type="text" id="catname" maxlength="16" value="${esc(CAT)}" autocomplete="off">
- <div class="row"><button class="btn" id="go" type="button">Begin world domination</button></div>
- <p class="muted" style="margin-top:14px">How to play: tap a blue tile to move, then pick an action. Everyone takes turns in Speed order, shown along the top. Eat downed enemies to heal. Tip BBQs, fling things into ponds, and set the dry grass on fire. Win four fights to evict The Landlord.</p>
- ${BANK.runs?`<p class="muted">Lab bank: £${BANK.pounds}, ${BANK.gm} Genetic Material, ${BANK.wins} of ${BANK.runs} runs won. Species met: ${BANK.seen.filter(s=>SP[s]).map(s=>SP[s].n).join(', ')||'none'}.</p>`:''}
- <p class="muted" style="margin-top:12px">The locals. Once you meet a species on a run, it can turn up among the three recruits offered each day (you pick one):</p><div class="lineup" id="lineup2" style="margin:0;justify-content:flex-start"></div>
- <p class="muted">Test build. Animals are drawn live from your sprite generator. Scenery and effects are still placeholders, and balance is not tuned.</p></div>`);
- $('#heroOnyx').appendChild(bigOnyx(4));['dog','cat','rat','pigeon'].forEach(k=>{$('#lineup').appendChild(spriteCanvas({sp:k,g:GENES[k][0]}))});$('#lineup2').append(...NEWCOMERS.map(k=>spriteCanvas({sp:k,g:GENES[k][0]})));
- $('#go').onclick=()=>{CAT=($('#catname').value||'Onyx').trim().slice(0,16)||'Onyx';squadScreen(true)};
+ <p><b>Play now</b> sends all four animals into battle. <b>Choose squad</b> lets you pick your recruits and classes first.</p>
+ <p>Tap a blue square to move, then pick an action. The queue shows who goes next. Eat fallen enemies to heal. Fling enemies into ponds or tip a barbecue near dry grass. Win four fights to evict the Landlord.</p>
+ <p><b>Lab bank</b> · £${BANK.pounds} · ${BANK.gm} GM · ${BANK.wins} wins in ${BANK.runs} runs</p>
+ <p>Species met · ${BANK.seen.filter(k=>SP[k]).map(k=>esc(SP[k].n)).join(', ')||'None yet'}</p>
+ <p>Meet these locals on runs to unlock them as daily recruits. Pick one of three each day.</p>
+ <div class="lineup" id="lineup2"></div>
+ <label><input id="motion" type="checkbox"> Pause title animation</label>
+ <button type="button" id="closeBook" class="btn">Back to title</button></dialog>`)
+ $('#lineup2').append(...NEWCOMERS.map(k=>spriteCanvas({sp:k,g:GENES[k][0]})))
+ document.body.classList.add('reign')
+ const c=$('#labscene'),stage=$('#stage'),book=$('#notebook')
+ let focus='',tick=0,laugh=-100,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+ try{paused=JSON.parse(localStorage.getItem('reignStill'))??paused}catch{}
+ $('#motion').checked=paused
+ const art={Onyx:SHEETS.Onyx,Rat:geneSheet(GENES.rat[0]),Tabby:geneSheet(GENES.cat[0])}
+ const paint=()=>reignScene(c,art,tick,tick-laugh,focus)
+ function size(){
+  const w=$('#intro').clientWidth,h=$('#intro').clientHeight
+  const sc=Math.min(w/216,h/384)
+  stage.style.width=216*sc+'px';stage.style.height=384*sc+'px'
+  c.width=2*Math.ceil(w/(sc*2));c.height=384;c.style.width=c.width*sc+'px'
+  paint()
+ }
+ function schedule(){if(!c.isConnected)return;if(!paused&&!book.open&&!document.hidden){tick++;paint()}}
+ size();window.onresize=size
+ const timer=setInterval(schedule,1000/12)
+ titleCleanup=()=>{clearInterval(timer);window.onresize=null;document.body.classList.remove('reign')}
+ for(let id of ['quick','go','notes']){
+  let btn=$('#'+id);btn.onpointerenter=btn.onfocus=()=>{focus=id;paint()}
+  btn.onpointerleave=btn.onblur=()=>{focus='';paint()}
+ }
+ $('#emperor').onclick=()=>{if(!paused){laugh=tick;paint()}}
+ $('#notes').onclick=()=>book.showModal()
+ $('#motion').onchange=e=>{paused=e.target.checked;try{localStorage.setItem('reignStill',JSON.stringify(paused))}catch{}}
+ $('#closeBook').onclick=()=>book.close()
+ book.onclose=()=>{CAT=($('#catname').value||'Onyx').trim().slice(0,16)||'Onyx';$('#catname').value=CAT}
+ $('#quick').onclick=()=>{rollRoster();beginRun(true)}
+ $('#go').onclick=()=>squadScreen(true)
 }
-
 let ROSTER=[];
 function rollRoster(){usedNames.clear();if(BANK.offers&&BANK.offers.list)BANK.offers.list.forEach(a=>usedNames.add(a.name));ROSTER=['dog','cat','rat','pigeon'].map(k=>recruit(k))}
 function statLine(s){return`<span>HP ${s.hp}</span><span>ATK ${s.atk}</span><span>DEF ${s.def}</span><span>SPD ${s.spd}</span><span>MOV ${s.mov}</span><span>LCK ${s.luck}</span>`}
@@ -527,8 +568,13 @@ function squadScreen(reroll){
    d.querySelector('.buy').onclick=()=>{BANK.gm-=a.cost;BANK.offers.taken=true;BANK.offers.list=[];saveBank(BANK);header();usedNames.add(a.name);a.bought=true;a.on=n()<4;ROSTER.push(a);addCard(a,ROSTER.length-1);paintPool();wrap.lastChild.scrollIntoView({behavior:'smooth',block:'center'})};P.appendChild(d)})};
  paintPool();
  $('#rr').onclick=()=>{const keep=ROSTER.filter(a=>a.bought);rollRoster();keep.forEach(a=>{usedNames.add(a.name);ROSTER.push(a)});squadScreen(false)};
- $('#start').onclick=()=>{const sq=ROSTER.filter(a=>a.on);
-  RUN={stage:0,pounds:0,gm:0,squad:sq.map(a=>Object.assign(a,{hpNow:baseStats(a).hp})),fallen:[],eaten:0,seen:new Set(),kills:0,foes:FIGHTS.map(rollFoes),variant:FIGHTS.map(()=>R(0,2)),seed:R(1,99999)};ROSTER=[];routeScreen()};
+ $('#start').onclick=()=>beginRun(false);
+}
+
+function beginRun(quick){
+  const sq=ROSTER.filter(a=>a.on);
+  RUN={stage:0,pounds:0,gm:0,squad:sq.map(a=>Object.assign(a,{hpNow:baseStats(a).hp})),fallen:[],eaten:0,seen:new Set(),kills:0,foes:FIGHTS.map(rollFoes),variant:FIGHTS.map(()=>R(0,2)),seed:R(1,99999)};ROSTER=[];
+  if(quick)startBattle(0);else routeScreen();
 }
 
 function routeScreen(){

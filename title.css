@@ -1,0 +1,18 @@
+body.reign{background:#110e22}
+.reign #top{display:none}
+.reign #app{padding:0;max-width:none;min-height:0}
+#intro{height:100vh;height:100dvh;display:grid;place-items:center;overflow:hidden;background:#110e22}
+#stage{position:relative}
+#labscene{position:absolute;height:100%;left:50%;transform:translateX(-50%);image-rendering:pixelated;max-width:none}
+#stage button{position:absolute;background:none;border:0;cursor:pointer;width:80%;height:9%;left:10%;outline-offset:2px}
+#stage button:focus-visible{outline:2px solid #aaffde}
+#stage #emperor{width:48%;height:28%;left:26%;top:37%}
+#quick{top:67.5%}#go{top:78.4%}#notes{top:88.5%}
+#notebook{width:min(90vw,380px);max-height:88dvh;overflow:auto;background:#ffefcb;color:#2e193a;padding:22px;border:4px solid #f3ac39;box-shadow:0 0 0 5px #2e193a;border-radius:5px}
+#notebook::backdrop{background:#100a20ce}
+#notebook p{margin:12px 0}
+#notebook input[type=text]{margin:5px 0;background:#fff9e8;color:#2e193a;border-color:#2e193a}
+#closeBook{display:block;width:100%;margin-top:18px;background:#952844;color:white;border-color:#351838}
+.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+
+#notebook .lineup{margin:10px 0;flex-wrap:wrap}
