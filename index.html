@@ -488,7 +488,25 @@ function tileImg(t,v){const k=t+(v%3);if(!TILE[k])TILE[k]=mkTile(t,v%3);return T
 let CAT=BANK.cat||'Onyx';
 let RUN=null,B=null;
 const usedNames=new Set();
-function newName(){const pool=NAMES.filter(n=>!usedNames.has(n));const n=pool.length?pick(pool):'Unnamed Horror #'+R(2,99);usedNames.add(n);return n}
+/* Name parts. newName() glues them together in eight patterns, which gives tens of thousands of names (dark, daft and British, as Marley asked) on top of the hand-written ones above. */
+const NP={
+ first:['Kevin','Gary','Steven','Terry','Brenda','Derek','Mildred','Reginald','Clive','Pete','Susan','Maurice','Brian','Doreen','Pauline','Barry','Sally','Nigel','Keith','Sharon','Trevor','Colin','Janet','Dennis','Maureen','Norman','Beryl','Graham','Linda','Malcolm','Deirdre','Roy','Glenda','Stuart','Tracey','Howard','Pat','Ian','Gail','Neville','Wendy','Bernard','Hilda','Darren','Mavis','Rodney','Edna','Lionel','Carol','Geoff','Phyllis','Wayne','Enid','Cyril','Marjorie','Desmond','Ethel','Vernon','Dot','Kenneth','Noreen','Alan','Shirley','Raymond','Agnes','Gordon','Betty','Clifford','Jean','Percy','Vera','Stan','Mabel','Dudley','Olive','Alf','Gladys','Les','Ruth','Tony'],
+ adj:['Damp','Moist','Crusty','Hairy','Wonky','Soggy','Greasy','Sticky','Lumpy','Mouldy','Clammy','Scabby','Dribbly','Gassy','Rancid','Mangy','Feral','Rabid','Septic','Gangrenous','Bloated','Weeping','Oozing','Twitching','Haunted','Cursed','Unholy','Doomed','Rotting','Putrid','Festering','Leaking','Flayed','Boneless','Skinless','Eyeless','Toothless','Screaming','Sobbing','Bleeding','Concussed','Lobotomised','Embalmed','Exhumed','Roadkill','Undead','Stillborn','Radioactive','Infected','Contagious','Mostly Dead','Freshly Dug','Half-Eaten','Recently Dead','Legally Dead','Pre-Chewed','Inside-Out','Slightly Haunted','Twice-Drowned','Hit-and-Run'],
+ the:['Unwell','Damned','Terminal','Inevitable','Unnecessary','Flatulent','Incontinent','Unhinged','Septic','Contagious','Unloved','Unwanted','Abandoned','Possessed','Doomed','Condemned','Expendable','Disposable','Flammable','Edible','Uninsured','Unvaccinated','Belligerent','Mistake','Menace','Problem','Incident','Liability','Disgrace','Biter','Arsonist','Widowmaker','Orphan','Stain','Smell','Warning','Bedwetter','Kneecapper','Sacrifice','Leftovers','Unburied','Defiler','Twice-Divorced','Barely Alive','Next to Die','Recently Bereaved','Clinically Dead','Organ Donor','Human Shield','Last Resort'],
+ title:['Sir','Lord','Lady','Captain','Doctor','Princess','Duchess','Uncle','Sergeant','Mr','Mrs','Professor','Major','Baron','Auntie','Nanna','Chef','Private','Bishop','Count','Father','Granddad','Councillor','Reverend','Colonel','Inspector','DJ','Nurse','Coroner','Saint','Warden','Undertaker','Sister','Comrade','Cardinal','Corporal'],
+ sur:['Fleabottom','Wobblechin','Gravy','Sniff','Itch','Gravel','Pudding','Mange','Dribble','Phlegm','Bumfluff','Gristle','Bogroll','Bunion','Offal','Verruca','Clag','Wheeze','Parp','Fungus','Chafe','Toenail','Mildew','Earwax','Tripe','Blister','Giblets','Scab','Pus','Gangrene','Maggots','Bloodclot','Corpse','Entrails','Sepsis','Rigor','Carcass','Abscess','Tumour','Spleen','Haemorrhage','Cystitis','Scurvy','Dysentery','Ringworm','Deathrattle','Shallowgrave','Nosebleed','Skidmark','Bedsore','Tapeworm','Gallstone','Autopsy','Piles'],
+ two:['Two-Teeth','Sixlegs','No-Neck','One-Eye','Three-Chins','Bin-Lid','Wet-Sock','Bad-Knees','Half-Tail','Nine-Toes','Loose-Bowels','No-Skin','Half-Face','One-Lung','No-Pulse','Wet-Lung','Bad-Blood','Open-Wound','Dead-Eyes','Glass-Jaw','Loose-Organs','Spare-Ribs','No-Kidneys','Bone-Saw','Cold-Corpse','Long-Wee','Soft-Skull','Blood-Stool','Three-Livers','Body-Bag'],
+ aside:['Allegedly','Deceased?','Sorry','No Relation','Banned','On Bail','Don\'t Ask','Not a Doctor','Again','Legally','Pending','Probably','Contagious','Wanted','Unlicensed','His Fault','Her Fault','Still Damp','Dying','Dead Inside','Do Not Feed','Do Not Touch','Bites','Leaking','Recalled','Acquitted','Missing','Possessed','Under Review','It Knows','Not Buried','Decomposing','Armed','No Survivors','Expired','On Fire'],
+ adv:['Briefly','Sadly','Regrettably','Apparently','Somehow','Unfortunately','Technically','Loudly','Barely','Again','Reluctantly','Allegedly','Wetly','Mostly','Posthumously','Terminally','Violently','Fatally','Screaming','Twitching','Eventually','Partially','Formerly'],
+ from:['Accounts','HR','Next Door','The Bins','Payroll','The Canal','The Chippy','The Skip','Lost Property','The Car Park','Swindon','The Drain','IT','The Allotment','The Tip','Slough','Bingo','The Morgue','The Abattoir','The Crematorium','The Sewer','The Shallow Grave','The Crime Scene','The Hospice','The Landfill','The Wreckage','Pest Control','The Burn Ward','The Kebab Van','The Glue Factory','The Exclusion Zone','Hell','The Vet\'s Bin','Death Row'],
+ juice:['Bin Juice','Chip Fat','Drain Water','Pond Slime','Gutter Soup','Skip Gravy','Canal Broth','Fridge Milk','Sock Sweat','Kebab Sauce','Pavement Pizza','Corpse Gravy','Wound Juice','Bile Soup','Blood Pudding','Pus Custard','Coffin Juice','Morgue Broth','Scab Jam','Abattoir Tea','Bowel Soup','Grave Dirt']};
+const NAME_MAX=21;
+function madeName(){const p=k=>pick(NP[k]),r=Math.random();
+ return r<.2?p('adj')+' '+p('first'):r<.4?p('first')+' the '+p('the'):r<.56?p('title')+' '+p('sur'):r<.68?p('first')+' '+p('two'):r<.77?p('first')+' ('+p('aside')+')':r<.84?p('first')+', '+p('adv'):r<.92?p('first')+' From '+p('from'):p('juice')+' '+p('first')}
+function newName(){let n=null;
+ if(Math.random()<.15){const pool=NAMES.filter(x=>!usedNames.has(x));if(pool.length)n=pick(pool)}
+ for(let k=0;k<40&&!n;k++){const c=madeName();if(c.length<=NAME_MAX&&!usedNames.has(c))n=c}
+ n=n||'Unnamed Horror #'+R(2,999);usedNames.add(n);return n}
 function recruit(sp,g){
  g=g||pick(GENES[sp]);const s=traits(g);const cls=s.aff;
  const qs=shuffle(Object.keys(QK));const quirks=[qs[0]];if(Math.random()<.35)quirks.push(qs[1]);
@@ -695,8 +713,11 @@ function gardenScene(cv,pick){
  BANK.retired.slice(-6).forEach((a,k)=>actors.push({a,x:12.5+k,y:2.6,retired:true,flip:k%2===0,react:-1e9}));
  const SPOTS=[{id:'kennel',x:KU-104,y:KV-180,w:208,h:226,label:''},{id:'run',x:HU-104,y:HV-180,w:208,h:226,label:'WAR ROOM',lx:HU-44,ly:HV+62},{id:'rec',x:GU-56,y:GV-76,w:112,h:110,label:BANK.offers.taken?'THE GATE':'RECRUITS!',lx:GU+2,ly:GV-70},{id:'den',x:RU-110,y:RV-110,w:230,h:150,label:'RETIRED',lx:RU,ly:RV-78}];
  const PX='"Pixelify Sans",monospace',UI='system-ui,-apple-system,"Segoe UI",sans-serif';
- const tag=(s,x,y,bgc,fg)=>{g.font='700 17px '+PX;g.textAlign='center';const w=Math.ceil(g.measureText(s).width)+14;x=Math.max(w/2+1,Math.min(W-w/2-1,x));g.fillStyle=bgc;g.fillRect(Math.round(x-w/2),y-17,w,24);g.fillStyle=fg;g.fillText(s,Math.round(x),y+1)};
- const nameTag=(s,x,y,bgc)=>{g.font='700 16px '+UI;g.textAlign='center';const w=Math.ceil(g.measureText(s).width)+14;x=Math.max(w/2+1,Math.min(W-w/2-1,x));g.fillStyle=bgc;g.beginPath();g.roundRect(x-w/2,y-15,w,21,6);g.fill();g.fillStyle='#fff';g.fillText(s,x,y+1)};
+ /* signs are little cream boards with an ink border and a pointer; names are outlined pixel text with no box, so they don't cover the animals */
+ const tag=(s,x,y,hot)=>{g.font='700 15px '+PX;g.textAlign='center';const w=(Math.ceil(g.measureText(s).width)+17)&~1;x=Math.round(Math.max(w/2+2,Math.min(W-w/2-2,x)));const l=x-w/2,t=y-17;
+  g.fillStyle='#301832';g.fillRect(l-2,t-2,w+4,26);g.fillRect(x-5,t+24,10,2);g.fillRect(x-3,t+26,6,2);g.fillRect(x-1,t+28,2,2);
+  g.fillStyle=hot?'#c8322b':'#fff4bb';g.fillRect(l,t,w,22);g.fillStyle=hot?'#8f1f2b':'#e8c98a';g.fillRect(l,t+20,w,2);g.fillStyle=hot?'#fff4bb':'#301832';g.fillText(s,x,y)};
+ const nameTag=(s,x,y,col)=>{g.font='600 16px '+PX;g.textAlign='center';const w=g.measureText(s).width;x=Math.round(Math.max(w/2+4,Math.min(W-w/2-4,x)));g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#301832';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)};
  let last=performance.now(),raf2=0,dead=false,toast=null;
  const kennel=[];let rock=-1e9,drag=null;const KSLOT=[[1.1,9.4],[2.5,9.4]];
  const overKennel=(u,v)=>u>=KU-104&&u<KU+104&&v>=KV-180&&v<KV+70;
@@ -707,9 +728,9 @@ function gardenScene(cv,pick){
   // the sign Marley asked for, on a board over the roof
   g.save();g.translate(KU-106,KV-198);g.fillStyle='#301832';g.fillRect(0,0,212,46);g.fillStyle='#f3d9a4';g.fillRect(2,2,208,42);g.fillStyle='#c8322b';g.fillRect(2,2,208,3);
   g.font='700 15px '+PX;g.textAlign='center';g.fillStyle='#301832';g.fillText("IF THE KENNEL'S ROCKIN'",106,21);g.fillStyle='#c8322b';g.fillText("♥ DON'T COME KNOCKIN' ♥",106,38);g.restore();
-  if(busy){const t=Math.max(0,Math.ceil(left/1000));tag('BUSY '+(t/60|0)+':'+String(t%60).padStart(2,'0'),KU,KV+70,'#c8322b','#fff')}
+  if(busy){const t=Math.max(0,Math.ceil(left/1000));tag('BUSY '+(t/60|0)+':'+String(t%60).padStart(2,'0'),KU,KV+70,true)}
   if(rocking)for(let j=0;j<5;j++){const z=(now/8+j*37)%110;g.fillStyle='#ff614b';g.font='700 16px '+PX;g.fillText('♥',KU-44+j*22,KV-70-z)}
-  if(kennel.length===1&&!drag)tag('DRAG A PARTNER HERE',KU,KV+94,'#c8322b','#fff')}
+  if(kennel.length===1&&!drag)tag('DRAG A PARTNER HERE',KU,KV+94,true)}
  let busy=null;
  if(BANK.kennel){if(BANK.kennel.until>Date.now()){busy=BANK.kennel;actors.forEach(o=>{if(busy.ids.includes(o.a.name)&&kennel.length<2){o.inK=o.inside=true;kennel.push(o)}})}else{setTimeout(()=>{if(!dead)pick('done')},300)}}
  const startBusy=()=>{const o=breedOdds(kennel[0].a,kennel[1].a);BANK.gm-=o.cost;busy=BANK.kennel={ids:kennel.map(k=>k.a.name),until:Date.now()+o.ms,sure:o.first};BANK.bred=(BANK.bred||0)+1;saveBank(BANK);header()};
@@ -737,13 +758,13 @@ function gardenScene(cv,pick){
    if(p.k==='onyx-house0'){st(g,'onyx-house'+Math.floor(now/240)%4,u,v);if(SHEETS.Onyx)g.drawImage(SHEETS.Onyx,Math.floor(now/150)%6*48,0,48,48,u-25,v-58,28,28);return}
    st(g,p.k,u,v)});
   kennelLabels(now);
-  SPOTS.forEach(s=>s.label&&tag(s.label,s.lx,s.ly,s.id==='rec'&&!BANK.offers.taken?'#c8322b':'#301832','#fff4bb'));
-  {const placed=[];g.font='700 16px '+UI;actors.filter(o=>!o.inside).map(o=>({o,p:iso(o.x,o.y)})).sort((p,q)=>p.p[1]-q.p[1]).forEach(({o,p})=>{const w=g.measureText(o.a.name).width+14;let x=Math.max(w/2+1,Math.min(W-w/2-1,p[0])),y=p[1]+25;for(let k=0;k<4&&placed.some(r=>Math.abs(r.x-x)<(r.w+w)/2&&Math.abs(r.y-y)<22);k++)y+=22;placed.push({x,y,w});nameTag(o.a.name,x,y,o===drag?'#c8322b':o.a.feral?'#a12549e6':o.retired?'#584267e6':'#301832e6')})}
-  if(toast&&now<toast.until)tag(toast.s,toast.x,toast.y,'#301832','#fff4bb');
+  SPOTS.forEach(s=>s.label&&tag(s.label,s.lx,s.ly,s.id==='rec'&&!BANK.offers.taken));
+  {const placed=[];g.font='600 16px '+PX;actors.filter(o=>!o.inside).map(o=>({o,p:iso(o.x,o.y)})).sort((p,q)=>p.p[1]-q.p[1]).forEach(({o,p})=>{const w=g.measureText(o.a.name).width+10;let x=Math.max(w/2+1,Math.min(W-w/2-1,p[0])),y=p[1]+21;for(let k=0;k<4&&placed.some(r=>Math.abs(r.x-x)<(r.w+w)/2&&Math.abs(r.y-y)<17);k++)y+=17;placed.push({x,y,w});nameTag(o.a.name,x,y,o===drag?'#ffd23a':o.a.feral?'#ff8a75':o.retired?'#cfaacd':'#fff4bb')})}
+  if(toast&&now<toast.until)tag(toast.s,toast.x,toast.y);
   /* fixed to the screen: arrows where there is more garden, and a hint until the first drag */
   g.setTransform(S,0,0,S,0,0);g.fillStyle='rgba(255,244,187,.75)';const tri=(x,y,dx,dy)=>{g.beginPath();g.moveTo(x+dx*11,y+dy*11);g.lineTo(x-dy*11-dx*3,y+dx*11-dy*3);g.lineTo(x+dy*11-dx*3,y-dx*11-dy*3);g.fill()};
   if(cam.x>2)tri(13,VH/2,-1,0);if(cam.x<W-VW-2)tri(VW-13,VH/2,1,0);if(cam.y>TOP+2)tri(VW/2,13,0,-1);if(cam.y<BOT-VH-2)tri(VW/2,VH-13,0,1);
-  if(!panned&&now-born>1200&&now-born<9000){g.font='700 17px '+PX;g.textAlign='center';const s2='DRAG THE GRASS TO LOOK AROUND',w=g.measureText(s2).width+16;g.fillStyle='#301832e6';g.fillRect(VW/2-w/2,VH-52,w,26);g.fillStyle='#fff4bb';g.fillText(s2,VW/2,VH-33)}
+  if(!panned&&now-born>1200&&now-born<9000){g.save();g.translate(cam.x,cam.y);g.restore();const t0=g.getTransform();g.setTransform(S,0,0,S,0,0);nameTag('Drag the grass to look around',VW/2,VH-30,'#fff4bb');g.setTransform(t0)}
   raf2=requestAnimationFrame(frame)}
  cv._actors=actors;cv._iso=iso;
  function enter(o){if(busy||kennel.length>=2||o.inK)return false;o.inK=true;kennel.push(o);[o.x,o.y]=KSLOT[kennel.length-1];o.flip=kennel.length===2;
