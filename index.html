@@ -606,7 +606,8 @@ function clsPickerHTML(a){return `<div class="clsgrid">${Object.keys(CL).map(k=>
 function backBtn(){return `<button type="button" class="back" id="back">Back to the lab</button>`}
 
 /* ---------------- the back garden (home base) ---------------- */
-const GARDEN_OBJ=[['doghouse',1,2],['bench',7,2],['sunflowers',1,6],['compost',7,6],['birdbath',6,4],['bowl',2,4],['scratching-post',2,5],['gnome',6,6]];
+const GROUP={dog:'mammal',cat:'mammal',rat:'mammal',raccoon:'mammal',fox:'mammal',pigeon:'bird',goose:'bird',newt:'amphibian'};
+const GARDEN_OBJ=[['bench',7,2],['sunflowers',1,6],['compost',7,6],['birdbath',6,4],['bowl',2,4],['scratching-post',2,5],['gnome',6,6]];
 const GARDEN_DECAL=[['daisies',3,3],['buttercups',5,5],['tennis-ball',3,5],['bone',5,3],['paw-prints',3,6],['clover-patch',6,3],['feathers',2,3],['violets',5,6]];
 function gardenScene(cv,pick){
  const W=288,H=256;cv.width=W;cv.height=H;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
@@ -623,21 +624,34 @@ function gardenScene(cv,pick){
  for(let y=2;y<7;y++){st('hedge',0,y);st('hedge',8,y)}
  for(let x=0;x<9;x++)if(x!==4)st('fence-oak',x,7);
  GARDEN_OBJ.forEach(o=>st(...o));
- const blocked=new Set(GARDEN_OBJ.map(o=>o[1]+','+o[2]));
+ const blocked=new Set(GARDEN_OBJ.map(o=>o[1]+','+o[2]));['0,1','1,1','2,1','3,1','0,2','1,2','2,2','3,2','1,3','2,3','3,3'].forEach(k=>blocked.add(k));
  const spot=()=>{for(let k=0;k<20;k++){const x=44+Math.random()*200,y=92+Math.random()*124;if(!blocked.has((x>>5)+','+((y-6)>>5)))return[x,y]}return[144,150]};
  const actors=BANK.den.map(a=>{const[x,y]=spot();return{a,x,y,tx:x,ty:y,wait:Math.random()*3000,flip:Math.random()<.5,react:-1e9}});
  BANK.retired.slice(-6).forEach((a,k)=>actors.push({a,x:206-k*24,y:84+(k%2)*6,retired:true,flip:k%2===0,react:-1e9}));
- const SPOTS=[{id:'run',x:120,y:0,w:48,h:50,label:'WAR ROOM',lx:144,ly:44},{id:'rec',x:112,y:216,w:64,h:40,label:BANK.offers.taken?'THE GATE':'RECRUITS!',lx:144,ly:246},{id:'breed',x:26,y:60,w:44,h:40,label:'BREEDING',lx:48,ly:104,locked:true},{id:'den',x:214,y:60,w:44,h:36,label:'RETIRED',lx:240,ly:104}];
+ const SPOTS=[{id:'run',x:120,y:0,w:48,h:50,label:'WAR ROOM',lx:144,ly:44},{id:'rec',x:112,y:216,w:64,h:40,label:BANK.offers.taken?'THE GATE':'RECRUITS!',lx:144,ly:246},{id:'kennel',x:10,y:40,w:96,h:84,label:'',lx:58,ly:134},{id:'den',x:214,y:60,w:44,h:36,label:'RETIRED',lx:240,ly:104}];
  const tag=(s,x,y,bgc,fg)=>{g.font='700 8px "Pixelify Sans",monospace';g.textAlign='center';const w=Math.ceil(g.measureText(s).width)+6;g.fillStyle=bgc;g.fillRect(Math.round(x-w/2),y-8,w,11);g.fillStyle=fg;g.fillText(s,Math.round(x),y)};
  let last=performance.now(),raf2=0,dead=false,toast=null;
+ const kennel=[];let rock=-1e9,drag=null;const KSLOT=[[40,128],[76,128]];
+ const overKennel=(x,y)=>x>=6&&x<112&&y>=36&&y<140;
+ function drawKennel(now){const busy=now-rock<1500;g.save();g.translate(58,116);if(busy)g.rotate(Math.sin(now/45)*.07);
+  const k=atlasIndex['doghouse'];if(ATLAS&&k!==undefined)g.drawImage(ATLAS,k%16*32,(k>>4)*32,32,32,-36,-72,72,72);else{g.fillStyle='#a04a3a';g.fillRect(-30,-50,60,50)}
+  g.restore();
+  // the sign
+  g.fillStyle='#2e193a';g.fillRect(9,33,100,22);g.fillStyle='#f3d9a4';g.fillRect(10,34,98,20);g.fillStyle='#c8322b';g.fillRect(10,34,98,2);
+  g.font='700 7px "Pixelify Sans",monospace';g.textAlign='center';g.fillStyle='#2e193a';g.fillText("IF THE KENNEL'S ROCKIN'",59,43);g.fillStyle='#c8322b';g.fillText("♥ DON'T COME KNOCKIN' ♥",59,51);
+  if(busy)for(let j=0;j<5;j++){const z=((now-rock)/12+j*23)%70;g.fillStyle='#ff614b';g.font='700 10px "Pixelify Sans",monospace';g.fillText('♥',30+j*14,70-z)}
+  if(kennel.length===1&&!drag)tag('DRAG A PARTNER HERE',58,140,'#c8322b','#fff')}
+ function leaveKennel(){kennel.splice(0).forEach(o=>{o.inK=false;o.inside=false;[o.x,o.y]=[60+Math.random()*40,150+Math.random()*20];[o.tx,o.ty]=spot();o.wait=600})}
  function frame(now){if(dead||!cv.isConnected)return;const dt=Math.min(100,now-last);last=now;
   g.drawImage(bg,0,0);
-  SPOTS.forEach(s=>tag(s.label,s.lx,s.ly,s.locked?'#584267':s.id==='rec'&&!BANK.offers.taken?'#c8322b':'#2e193a',s.locked?'#cfaacd':'#fff4bb'));
-  actors.forEach(o=>{if(o.retired)return;if(now-o.react<700)return;if(o.wait>0){o.wait-=dt;return}
+  SPOTS.forEach(s=>s.label&&tag(s.label,s.lx,s.ly,s.locked?'#584267':s.id==='rec'&&!BANK.offers.taken?'#c8322b':'#2e193a',s.locked?'#cfaacd':'#fff4bb'));
+  drawKennel(now);
+  actors.forEach(o=>{if(o.retired||o.inK||o===drag)return;if(now-o.react<700)return;if(o.wait>0){o.wait-=dt;return}
    const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy);if(d<1.5){[o.tx,o.ty]=spot();o.wait=800+Math.random()*4200;return}
    const v=(o.a.feral?34:18)*dt/1000;o.x+=dx/d*v;o.y+=dy/d*v;o.flip=dx<0});
-  actors.slice().sort((p,q)=>p.y-q.y).forEach(o=>{const L=lookOf(o.a);const moving=!o.retired&&o.wait<=0;const rt=now-o.react;let row=moving?1:0,fr=clipFrame(row,now+o.x*40);
+  actors.slice().sort((p,q)=>(p===drag)-(q===drag)||p.y-q.y).forEach(o=>{if(o.inside)return;const L=lookOf(o.a);const moving=!o.retired&&!o.inK&&o!==drag&&o.wait<=0;const rt=now-o.react;let row=moving?1:0,fr=clipFrame(row,now+o.x*40);
    if(rt<700){row=3;fr=clipFrame(3,rt);if(fr<0){row=0;fr=0}}
+   if(o===drag){row=4;fr=2}
    g.fillStyle='#0003';g.fillRect(Math.round(o.x)-9,Math.round(o.y)-2,18,4);
    if(L){const m=L.m,k=L.flock?.75:1;g.save();g.translate(Math.round(o.x),Math.round(o.y));g.scale(o.flip?-k:k,k);if(o.retired)g.globalAlpha=.85;g.drawImage(L.img,fr*m.w,row*m.h,m.w,m.h,-m.cx,-m.gy,m.w,m.h);g.restore()}
    g.font='700 7px "Pixelify Sans",monospace';g.textAlign='center';g.fillStyle='#0008';g.fillText(o.a.name,Math.round(o.x)+1,Math.round(o.y)+10);g.fillStyle=o.a.feral?'#ff8a7a':o.retired?'#d8d0e8':'#fff';g.fillText(o.a.name,Math.round(o.x),Math.round(o.y)+9);
@@ -646,11 +660,23 @@ function gardenScene(cv,pick){
    if(rt<900){g.fillStyle='#ff614b';g.font='700 10px "Pixelify Sans",monospace';g.fillText(o.a.feral?'✶':'♥',Math.round(o.x),Math.round(o.y)-34-rt/60)}});
   if(toast&&now<toast.until)tag(toast.s,toast.x,toast.y,'#2e193a','#fff4bb');
   raf2=requestAnimationFrame(frame)}
- cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
-  let best=null,bd=20;actors.forEach(o=>{const d=Math.hypot(o.x-x,o.y-16-y);if(d<bd){bd=d;best=o}});
-  if(best){best.react=performance.now();best.wait=Math.max(best.wait||0,1500);pick('animal',best.a);return}
-  const s=SPOTS.find(s=>x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h);if(!s)return;
-  if(s.locked){toast={s:'COMING NEXT',x:s.lx,y:s.ly-14,until:performance.now()+1600};return}pick(s.id)};
+ cv._actors=actors;
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+ let down=null;
+ cv.onpointerdown=e=>{const[x,y]=pos(e);let best=null,bd=20;actors.forEach(o=>{if(o.inside)return;const d=Math.hypot(o.x-x,o.y-16-y);if(d<bd){bd=d;best=o}});
+  down={x,y,o:best,moved:false};if(best){try{cv.setPointerCapture(e.pointerId)}catch(_){}}};
+ cv.onpointermove=e=>{if(!down||!down.o)return;const[x,y]=pos(e);if(!down.moved&&Math.hypot(x-down.x,y-down.y)<7)return;
+  if(!down.moved){down.moved=true;drag=down.o;if(drag.inK){drag.inK=false;kennel.splice(kennel.indexOf(drag),1)}}
+  drag.x=Math.max(10,Math.min(W-10,x));drag.y=Math.max(60,Math.min(H-8,y+16))};
+ cv.onpointerup=cv.onpointercancel=e=>{const d=down;down=null;if(!d)return;const o=d.o;
+  if(o&&d.moved){drag=null;
+   if(e.type==='pointerup'&&overKennel(o.x,o.y-16)&&kennel.length<2){o.inK=true;kennel.push(o);[o.x,o.y]=KSLOT[kennel.length-1];o.flip=kennel.length===2;
+    if(kennel.length===2){rock=performance.now();kennel.forEach(k=>k.inside=true);const pair=kennel.map(k=>k.a);setTimeout(()=>{if(dead)return;pick('pair',pair,leaveKennel)},1300)}}
+   else{if(o.retired){o.y=Math.max(70,o.y)}else{[o.tx,o.ty]=spot();o.wait=900}}
+   return}
+  if(o){o.react=performance.now();o.wait=Math.max(o.wait||0,1500);pick('animal',o.a);return}
+  const sp=SPOTS.find(q=>d.x>=q.x&&d.x<q.x+q.w&&d.y>=q.y&&d.y<q.y+q.h);if(!sp)return;
+  if(sp.id==='kennel'){toast={s:'DRAG TWO ANIMALS HERE',x:58,y:140,until:performance.now()+2000};return}pick(sp.id)};
  raf2=requestAnimationFrame(frame);
  return()=>{dead=true;cancelAnimationFrame(raf2)}
 }
@@ -665,10 +691,32 @@ function geneticsHTML(a){const t=TR(a);const b=a.bonus||{};
  return `<div class="gen"><h3>Perks</h3>${perks.length?perks.map(p=>li(esc(p).replace(/^([^:]+):/,'<b>$1</b>:'))).join(''):li('None.')}
  <h3>Genetic abnormalities</h3>${ab.length?ab.map(li).join(''):li('None yet. Disappointingly normal.')}
  <h3>Quirks</h3>${(a.quirks||[]).length?a.quirks.map(q=>li(`<b>${esc(q)}</b>: ${esc(QK[q].d)}`)).join(''):li('None.')}</div>`}
+function dossierHTML(a,retired){const t=TR(a);const left=3-(a.runs||0);
+ const row=(k,v)=>`<div><b>${k}:</b> ${v}</div>`;
+ return `<div class="gen"><h3>Dossier</h3>${row('Sex',a.sex==='M'?'Male':'Female')}${row('Species',esc(t.n)+' ('+GROUP[t.sp]+')')}${row('Stars',a.star||1)}${row('Class',CL[a.cls].n+', '+CL[a.cls].role.toLowerCase())}
+ ${retired?row('Status','Retired. '+esc(a.why||'')):row('Runs',`${a.runs||0} of 3 used, ${left} left`)+row('Feral risk on the next run',a.feral?'Already feral':(FERAL_RISK[a.runs||0]||0)+'%')}</div>`}
+function pairSheet(pair,after){
+ const[a,b]=pair,dlg=$('#petsheet'),ta=TR(a),tb=TR(b),ga=GROUP[ta.sp],gb=GROUP[tb.sp];
+ const same=ta.pure&&tb.pure&&ta.sp===tb.sp,grp=ga===gb,ok=a.sex!==b.sex;
+ const odds=same?90:grp?70:40,bad=same?5:grp?15:35,cost=grp?5:4;
+ const slots=ta.parts.map((p,i)=>{const q=tb.parts[i];return `<div><b>${p[0]}:</b> ${p[1]===q[1]?esc(p[1]):esc(p[1])+' <i>or</i> '+esc(q[1])}</div>`}).join('');
+ dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm">Kennel report</div><div class="pairrow" id="pr"></div>
+ <div class="nm" style="margin-top:6px">${esc(a.name)} ${a.sex==='M'?'♂':'♀'} + ${esc(b.name)} ${b.sex==='M'?'♂':'♀'}</div>
+ ${ok?`<div class="gen"><h3>The match</h3><div>${same?'Same species: '+esc(ta.n)+'. The safest pairing.':grp?'Same group: both '+ga+'s. Decent odds.':'Cross-group: '+ga+' with '+gb+'. Risky, cheaper, and occasionally magnificent.'}</div>
+ <h3>Odds</h3><div><b>Chance of offspring:</b> ${odds}%</div><div><b>Chance of a bad mutation:</b> ${bad}%</div><div><b>Cost:</b> ${cost} Genetic Material (you have ${BANK.gm})</div>
+ <h3>What the offspring could get</h3>${same?'<div>A pure '+esc(ta.n)+'.</div>':'<div>A hybrid. Each body part comes from one parent or the other, and each part brings its own stats and moves.</div>'}${slots}</div>
+ <p><b class="px">${esc(CAT)}:</b> ${esc(same?'Predictable. I approve of predictable.':grp?'A sensible union. How dull. Proceed.':'Science does not ask whether it should. Science asks how many legs.')}</p>`
+ :`<div class="gen"><h3>The match</h3><div>Two ${a.sex==='M'?'males':'females'}. Breeding needs one male and one female.</div></div><p><b class="px">${esc(CAT)}:</b> Admirable enthusiasm. Scientifically pointless.</p>`}
+ <p class="muted" style="margin:6px 0 0">Test build: this is the preview only. Actual breeding comes next.</p></div>
+ <div class="row" style="gap:8px;margin-top:12px"><button type="button" class="btn" disabled style="opacity:.5">Breed (coming next)</button><button type="button" class="ab" id="psx">Send them back out</button></div>`;
+ pair.forEach(x=>{const c=spriteCanvas(x);c.style.width='72px';c.style.height='72px';c.style.imageRendering='pixelated';$('#pr').appendChild(c)});
+ const close=()=>{dlg.onclose=null;after()};dlg.onclose=close;$('#psx').onclick=()=>dlg.close();
+ if(!dlg.open)dlg.showModal();
+}
 function animalSheet(a){
  const dlg=$('#petsheet');const retired=BANK.retired.includes(a);
  const paint=()=>{dlg.innerHTML='<div class="card on" style="cursor:default" id="psc"></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>';const d=$('#psc');d.appendChild(spriteCanvas(a));
-  d.insertAdjacentHTML('beforeend',retired?animalCard(a,`<p class="muted" style="margin:6px 0 0">${esc(a.why||'Retired')}. Retired animals stay in the garden and wait for the breeding pens.</p>${geneticsHTML(a)}${partsHTML(a.g)}`):animalCard(a,`${a.runs?`<p class="muted" style="margin:4px 0 0">Next run carries a ${FERAL_RISK[a.runs]}% risk of going feral.</p>`:''}${geneticsHTML(a)}${clsPickerHTML(a)}${partsHTML(a.g)}`));
+  d.insertAdjacentHTML('beforeend',retired?animalCard(a,`${dossierHTML(a,true)}${geneticsHTML(a)}${partsHTML(a.g).replace('<details class="parts">','<details class="parts" open>')}`):animalCard(a,`${dossierHTML(a,false)}${geneticsHTML(a)}${partsHTML(a.g).replace('<details class="parts">','<details class="parts" open>')}<div class="gen"><h3>Change class</h3></div>${clsPickerHTML(a)}`));
   d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;saveBank(BANK);paint()});$('#psx').onclick=()=>dlg.close()};
  paint();if(!dlg.open)dlg.showModal();
 }
@@ -679,12 +727,12 @@ function homeScreen(){
  scr(`<div class="pad" style="padding-top:10px">
  <div class="node" style="border-color:var(--ink);align-items:flex-start;margin-bottom:10px"><div id="ho" style="flex:none"></div><div><b class="px">${esc(CAT)}:</b> ${esc(pick(['The garden. Where my army lives, eats and occasionally walks into the fence.','Day '+BANK.day+' of my reign. The world remains suspiciously unconquered.','Welcome back to the nerve centre of history. Wipe your feet.','I have been thinking. As usual, it was magnificent.']))}</div></div>
  <canvas id="garden" aria-label="The back garden. Tap an animal to inspect it."></canvas>
- <p class="muted" style="margin:8px 0 0">Day ${BANK.day} · £${BANK.pounds} · ${BANK.gm} Genetic Material · ${BANK.wins} of ${BANK.runs} runs won. Tap an animal, the back door or the gate.</p>
+ <p class="muted" style="margin:8px 0 0">Day ${BANK.day} · £${BANK.pounds} · ${BANK.gm} Genetic Material · ${BANK.wins} of ${BANK.runs} runs won. Tap an animal for its dossier, or drag two onto the kennel.</p>
  <div class="rooms">
   <button type="button" class="room main" id="r-run"><b>War room</b><small>Through the back door. Pick up to four animals and send them into the Overgrown Suburbs.</small></button>
   <button type="button" class="room" id="r-rec"><b>Strays at the gate</b><small>${taken?'Today\'s recruit is taken. More after the next run.':'Three new animals today. Take one.'}</small></button>
   <button type="button" class="room" id="r-den"><b>All animals</b><small>${ready} ready to fight, ${BANK.retired.length} retired. The full list, with classes and parts.</small></button>
-  <button type="button" class="room" disabled><b>Breeding pens</b><small>Coming next. Your retired animals are waiting.</small></button>
+  <button type="button" class="room" id="r-ken"><b>The kennel</b><small>Drag two animals onto the kennel in the garden to see their breeding odds.</small></button>
   <button type="button" class="room" disabled><b>Gene lab and tech tree</b><small>Coming later. Spend £ on better science.</small></button>
   <button type="button" class="room" disabled><b>Gear workshop</b><small>Coming later.</small></button>
   <button type="button" class="room" id="r-title"><b>Front door</b><small>Save and go back to the title screen.</small></button>
@@ -696,9 +744,10 @@ function homeScreen(){
  $('#r-tut').onclick=()=>{BANK.tut={};saveBank(BANK);homeScreen()};
  $('#ho').appendChild(bigOnyx(1.3,1));
  $('#r-run').onclick=squadScreen;$('#r-den').onclick=denScreen;$('#r-rec').onclick=recruitScreen;$('#r-title').onclick=titleScreen;
- const stop=gardenScene($('#garden'),(what,a)=>{if(what==='animal')animalSheet(a);else if(what==='run')squadScreen();else if(what==='rec')recruitScreen();else if(what==='den')denScreen()});
+ const stop=gardenScene($('#garden'),(what,a,after)=>{if(what==='animal')animalSheet(a);else if(what==='pair')pairSheet(a,after);else if(what==='run')squadScreen();else if(what==='rec')recruitScreen();else if(what==='den')denScreen()});
  titleCleanup=stop;
- tutor('garden');
+ $('#r-ken').onclick=()=>{$('#garden').scrollIntoView({block:'center'});BANK.tut=BANK.tut||{};delete BANK.tut.kennel;const off=BANK.tut.off;BANK.tut.off=0;tutor('kennel');BANK.tut.off=off};
+ if((BANK.tut||{}).garden)tutor('kennel');else tutor('garden');
 }
 
 /* ---------------- tutorial ---------------- */
@@ -709,6 +758,7 @@ const TUT={
   ['#r-rec','Strays turn up at the garden gate. Three arrive each day and you may keep one, for GM. Stars mean better stats: most have 1, some have 2, and 3 is rare. Only species you have met on a run will turn up.'],
   ['#r-den','The full list of every animal you own, with a guide to the four classes.'],
   ['#r-run','When you are ready, go through the back door to the war room and pick a squad. The door in the garden works too.']],
+ kennel:[['#garden','The old dog kennel has been repurposed. Drag an animal onto it, then drag a second one on, and you get a report on the pair: the odds of offspring, the risk of bad mutations, the cost, and which body parts the young could inherit. It needs one male and one female.']],
  squad:[['#cards .card','Choose up to four animals for this run. Use the button on each card to put it in the squad or leave it at home.'],
   ['#cards .clsgrid','Every animal needs a class. Brawler is melee, Slinger is ranged, Stalker is a fast assassin and Quack heals, buffs and debuffs. A class boosts certain stats and adds its own moves. A ★ marks the class a species is naturally good at, worth one extra point.'],
   ['#cards details','Parts lists what each body part does. Heads, legs, tails and the rest each give stats or a move.'],

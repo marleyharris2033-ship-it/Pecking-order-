@@ -28,7 +28,7 @@ body.reign{background:#110e22}
 #cinehold{position:absolute;left:25%;bottom:0;height:3px;width:0;background:#ffbc46}
 #cinehold.on{width:50%;transition:width .9s linear}
 
-#garden{width:100%;display:block;image-rendering:pixelated;border:3px solid #2e193a;border-radius:10px;box-shadow:0 3px 0 #2e193a;cursor:pointer;touch-action:manipulation;background:#5aa84a}
+#garden{width:100%;display:block;image-rendering:pixelated;border:3px solid #2e193a;border-radius:10px;box-shadow:0 3px 0 #2e193a;cursor:pointer;touch-action:none;background:#5aa84a}
 dialog.sheet{width:min(92vw,400px);max-height:88dvh;overflow:auto;background:#f4e9d4;color:#2e193a;padding:14px;border:3px solid #2e193a;border-radius:14px}
 dialog.sheet::backdrop{background:#100a20ce}
 #coach{position:fixed;inset:0;z-index:50}
@@ -41,3 +41,5 @@ dialog.sheet::backdrop{background:#100a20ce}
 #coachn{font-size:12px;opacity:.7}
 
 .gen{font-size:13px;line-height:1.35;margin:8px 0}.gen h3{font:700 15px 'Pixelify Sans',sans-serif;margin:10px 0 2px;border-top:2px dashed #2e193a33;padding-top:8px}
+
+.pairrow{display:flex;justify-content:center;gap:18px}.pairrow canvas:last-child{transform:scaleX(-1)}
