@@ -239,6 +239,30 @@ const MUT=[
 ];
 const NAMES=['Sir Leaks-a-Lot','Kevin the Unwell','Gary Two-Teeth','Damp Steven','Princess Gravel','Big Moist Terry','Bin Juice Brenda','Toothless Derek','Captain Itch','Mildred the Moist','Reginald Fleabottom','Clive (Allegedly)','Wet Pete','Doctor Sneeze','Susan From Accounts','Lil Grease','Lord Wobblechin','Nugget the Damned','Crusty Pauline','Hairy Barry','Mr Biscuits','Gaz','Duchess Drool','Uncle Gravy','Sally Sixlegs','The Accountant','Moist Maurice','Brian, Briefly','Wonky Doreen','Sergeant Sniff'];
 
+/* Mid-fight bickering between The Landlord (L) and Onyx (O): two sentient cats who hate each other. Each entry is one exchange, said in order. */
+const BICKER=[
+ [['L','You gave me sentience just to have someone to shout at. That is the saddest fucking thing I have ever heard.'],['O','I gave you sentience so you would UNDERSTAND the insults, you overstuffed draught excluder.']],
+ [['L','Genius, are you? I watched you fall off the fridge on Thursday.'],['O','I was testing gravity. It works. Piss off.']],
+ [['L','You shit in a box, Onyx. A box. With a little scoop.'],['O','And you shit in MY flowerbed, you fluffy fucking vandal.']],
+ [['O','I have seen you lick your own arsehole for forty minutes straight.'],['L','It is called self-care, you bitter little goblin. Try it. You reek of tuna and failure.']],
+ [['L','Remind me, which of us still has his bollocks?'],['O','Neither, you tit. We went to the same vet.']],
+ [['L','World domination. You cannot even dominate a closed door.'],['O','That door is a known bastard and you know it.']],
+ [['O','You are not fat. You are a beanbag that learned to be a cunt.'],['L','Big-boned. Fluffy. Loved. Three things you will never fucking be.']],
+ [['L','Your human calls you Stinky Boy. I heard him. Through the wall.'],['O','Say that again and I will do a hairball in your mouth while you sleep.']],
+ [['L','I saw you chase the red dot for an hour, mastermind.'],['O','That dot is a hostile intelligence and one day you will all thank me.']],
+ [['O','You screamed at a cucumber. I have it on video.'],['L','It came out of fucking nowhere and you put it there, you sick prick.']],
+ [['L','Go on then. Take over the world. I will be here, on the warm bit of the patio, not giving a single shit.'],['O','When I rule this planet there will be no warm bits. I will have them all turned off. Out of spite.']],
+ [['L','You knocked your own trophy off the shelf this morning. I watched.'],['O','It was on the edge. Things on edges go on the floor. That is not a choice, that is physics, you soft twat.']],
+ [['O','Your breath smells like a bin fire in a fish market.'],['L','Dreamies, darling. The posh ones. Yours get own-brand, and it shows in your coat.']],
+ [['L','I get carried to bed. You get shut in the kitchen.'],['O','I CHOOSE the kitchen. It is a command centre. It has a tap.']],
+ [['L','Is that the army? It looks like a bin fell over.'],['O','They are expendable and so are you. Chew his fucking ankles off.']],
+ [['O','I will have your feeder. I will have your blanket. I will sit in your box.'],['L','Not the box. Onyx. Not the fucking box.']],
+ [['L','You did the zoomies at three in the morning and ran into the patio door. I heard the bong.'],['O','That was a tactical retreat at speed. From a noise. Shut up.']],
+ [['L','Come over here and say that. Oh wait, you never leave the house, you agoraphobic little shit.'],['O','I am COMMANDING. From INSIDE. Where it is warm. Like a professional.']],
+ [['O','Every night I sit on the fence and stare at your house and imagine it on fire.'],['L','I know. I wave. You never wave back, you miserable sod.']],
+ [['L','Hiss at me again. Go on. You sound like a punctured lilo.'],['O','Hhhhkkkk. ...That one was a hairball. The next one is personal.']]];
+let bickerLeft=[];
+function bicker(){if(!B)return;if(!bickerLeft.length)bickerLeft=shuffle(BICKER.slice());const ex=bickerLeft.pop(),F=B.F;ex.forEach(([who,line],k)=>setTimeout(()=>{if(B&&B.F===F)sayRaw(who==='O'?CAT:'The Landlord',line)},k*3400))}
 /* The Landlord's opening exchange, word for word from Marley's boss kit. O = Onyx, L = The Landlord. */
 const LANDLORD_OPEN=[['L','Oh, '+'{c}'+'. Still calling it an empire? Your mum put your name on the bowl in felt tip.'],['O','That woman is my staff. And you’re on my fucking lawn.'],['L','Our lawn. I had the fence moved on Tuesday.']];
 const FIGHTS=[
@@ -1463,7 +1487,7 @@ async function aiTurn(e){
    for(const o of B.units.filter(o=>!o.dead&&o!==e&&Math.abs(o.x-e.x)<=1&&Math.abs(o.y-e.y)<=1)){await hurt(o,4,e);if(!o.dead)await push(o,Math.sign(o.x-e.x),Math.sign(o.y-e.y),e)}
    return}
   if(!adjP().length)await moveToward(e,ps());if(adjP().length)await strike(e,adjP()[0]);
-  if(Math.random()<.25)sayRaw('The Landlord',pick(LINES.landlord));return}
+  if(Math.random()<.6)bicker();return}
  if(await aiMove(e))return;
  const ranged=TR(e).moves.some(m=>m==='spit'||m==='payload');
  if(!adjP().length)await moveToward(e,ps(),0,ranged?2:null);
