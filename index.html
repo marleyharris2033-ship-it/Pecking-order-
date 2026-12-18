@@ -53,6 +53,9 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 .ctl select{flex:1;min-width:150px;font:16px system-ui,sans-serif;min-height:44px;border-radius:9px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:4px 8px}
 .ctl .tog{min-height:44px;padding:4px 12px}
 .card.off .tog{background:var(--line)}
+.stars{color:#c8901a;letter-spacing:1px;font-family:system-ui,sans-serif;font-size:14px}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.room{text-align:left;min-height:84px;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}.room b{font-family:'Pixelify Sans',sans-serif;font-size:19px;display:block}.room small{color:var(--soft);font-size:12.5px;display:block;line-height:1.3}.room.main{grid-column:1/-1;background:var(--red);color:#fff8e6}.room.main small{color:#ffe1d6}.room:disabled{opacity:.5;box-shadow:none;cursor:default;border-style:dashed}
+.back{background:none;border:0;color:var(--soft);font-size:14px;min-height:40px;padding:0;cursor:pointer;text-decoration:underline}
 .clsline{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:3px}.clsline b{font-family:'Pixelify Sans',sans-serif;font-size:15px}.clsline span{color:var(--soft);font-size:12px}
 .clsline.big{align-items:flex-start;margin-top:10px}.clsline.big b{font-size:17px}.clsline.big .muted b{font-family:inherit;font-size:13px;color:var(--ink)}
 .clsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
@@ -216,8 +219,8 @@ const NAMES=['Sir Leaks-a-Lot','Kevin the Unwell','Gary Two-Teeth','Damp Steven'
 
 const FIGHTS=[
  {name:'Back garden',map:['.T..d.TT.','..T.dd...','ff.ff.fff','...s..d..','.dd..Bdd.','..ww...cT','.www..T..','..w..s...','.T....dd.','.........'],budget:4,slots:[[1,0],[4,1],[7,1],[3,1]],intro:'A back garden. The locals look soft. They are not expecting an army. Nobody ever is.'},
- {name:'Bin alley',map:['pppbpppbp','p.c.p.c.p','pp.ppp.pp','ddd.B.ddd','.T.....T.','f.ff.ff.f','..s......','.ww.c.TT.','.ww...TT.','.........'],budget:6,slots:[[1,0],[5,0],[4,1],[0,2]],intro:'Bin alley. It smells of ambition and old nappies. Anything with a mask is after my money.'},
- {name:'Cul-de-sac',map:['..TT.TT..','.T.dd.T..','...dBd...','.c.ddd.c.','....s....','wwf...fww','ww.....ww','...T.T...','.dd...dd.','.........'],budget:8,slots:[[4,0],[1,1],[7,0],[8,2]],intro:'A cul-de-sac. The strays here think they run it. Only one of us runs anything.'},
+ {name:'Bin alley',map:['pppbpppbp','p.c.p.c.p','pp.ppp.pp','ddd.B.ddd','.T.....T.','f.ff.ff.f','..s......','.ww.c.TT.','.ww...TT.','.........'],budget:5,slots:[[1,0],[5,0],[4,1],[0,2]],intro:'Bin alley. It smells of ambition and old nappies. Anything with a mask is after my money.'},
+ {name:'Cul-de-sac',map:['..TT.TT..','.T.dd.T..','...dBd...','.c.ddd.c.','....s....','wwf...fww','ww.....ww','...T.T...','.dd...dd.','.........'],budget:7,slots:[[4,0],[1,1],[7,0],[8,2]],intro:'A cul-de-sac. The strays here think they run it. Only one of us runs anything.'},
  {name:"The Landlord's conservatory",map:['ppppppppp','pc.ppp.cp','p..pBp..p','TT.....TT','dd.s.s.dd','.ff...ff.','...T.T...','.ww...ww.','.ww.s.ww.','.........'],budget:4,slots:[[1,3],[4,3],[7,3]],bossAt:[4,1],boss:true,intro:'The Landlord. A pampered house cat who REFUSES to join the revolution. He has a food bowl that refills itself. Seize it.'},
 ];
 const SPAWN=[[2,9],[3,8],[5,8],[6,9]];
@@ -245,7 +248,7 @@ const LINES={
 
 /* ---------------- persistence ---------------- */
 const BANK_KEY='po_bank_v1';
-function loadBank(){try{return Object.assign({pounds:0,gm:0,runs:0,wins:0,seen:[],day:1,offers:null},JSON.parse(localStorage.getItem(BANK_KEY)||'{}'))}catch(e){return{pounds:0,gm:0,runs:0,wins:0,seen:[]}}}
+function loadBank(){try{return Object.assign({pounds:0,gm:0,runs:0,wins:0,seen:[],day:1,offers:null,den:null,retired:[]},JSON.parse(localStorage.getItem(BANK_KEY)||'{}'))}catch(e){return{pounds:0,gm:0,runs:0,wins:0,seen:[]}}}
 function saveBank(b){try{localStorage.setItem(BANK_KEY,JSON.stringify(b))}catch(e){}}
 let BANK=loadBank();
 
@@ -435,17 +438,21 @@ function mkTile(t,v){const p=PX(16,16),rnd=seeded(7+v*131+t.charCodeAt(0)*17);
 function tileImg(t,v){const k=t+(v%3);if(!TILE[k])TILE[k]=mkTile(t,v%3);return TILE[k]}
 
 /* ---------------- run state ---------------- */
-let CAT='Onyx';
+let CAT=BANK.cat||'Onyx';
 let RUN=null,B=null;
 const usedNames=new Set();
 function newName(){const pool=NAMES.filter(n=>!usedNames.has(n));const n=pool.length?pick(pool):'Unnamed Horror #'+R(2,99);usedNames.add(n);return n}
 function recruit(sp,g){
  g=g||pick(GENES[sp]);const s=traits(g);const cls=s.aff;
  const qs=shuffle(Object.keys(QK));const quirks=[qs[0]];if(Math.random()<.35)quirks.push(qs[1]);
- return{id:Math.random().toString(36).slice(2),sp,g:g.slice(),name:newName(),sex:Math.random()<.5?'M':'F',cls,quirks,muts:[],flags:{},on:true}}
+ return{id:Math.random().toString(36).slice(2),sp,g:g.slice(),name:newName(),sex:Math.random()<.5?'M':'F',cls,quirks,muts:[],flags:{},star:1,bonus:{},runs:0,feral:false,on:true}}
+function starify(a,star){a.star=star;a.bonus={};if(star>=2){a.bonus.hp=star===3?4:2;const ks=shuffle(['atk','def','spd','luck']).slice(0,star===3?4:2);ks.forEach(k=>a.bonus[k]=1)}return a}
+const starStr=a=>'★'.repeat(a.star||1);
+const FERAL_RISK=[0,15,35];
 function baseStats(a){const s=traits(a.g);const o={hp:s.hp,atk:s.atk,def:s.def,spd:s.spd,mov:s.mov,luck:s.luck};
  const add=tw=>{for(const k in tw)o[k]+=tw[k]};
  if(a.cls){add(CL[a.cls].tw);if(s.aff===a.cls)o[CL[a.cls].key]+=1}
+ if(a.bonus)add(a.bonus);
  (a.quirks||[]).forEach(q=>add(QK[q].tw));(a.muts||[]).forEach(m=>{const M=MUT.find(x=>x.id===m);if(M&&M.tw)add(M.tw)});
  o.hp=Math.max(3,o.hp);o.mov=Math.max(1,o.mov);for(const k of['atk','def','spd','luck'])o[k]=Math.max(0,o[k]);return o}
 
@@ -484,7 +491,7 @@ function titleScreen(){
  <dialog id="notebook"><h2>Lab notes</h2><p>Tap the emperor to make him laugh. He thinks very highly of himself.</p>
  <label for="catname"><b>Name your genius cat</b></label>
  <input type="text" id="catname" maxlength="16" value="${esc(CAT)}" autocomplete="off">
- <p><b>Play now</b> sends all four animals into battle. <b>Choose squad</b> lets you pick your recruits and classes first.</p>
+ <p><b>Play now</b> sends your first four fit animals straight into battle. <b>Choose squad</b> opens the lab, where you pick your squad and classes, visit the den and take a daily recruit.</p>
  <p>Tap a blue square to move, then pick an action. The queue shows who goes next. Eat fallen enemies to heal. Fling enemies into ponds or tip a barbecue near dry grass. Win four fights to evict the Landlord.</p>
  <p><b>Lab bank</b> · £${BANK.pounds} · ${BANK.gm} GM · ${BANK.wins} wins in ${BANK.runs} runs</p>
  <p>Species met · ${BANK.seen.filter(k=>SP[k]).map(k=>esc(SP[k].n)).join(', ')||'None yet'}</p>
@@ -519,17 +526,16 @@ function titleScreen(){
  $('#notes').onclick=()=>book.showModal()
  $('#motion').onchange=e=>{paused=e.target.checked;try{localStorage.setItem('reignStill',JSON.stringify(paused))}catch{}}
  $('#closeBook').onclick=()=>book.close()
- book.onclose=()=>{CAT=($('#catname').value||'Onyx').trim().slice(0,16)||'Onyx';$('#catname').value=CAT}
- $('#quick').onclick=()=>{rollRoster();beginRun(true)}
- $('#go').onclick=()=>squadScreen(true)
+ book.onclose=()=>{CAT=($('#catname').value||'Onyx').trim().slice(0,16)||'Onyx';$('#catname').value=CAT;BANK.cat=CAT;saveBank(BANK)}
+ $('#quick').onclick=()=>{ensureDen();beginRun(BANK.den.filter(a=>a.runs<3).slice(0,4),true)}
+ $('#go').onclick=()=>homeScreen()
 }
-let ROSTER=[];
-function rollRoster(){usedNames.clear();if(BANK.offers&&BANK.offers.list)BANK.offers.list.forEach(a=>usedNames.add(a.name));ROSTER=['dog','cat','rat','pigeon'].map(k=>recruit(k))}
+
 function statLine(s){return`<span>HP ${s.hp}</span><span>ATK ${s.atk}</span><span>DEF ${s.def}</span><span>SPD ${s.spd}</span><span>MOV ${s.mov}</span><span>LCK ${s.luck}</span>`}
 function partsHTML(g){return `<details class="parts"><summary>Parts</summary>${traits(g).parts.map(p=>`<div><b>${esc(p[0])}:</b> ${esc(p[1])}. ${esc(p[2].replace(/^Move: (\w+)$/,(m,k)=>AB[k].n+': '+AB[k].d))}</div>`).join('')}</details>`}
 function animalCard(a,extra=''){const s=baseStats(a);const sx=a.sex==='M'?'♂':'♀';
- return`<div class="nm">${esc(a.name)} <span style="opacity:.7">${sx}</span></div><div class="sp">${TR(a).n}${a.bought?' · recruited':''}</div><div class="clsline" style="color:${CL[a.cls].col}">${clsIcon(a.cls,18)}<b>${CL[a.cls].n}</b><span>${CL[a.cls].role}${TR(a).aff===a.cls?' · affinity ★':''}</span></div>
- <div>${a.quirks.map(q=>`<span class="tag" title="${esc(QK[q].d)}">${esc(q)}</span>`).join('')}${a.muts.map(m=>`<span class="tag m">${esc(MUT.find(x=>x.id===m).n)}</span>`).join('')}</div>
+ return`<div class="nm">${esc(a.name)} <span style="opacity:.7">${sx}</span> <span class="stars" title="${a.star||1} star">${starStr(a)}</span></div><div class="sp">${TR(a).n}${a.runs?' · veteran, '+a.runs+' of 3 runs used':''}</div><div class="clsline" style="color:${CL[a.cls].col}">${clsIcon(a.cls,18)}<b>${CL[a.cls].n}</b><span>${CL[a.cls].role}${TR(a).aff===a.cls?' · affinity ★':''}</span></div>
+ <div>${a.feral?'<span class="tag" style="background:#c8322b;color:#fff">Feral</span>':''}${a.quirks.map(q=>`<span class="tag" title="${esc(QK[q].d)}">${esc(q)}</span>`).join('')}${a.muts.map(m=>`<span class="tag m">${esc(MUT.find(x=>x.id===m).n)}</span>`).join('')}</div>
  <div class="stats">${a.hpNow!=null?`<span>HP ${a.hpNow}/${s.hp}</span><span>ATK ${s.atk}</span><span>DEF ${s.def}</span><span>SPD ${s.spd}</span><span>MOV ${s.mov}</span><span>LCK ${s.luck}</span>`:statLine(s)}</div>${extra}`}
 
 function rollFoes(F,i){const out=[];let b=F.budget;const slots=shuffle(F.slots.slice());if(F.boss)out.push(['landlord',...F.bossAt]);let first=!F.boss;
@@ -539,42 +545,81 @@ const RCOST={dog:2,cat:2,rat:1,pigeon:1,newt:2,raccoon:3,goose:4,fox:4};
 const HYBRID_CHANCE=.04;
 function validGenes(g){try{for(let r=0;r<6;r++)for(let t=0;t<6;t++)castSprite(g,r,t,'');return true}catch(e){return false}}
 function spliceGenes(A,B_){for(let tries=0;tries<12;tries++){const g=A.map((v,i)=>Math.random()<.5?v:B_[i]);if(g.slice(0,6).join()!==A.slice(0,6).join()&&g.slice(0,6).join()!==B_.slice(0,6).join()&&validGenes(g))return g}return null}
+function syncNames(){usedNames.clear();(BANK.den||[]).forEach(a=>usedNames.add(a.name));(BANK.retired||[]).forEach(a=>usedNames.add(a.name));if(BANK.offers&&BANK.offers.list)BANK.offers.list.forEach(a=>usedNames.add(a.name))}
+function ensureDen(){if(!BANK.den){usedNames.clear();BANK.den=['dog','cat','rat','pigeon'].map(k=>recruit(k));BANK.retired=[];saveBank(BANK)}BANK.retired=BANK.retired||[];BANK.den.forEach(a=>{if(!CL[a.cls])a.cls=TR(a).aff;a.star=a.star||1;a.bonus=a.bonus||{};a.runs=a.runs||0});syncNames();
+ if(!BANK.den.some(a=>a.runs<3)){const r=recruit('rat');r.pity=true;BANK.den.push(r);saveBank(BANK)}}
 function rollOffers(){const pool=['dog','cat','rat','pigeon',...NEWCOMERS.filter(k=>BANK.seen.includes(k))];const out=[];
  for(let i=0;i<3;i++){let k=pick(pool),g=pick(GENES[k]),hybrid=false;
   if(Math.random()<HYBRID_CHANCE){const k2=pick(pool.filter(x=>x!==k));const h=spliceGenes(g,pick(GENES[k2]));if(h){g=h;hybrid=true;k=traits(g).sp}}
-  const a=recruit(k,g);a.cost=RCOST[k]+(hybrid?3:0);a.hybrid=hybrid;a.on=false;out.push(a)}
+  const a=recruit(k,g);const r=Math.random();starify(a,r<.05?3:r<.3?2:1);a.cost=(RCOST[k]+(hybrid?3:0))*a.star;a.hybrid=hybrid;out.push(a)}
  return out}
-function squadScreen(reroll){
- if(reroll||!ROSTER.length)rollRoster();
- if(!BANK.offers||BANK.offers.day!==BANK.day||(BANK.offers.list||[]).some(a=>!CL[a.cls])){BANK.offers={day:BANK.day,list:rollOffers()};saveBank(BANK)}
- const n=()=>ROSTER.filter(x=>x.on).length;
- const locked=NEWCOMERS.filter(k=>!BANK.seen.includes(k));
- scr(`<div class="pad"><h2>${esc(CAT)}'s lab</h2><p class="muted">Day ${BANK.day}. Pick up to four animals and choose a class for each. Each class boosts different stats and adds its own moves; a species' affinity class (★) gives one extra point. Open Parts to see what each body part does.</p>
+function ensureOffers(){if(!BANK.offers||BANK.offers.day!==BANK.day||(BANK.offers.list||[]).some(a=>!CL[a.cls]||!a.star)){syncNames();BANK.offers={day:BANK.day,list:rollOffers()};saveBank(BANK)}}
+function clsPickerHTML(a){return `<div class="clsgrid">${Object.keys(CL).map(k=>`<button type="button" class="clsb ${a.cls===k?'sel':''}" data-k="${k}" style="--c:${CL[k].col}">${clsIcon(k,22)}<span><b>${CL[k].n}${TR(a).aff===k?' ★':''}</b><small>${CL[k].role}</small><small>${boosts(k)}</small><small>${CL[k].abs.map(x=>AB[x].n).join(' + ')}</small></span></button>`).join('')}</div>`}
+function backBtn(){return `<button type="button" class="back" id="back">Back to the lab</button>`}
+
+function homeScreen(){
+ RUN=null;ensureDen();ensureOffers();
+ const ready=BANK.den.filter(a=>a.runs<3).length;const taken=BANK.offers.taken;
+ scr(`<div class="hero" style="padding-bottom:14px"><div id="ho"></div><h1 style="font-size:36px">${esc(CAT)}'s lab</h1><p style="max-width:36ch;margin:0"><b class="px">${esc(CAT)}:</b> ${esc(pick(['Home. Where genius lives, and you lot sleep in the cages.','Day '+BANK.day+' of my reign. The world remains suspiciously unconquered.','Welcome back to the nerve centre of history. Wipe your feet.','I have been thinking. As usual, it was magnificent.']))}</p></div>
+ <div class="pad"><p class="muted" style="margin:0">Day ${BANK.day} · £${BANK.pounds} · ${BANK.gm} Genetic Material · ${BANK.wins} of ${BANK.runs} runs won</p>
+ <div class="rooms">
+  <button type="button" class="room main" id="r-run"><b>War room</b><small>Pick up to four animals and send them into the Overgrown Suburbs.</small></button>
+  <button type="button" class="room" id="r-den"><b>The den</b><small>${ready} ready to fight, ${BANK.retired.length} retired. Set classes and check parts.</small></button>
+  <button type="button" class="room" id="r-rec"><b>Recruits</b><small>${taken?'Today\'s recruit is taken. More after the next run.':'Three new animals today. Take one.'}</small></button>
+  <button type="button" class="room" disabled><b>Breeding pens</b><small>Coming next. Your retired animals are waiting.</small></button>
+  <button type="button" class="room" disabled><b>Gene lab and tech tree</b><small>Coming later. Spend £ on better science.</small></button>
+  <button type="button" class="room" disabled><b>Gear workshop</b><small>Coming later.</small></button>
+  <button type="button" class="room" id="r-title"><b>Front door</b><small>Title screen, how to play, rename the cat.</small></button>
+ </div></div>`);
+ $('#ho').appendChild(bigOnyx(2.4,1));
+ $('#r-run').onclick=squadScreen;$('#r-den').onclick=denScreen;$('#r-rec').onclick=recruitScreen;$('#r-title').onclick=titleScreen;
+}
+function denScreen(){
+ ensureDen();
+ scr(`<div class="pad">${backBtn()}<h2>The den</h2><p class="muted">Every animal you own lives here between runs. Survivors come back as veterans and can run three times in total, with a rising risk of going feral. Animals that fall, or finish their third run, retire to breed. You can change an animal's class here.</p>
  <div class="cards one" id="cards"></div>
- <div class="row"><button class="btn" id="start" type="button">Start the run</button><button class="btn alt" id="rr" type="button">New starters</button></div>
- <h2 style="font-size:22px;margin-top:20px">Today's recruits</h2><p class="muted">Three random animals turn up each day, drawn from the species you have met on runs, and you can take one of them. Hybrids turn up very rarely. Recruiting costs Genetic Material: you have <b id="gmhave">${BANK.gm}</b> GM banked. Three new ones arrive after each run.${locked.length?' Not met yet: '+locked.map(k=>SP[k].n).join(', ')+'.':''}</p>
- <div class="cards one" id="pool"></div>
+ <h2 style="font-size:22px;margin-top:20px">Retired</h2>${BANK.retired.length?'<p class="muted">Waiting for the breeding pens.</p>':'<p class="muted">Nobody yet. Give it time.</p>'}<div class="cards" id="ret"></div>
  <h2 style="font-size:22px;margin-top:20px">Classes</h2>${Object.keys(CL).map(k=>`<div class="clsline big" style="color:${CL[k].col}">${clsIcon(k,26)}<div><b>${CL[k].n}</b> <span>${CL[k].role}</span><div class="muted">${boosts(k)}. ${CL[k].blurb} ${CL[k].abs.map(x=>'<b>'+AB[x].n+':</b> '+AB[x].d).join(' ')}</div></div></div>`).join('')}</div>`);
- const wrap=$('#cards');
- const addCard=(a,i)=>{const d=document.createElement('div');const paint=()=>{d.className='card '+(a.on?'on':'off');d.style.cursor='default';d.innerHTML='';d.appendChild(spriteCanvas(a));
-   d.insertAdjacentHTML('beforeend',animalCard(a,`<div class="clsgrid">${Object.keys(CL).map(k=>`<button type="button" class="clsb ${a.cls===k?'sel':''}" data-k="${k}" style="--c:${CL[k].col}">${clsIcon(k,22)}<span><b>${CL[k].n}${TR(a).aff===k?' ★':''}</b><small>${CL[k].role}</small><small>${boosts(k)}</small><small>${CL[k].abs.map(x=>AB[x].n).join(' + ')}</small></span></button>`).join('')}</div><div class="ctl"><button type="button" class="ab tog">${a.on?'In squad':'Staying home'}</button></div>${partsHTML(a.g)}`));
+ $('#back').onclick=homeScreen;
+ BANK.den.filter(a=>a.runs<3).forEach(a=>{const d=document.createElement('div');const paint=()=>{d.className='card on';d.style.cursor='default';d.innerHTML='';d.appendChild(spriteCanvas(a));
+   d.insertAdjacentHTML('beforeend',animalCard(a,`${a.runs?`<p class="muted" style="margin:4px 0 0">Next run carries a ${FERAL_RISK[a.runs]}% risk of going feral.</p>`:''}${clsPickerHTML(a)}${partsHTML(a.g)}`));
+   d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;saveBank(BANK);paint()})};paint();$('#cards').appendChild(d)});
+ BANK.retired.forEach(a=>{const d=document.createElement('div');d.className='card';d.style.cursor='default';d.appendChild(spriteCanvas(a));d.insertAdjacentHTML('beforeend',`<div class="nm">${esc(a.name)} <span style="opacity:.7">${a.sex==='M'?'♂':'♀'}</span></div><div class="sp">${TR(a).n} <span class="stars">${starStr(a)}</span></div><div class="sp">${esc(a.why||'Retired')}</div>`);$('#ret').appendChild(d)});
+}
+function recruitScreen(){
+ ensureDen();ensureOffers();
+ const locked=NEWCOMERS.filter(k=>!BANK.seen.includes(k));
+ scr(`<div class="pad">${backBtn()}<h2>Today's recruits</h2><p class="muted">Three random animals turn up each day, drawn from the species you have met on runs, and you can take one of them. Stars mean better stats: most are 1 star, some are 2, and 3 stars are rare. Hybrids turn up very rarely. Recruiting costs Genetic Material: you have <b id="gmhave">${BANK.gm}</b> GM. Three new ones arrive after each run.${locked.length?' Not met yet: '+locked.map(k=>SP[k].n).join(', ')+'.':''}</p>
+ <div class="cards one" id="pool"></div></div>`);
+ $('#back').onclick=homeScreen;
+ const P=$('#pool');if(BANK.offers.taken){P.innerHTML='<p class="muted">You have taken today\'s recruit. Three new ones arrive after the next run.</p>';return}
+ BANK.offers.list.forEach(a=>{const d=document.createElement('div');d.className='card';d.style.cursor='default';d.appendChild(spriteCanvas(a));
+  const b=a.bonus||{};const bl=Object.keys(b).map(k=>'+'+b[k]+' '+STATN[k]).join(', ');
+  d.insertAdjacentHTML('beforeend',animalCard(a,`${bl?`<p class="muted" style="margin:4px 0 0">${a.star} star bonus (already counted above): ${bl}.</p>`:''}<div class="ctl"><button type="button" class="ab tog buy" ${BANK.gm<a.cost?'disabled':''}>Recruit for ${a.cost} GM</button>${a.hybrid?'<span class="tag m">Rare hybrid</span>':''}</div>${partsHTML(a.g)}`));
+  d.querySelector('.buy').onclick=()=>{BANK.gm-=a.cost;BANK.offers.taken=true;BANK.offers.list=[];delete a.cost;BANK.den.push(a);saveBank(BANK);header();
+   scr(`<div class="pad"><h2>${esc(a.name)} joins the den</h2><p><b class="px">${esc(CAT)}:</b> Welcome to the army, ${esc(a.name)}. You work for me now. You always did.</p><div class="cards one" id="one"></div><div class="row"><button class="btn" id="ok" type="button">Back to the lab</button></div></div>`);
+   const c=document.createElement('div');c.className='card on';c.style.cursor='default';c.appendChild(spriteCanvas(a));c.insertAdjacentHTML('beforeend',animalCard(a));$('#one').appendChild(c);$('#ok').onclick=homeScreen};
+  P.appendChild(d)});
+}
+function squadScreen(){
+ ensureDen();const avail=BANK.den.filter(a=>a.runs<3);avail.forEach((a,i)=>a.on=i<4);
+ const n=()=>avail.filter(x=>x.on).length;
+ scr(`<div class="pad">${backBtn()}<h2>War room</h2><p class="muted">Day ${BANK.day}. Pick up to four animals for this run and set a class for each. Each class boosts different stats and adds its own moves; a species' affinity class (★) gives one extra point.</p>
+ <div class="cards one" id="cards"></div>
+ <div class="row"><button class="btn" id="start" type="button">Start the run</button></div></div>`);
+ $('#back').onclick=homeScreen;
+ avail.forEach(a=>{const d=document.createElement('div');const paint=()=>{d.className='card '+(a.on?'on':'off');d.style.cursor='default';d.innerHTML='';d.appendChild(spriteCanvas(a));
+   d.insertAdjacentHTML('beforeend',animalCard(a,`${a.runs?`<p class="muted" style="margin:4px 0 0"><span class="warn">${FERAL_RISK[a.runs]}% risk</span> of going feral after this run.</p>`:''}${clsPickerHTML(a)}<div class="ctl"><button type="button" class="ab tog">${a.on?'In squad':'Staying home'}</button></div>${partsHTML(a.g)}`));
    d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;paint()});
    d.querySelector('.tog').onclick=()=>{if(a.on&&n()===1)return;if(!a.on&&n()>=4){d.querySelector('.tog').textContent='Squad is full (4)';return}a.on=!a.on;paint()}};
-  paint();wrap.appendChild(d)};
- ROSTER.forEach(addCard);
- const paintPool=()=>{const P=$('#pool');P.innerHTML='';$('#gmhave').textContent=BANK.gm;const list=BANK.offers.list;if(BANK.offers.taken){P.innerHTML='<p class="muted">You have taken today\'s recruit. Three new ones arrive after the next run.</p>';return}
-  list.forEach((a,j)=>{const d=document.createElement('div');d.className='card';d.style.cursor='default';d.appendChild(spriteCanvas(a));
-   d.insertAdjacentHTML('beforeend',animalCard(a,`<div class="ctl"><button type="button" class="ab tog buy" ${BANK.gm<a.cost?'disabled':''}>Recruit for ${a.cost} GM</button>${a.hybrid?'<span class="tag m">Rare hybrid</span>':''}</div>${partsHTML(a.g)}`));
-   d.querySelector('.buy').onclick=()=>{BANK.gm-=a.cost;BANK.offers.taken=true;BANK.offers.list=[];saveBank(BANK);header();usedNames.add(a.name);a.bought=true;a.on=n()<4;ROSTER.push(a);addCard(a,ROSTER.length-1);paintPool();wrap.lastChild.scrollIntoView({behavior:'smooth',block:'center'})};P.appendChild(d)})};
- paintPool();
- $('#rr').onclick=()=>{const keep=ROSTER.filter(a=>a.bought);rollRoster();keep.forEach(a=>{usedNames.add(a.name);ROSTER.push(a)});squadScreen(false)};
- $('#start').onclick=()=>beginRun(false);
+  paint();$('#cards').appendChild(d)});
+ $('#start').onclick=()=>beginRun(avail.filter(a=>a.on),false);
 }
 
-function beginRun(quick){
-  const sq=ROSTER.filter(a=>a.on);
-  RUN={stage:0,pounds:0,gm:0,squad:sq.map(a=>Object.assign(a,{hpNow:baseStats(a).hp})),fallen:[],eaten:0,seen:new Set(),kills:0,foes:FIGHTS.map(rollFoes),variant:FIGHTS.map(()=>R(0,2)),seed:R(1,99999)};ROSTER=[];
-  if(quick)startBattle(0);else routeScreen();
+function beginRun(sq,quick){
+ sq.forEach(a=>{a.dead=false;a.hpNow=baseStats(a).hp});saveBank(BANK);
+ RUN={stage:0,pounds:0,gm:0,squad:sq,team:sq.slice(),fallen:[],eaten:0,seen:new Set(),kills:0,foes:FIGHTS.map(rollFoes),variant:FIGHTS.map(()=>R(0,2)),seed:R(1,99999)};
+ if(quick)startBattle(0);else routeScreen();
 }
 
 function routeScreen(){
@@ -591,7 +636,7 @@ function routeScreen(){
 function rewardScreen(){
  const opts=shuffle(MUT.slice()).slice(0,3);
  scr(`<div class="pad"><h2>Gene upgrade</h2><p><b class="px">${esc(CAT)}:</b> Choose a mutation. All of them are improvements, because I made them.</p>
- <p class="muted">Mutations are permanent. Survivors also healed 40% on the way back.</p>
+ <p class="muted">Mutations are permanent. Survivors also healed 50% on the way back.</p>
  <div class="route" id="muts"></div><div id="pickA"></div></div>`);
  opts.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='card on';b.innerHTML=`<div class="nm">${esc(m.n)}</div><div class="sp">${esc(m.d)}</div>`;b.onclick=()=>pickAnimal(m);$('#muts').appendChild(b)});
  const h=document.createElement('button');h.type='button';h.className='card';h.innerHTML=`<div class="nm">Field snacks instead</div><div class="sp">Skip the mutation and heal the whole squad to full. Coward's choice.</div>`;h.onclick=()=>{RUN.squad.forEach(a=>a.hpNow=baseStats(a).hp);RUN.stage++;routeScreen()};$('#muts').appendChild(h);
@@ -601,15 +646,22 @@ function rewardScreen(){
 }
 
 function endScreen(won){
- BANK.runs++;BANK.day=(BANK.day||1)+1;if(won)BANK.wins++;BANK.pounds+=RUN.pounds;BANK.gm+=RUN.gm;const newSeen=[...RUN.seen].filter(s=>!BANK.seen.includes(s));BANK.seen=[...new Set([...BANK.seen,...RUN.seen])];saveBank(BANK);
+ BANK.runs++;BANK.day=(BANK.day||1)+1;if(won)BANK.wins++;BANK.pounds+=RUN.pounds;BANK.gm+=RUN.gm;const newSeen=[...RUN.seen].filter(s=>!BANK.seen.includes(s));BANK.seen=[...new Set([...BANK.seen,...RUN.seen])];
+ const notes=[];
+ RUN.team.forEach(a=>{a.runs=(a.runs||0)+1;const gone=why=>{BANK.den=BANK.den.filter(x=>x.id!==a.id);a.why=why;BANK.retired.push(a)};
+  if(a.dead){gone('Fell in the Suburbs on day '+(BANK.day-1));notes.push(`<b>${esc(a.name)}</b> fell and was carried home. Retired to breed.`)}
+  else if(a.runs>=3){gone('Retired after three runs');notes.push(`<b>${esc(a.name)}</b> finished a third run and retires to breed.`)}
+  else{const risk=FERAL_RISK[a.runs-1]||0;if(!a.feral&&Math.random()*100<risk){a.feral=true;notes.push(`<b>${esc(a.name)}</b> came back <span class="warn">feral</span>. It will sometimes ignore orders.`)}else notes.push(`<b>${esc(a.name)}</b> survived and is now a veteran (${a.runs} of 3 runs used).`)}
+  delete a.hpNow;delete a.on;delete a.dead});
+ saveBank(BANK);
  const line=won?LINES.landlordDown[0].replace('{c}',CAT):pick(LINES.lose).replace(/\{c\}/g,CAT).replace(/\{s\}/g,(RUN.lastFallen||'rat').toLowerCase());
  const pRUN=RUN;RUN=null;
  scr(`<div class="hero" style="${won?'':'background:#2a1838'}"><div id="eo"></div><h1>${won?'Suburbs conquered':'Run over'}</h1><p style="max-width:36ch"><b class="px">${esc(CAT)}:</b> ${esc(line)}</p></div>
  <div class="pad"><p>Banked this run: <b>£${pRUN.pounds}</b> and <b>${pRUN.gm} Genetic Material</b>. Enemies eaten: ${pRUN.eaten}.</p>
  ${newSeen.length?`<p>New species met: <b>${newSeen.filter(s=>SP[s]).map(s=>SP[s].n).join(', ')}</b>. They can now turn up among your daily recruits.</p>`:''}
- <p class="muted">Returned to the lab to retire and breed: ${pRUN.fallen.length?pRUN.fallen.map(esc).join(', '):'nobody, somehow'}. Survivors would come back as veterans with a rising feral chance (not in this test yet).</p>
- <div class="row"><button class="btn" id="again" type="button">New run</button><button class="btn alt" id="home" type="button">Title</button></div></div>`);
- $('#eo').appendChild(bigOnyx(3,won?2:5));$('#again').onclick=()=>squadScreen(true);$('#home').onclick=titleScreen;
+ ${notes.map(n=>`<p style="margin:4px 0">${n}</p>`).join('')}
+ <div class="row"><button class="btn" id="again" type="button">Back to the lab</button></div></div>`);
+ $('#eo').appendChild(bigOnyx(3,won?2:5));$('#again').onclick=homeScreen;
 }
 
 /* ---------------- battle setup ---------------- */
@@ -878,7 +930,8 @@ async function battleLoop(){
   if(u.dead)continue;
   let preMoved=false;
   if(u.instinct&&u.side==='p'){preMoved=await runInstinct(u);if(checkEnd())break;if(u.dead)continue}
-  if(u.side==='p')await playerTurn(u,preMoved);else await aiTurn(u);
+  if(u.side==='p'&&u.a&&u.a.feral&&Math.random()<.25){ftext(u.x,u.y,'FERAL','#ff5a5a',TS*.4);B.log=`${u.name} is feral and ignores you.`;renderPanel();await wait(500);if(!preMoved&&instinctPossible(u)){u.instinct=TR(u).inst;await runInstinct(u)}}
+  else if(u.side==='p')await playerTurn(u,preMoved);else await aiTurn(u);
   if(!u.dead){if(u.st.hiss)u.st.hiss--;if(u.st.stink)u.st.stink--;if(u.st.splat)u.st.splat--;if(u.st.pep)u.st.pep--;u.st.rooted=0;if(u.side==='p')rollInstinct(u)}
   if(checkEnd())break;
  }
@@ -891,7 +944,7 @@ function finishBattle(){
  const lp=15+5*B.i,lg=4+RUN.foes[B.i].length*2;RUN.pounds+=lp;RUN.gm+=lg;header();
  if(B.F.boss){say('landlordDown',{},true);setTimeout(()=>endScreen(true),2400);return}
  say('win',{},true);
- RUN.squad.forEach(a=>{const mx=baseStats(a).hp;a.hpNow=Math.min(mx,a.hpNow+Math.ceil(mx*.4))});
+ RUN.squad.forEach(a=>{const mx=baseStats(a).hp;a.hpNow=Math.min(mx,a.hpNow+Math.ceil(mx*.5))});
  setTimeout(()=>{const p=$('#panel');if(!p)return;p.innerHTML=`<h2 style="font-size:22px">Victory</h2><p>Loot: £${lp} and ${lg} Genetic Material. Every animal you lost went back to the lab to breed.</p><div class="row"><button class="btn" id="nx" type="button">Back to the lab</button></div>`;$('#nx').onclick=()=>{rewardScreen()}},1400)}
 
 function playerTurn(u,preMoved){return new Promise(res=>{B.turn={u,moved:preMoved,acted:false,mode:'idle',ab:null,targets:[],prev:null,busy:false,res};B.turn.reach=u.st.rooted?new Map():reach(u,u.s.mov);renderPanel()})}
@@ -952,7 +1005,7 @@ function renderPanel(){
  if(!B||!$('#ucard'))return;
  const T=B.turn;const u=B.inspect||B.cur;
  const uc=$('#ucard');
- if(u){const sx=u.a?(u.a.sex==='M'?' ♂':' ♀'):'';const st=[];if(u.st.hiss)st.push('hissed');if(u.st.stink)st.push('stinking');if(u.st.splat)st.push('pooped on');if(u.st.rooted)st.push('stunned');if(u.st.poison)st.push('poisoned');if(u.st.pep)st.push('pepped up +1 ATK');if(u.scav)st.push('+'+u.scav+' ATK from death nearby');if(u.lone)st.push('lone cat +2');
+ if(u){const sx=u.a?(u.a.sex==='M'?' ♂':' ♀'):'';const st=[];if(u.st.hiss)st.push('hissed');if(u.st.stink)st.push('stinking');if(u.st.splat)st.push('pooped on');if(u.st.rooted)st.push('stunned');if(u.st.poison)st.push('poisoned');if(u.st.pep)st.push('pepped up +1 ATK');if(u.scav)st.push('+'+u.scav+' ATK from death nearby');if(u.lone)st.push('lone cat +2');if(u.a&&u.a.feral)st.push('feral');
   uc.innerHTML=`<canvas width="48" height="48"></canvas><div style="flex:1"><div class="nm">${esc(u.name)}${sx} <span class="sub">${u.side==='e'?'enemy':''}${B.inspect?' (inspecting)':''}</span></div><div class="sub">${TR(u).n}${u.cls?' · <b style="color:'+CL[u.cls].col+'">'+CL[u.cls].n+'</b>':''}${u.quirks.length?' · '+u.quirks.join(', '):''}${u.a&&u.a.muts.length?' · '+u.a.muts.map(m=>MUT.find(x=>x.id===m).n).join(', '):''}</div>
   <div class="sub">HP ${Math.max(0,u.hp)}/${u.s.hp} · ATK ${atkOf(u)} DEF ${u.s.def} SPD ${u.s.spd} MOV ${u.s.mov} LCK ${u.s.luck}${st.length?' · <span class="warn">'+st.join(', ')+'</span>':''}</div>
   <div class="sub">${[...TR(u).perks].map(p=>PERK[p].split(':')[0]).join(', ')}</div>
