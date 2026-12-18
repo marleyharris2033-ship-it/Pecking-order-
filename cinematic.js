@@ -45,6 +45,44 @@ function reignCinematic(root,art,opts,after){
  let index=-1,start=0,last=0,raf,held=null,hiddenAt=null,done=false,manual=false,shown=false,spoken=false,reading=false,token=0,nextBeat=0,nextBlip=0,hit=false
  let ac
  if(sound)try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch{}
+ // Each section can loop independently if the player takes longer to read.
+ const cuts=[0,5.9,13.8,23.6,34.5,44.5,54,61.9,66.7,71.6]
+ let section=-1,track=null,buffer=null,bus=null
+ function balance(){
+  if(!bus)return
+  const aside=['rage','baby','stare','trials','bonk','idiot'].includes(lines[index][0])
+  bus.gain.setTargetAtTime((reading ? .28 : .62)*(aside ? .23 : 1),ac.currentTime,.055)
+ }
+ function cueMusic(){
+  const [id,act]=lines[index]
+  const part=id==='end'?9:['return','idiot'].includes(id)?8:['dinner','gone'].includes(id)?7:act-1
+  balance()
+  if(!buffer||section===part||done)return
+  const now=ac.currentTime
+  if(track){
+   track.level.gain.cancelScheduledValues(now)
+   track.level.gain.setTargetAtTime(0,now,.018)
+   track.src.stop(now+.12)
+   track=null
+  }
+  section=part
+  if(part===9)return
+  const src=ac.createBufferSource(),level=ac.createGain()
+  src.buffer=buffer
+  src.loop=part!==7
+  src.loopStart=cuts[part];src.loopEnd=cuts[part+1]
+  src.connect(level);level.connect(bus)
+  level.gain.setValueAtTime(0,now);level.gain.linearRampToValueAtTime(1,now+.035)
+  if(src.loop)src.start(now,src.loopStart)
+  else src.start(now,src.loopStart,src.loopEnd-src.loopStart)
+  track={src,level}
+ }
+ if(ac){
+  bus=ac.createGain();bus.connect(ac.destination)
+  fetch('Onyxs-Overture.mp3').then(r=>r.arrayBuffer()).then(data=>ac.decodeAudioData(data))
+   .then(decoded=>{if(!done){buffer=decoded;cueMusic()}})
+   .catch(()=>{}) // Keep the low-bandwidth synth accompaniment on load failure.
+ }
  function tone(f,d,v,w='triangle',end=f){
   if(!ac||ac.state!=='running')return
   const o=ac.createOscillator(),gain=ac.createGain(),a=ac.currentTime
@@ -66,11 +104,11 @@ function reignCinematic(root,art,opts,after){
   const id=token,u=new SpeechSynthesisUtterance(owner?text.toLowerCase():text)
   u.voice=choices[owner?1:0]||choices[0];u.lang=u.voice.lang;u.pitch=owner?1.43:.78;u.rate=owner?1.07:1.12
   u.onstart=()=>{if(id===token)spoken=true}
-  u.onend=u.onerror=()=>{if(id===token)reading=false}
+  u.onend=u.onerror=()=>{if(id===token){reading=false;balance()}}
   reading=true
   try{synth.speak(u)}catch{reading=false}
  }
- voice.onclick=()=>{enabled=!enabled;SETTINGS.narrate=enabled;saveSettings();voiceLabel();narrate()}
+ voice.onclick=()=>{enabled=!enabled;SETTINGS.narrate=enabled;saveSettings();voiceLabel();narrate();balance()}
  pace.onclick=()=>{manual=!manual;pace.textContent=manual?'Manual ▸':'Auto ▸'}
  function finish(){if(!done){stop();after()}}
  function stop(){
@@ -107,7 +145,7 @@ function reignCinematic(root,art,opts,after){
    if(sound){song.currentTime=0;song.play().catch(()=>{})}
   }
   root.querySelectorAll('#marks i').forEach((e,i)=>e.classList.toggle('lit',i<act))
-  narrate();render(0)
+  narrate();cueMusic();render(0)
  }
  screen.onclick=()=>{if(!shown&&lines[index][3]){shown=true;$('#words').textContent=lines[index][3]}else advance()}
  function hold(){if(held===null)held=performance.now()}
@@ -121,7 +159,7 @@ function reignCinematic(root,art,opts,after){
   const n=Math.ceil(t*Math.max(34,text.length/(d*.66)))
   if(!shown&&text){$('#words').textContent=text.slice(0,n);shown=n>=text.length}
   if(!shown&&text&&text!=='…'&&!reading&&t>=nextBlip){tone((owner?560:214)+n%4*24,.048,.023,'triangle',owner?730:164);nextBlip=t+.09}
-  if(t>=nextBeat&&!['rage','baby','stare','trials','bonk','dinner','gone','idiot','end'].includes(id)){
+  if(!buffer&&t>=nextBeat&&!['rage','baby','stare','trials','bonk','dinner','gone','idiot','end'].includes(id)){
    const beat=Math.floor(t/.34),root=[0,147,110,165,123,98,131,147][act]
    const f=root*[1,1.5,2,2.4,2.25,1.5,1.2,1.5][beat%8]
    tone(f,.32,.067);if(!(beat%2)){tone(root/2,.67,.095);tone(root*1.5,.6,.031)}
