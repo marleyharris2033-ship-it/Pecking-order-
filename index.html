@@ -216,6 +216,12 @@ const MUT=[
  {id:'spikes',n:'Back Spikes',d:'Anything that hits it from next door takes 1 damage.',flag:'spikes'},
  {id:'gut',n:'Volatile Gut',d:'Explodes when downed: 4 damage to everything around it.',flag:'boom'},
  {id:'regen',n:'Troll Liver',d:'Heals 1 HP at the start of each of its turns.',flag:'regen'},
+ // bad mutations: only ever come from breeding
+ {id:'b_knees',n:'Backwards Knees',d:'-1 Move. Reverses with total confidence.',tw:{mov:-1},bad:true},
+ {id:'b_bones',n:'Glass Bones',d:'-3 HP. Do not hug.',tw:{hp:-3},bad:true},
+ {id:'b_eye',n:'Lazy Eye',d:'-2 Luck. Watches you and the door at the same time.',tw:{luck:-2},bad:true},
+ {id:'b_arms',n:'Noodle Limbs',d:'-2 Attack. Hits like a wet sock.',tw:{atk:-2},bad:true},
+ {id:'b_slug',n:'Slug Blood',d:'-2 Speed. Leaves a trail.',tw:{spd:-2},bad:true},
 ];
 const NAMES=['Sir Leaks-a-Lot','Kevin the Unwell','Gary Two-Teeth','Damp Steven','Princess Gravel','Big Moist Terry','Bin Juice Brenda','Toothless Derek','Captain Itch','Mildred the Moist','Reginald Fleabottom','Clive (Allegedly)','Wet Pete','Doctor Sneeze','Susan From Accounts','Lil Grease','Lord Wobblechin','Nugget the Damned','Crusty Pauline','Hairy Barry','Mr Biscuits','Gaz','Duchess Drool','Uncle Gravy','Sally Sixlegs','The Accountant','Moist Maurice','Brian, Briefly','Wonky Doreen','Sergeant Sniff'];
 
@@ -609,7 +615,20 @@ function backBtn(){return `<button type="button" class="back" id="back">Back to 
 const GROUP={dog:'mammal',cat:'mammal',rat:'mammal',raccoon:'mammal',fox:'mammal',pigeon:'bird',goose:'bird',newt:'amphibian'};
 const GARDEN_OBJ=[['bench',7,2],['sunflowers',1,6],['compost',7,6],['birdbath',6,4],['bowl',2,4],['scratching-post',2,5],['gnome',6,6]];
 const GARDEN_DECAL=[['daisies',3,3],['buttercups',5,5],['tennis-ball',3,5],['bone',5,3],['paw-prints',3,6],['clover-patch',6,3],['feathers',2,3],['violets',5,6]];
-const KENNEL_MS=120000;
+/* Breeding numbers, all provisional and easy to tune. Index 0 = same species, 1 = same group, 2 = cross-group. */
+const BREED={odds:[90,70,40],bad:[5,15,35],cost:[5,5,4],baseMs:30000,starMs:7500};
+function breedOdds(a,b){const ta=TR(a),tb=TR(b),ga=GROUP[ta.sp],gb=GROUP[tb.sp];const same=ta.pure&&tb.pure&&ta.sp===tb.sp,grp=ga===gb,i=same?0:grp?1:2;
+ return{same,grp,ga,gb,ok:a.sex!==b.sex,odds:BREED.odds[i],bad:BREED.bad[i],cost:BREED.cost[i],ms:BREED.baseMs+((a.star||1)+(b.star||1)-2)*BREED.starMs}}
+function breedFinish(){const k=BANK.kennel;BANK.kennel=null;const all=BANK.den.concat(BANK.retired);const pa=k.ids.map(n=>all.find(a=>a.name===n));let kid=null;
+ if(pa[0]&&pa[1]){const o=breedOdds(pa[0],pa[1]);
+  if(Math.random()*100<o.odds){const A=pa[0].g,B_=pa[1].g;let g=null;
+   if(o.same){const base=Math.random()<.5?A:B_;g=base.map((v,i)=>i<6?v:(Math.random()<.5?A[i]:B_[i]));if(!validGenes(g))g=base.slice()}
+   else g=spliceGenes(A,B_)||(Math.random()<.5?A:B_).slice();
+   syncNames();kid=recruit(traits(g).sp,g);starify(kid,Math.random()<.5?(pa[0].star||1):(pa[1].star||1));kid.born=BANK.day;kid.parents=[pa[0].name,pa[1].name];
+   if(Math.random()*100<o.bad)kid.muts.push(pick(MUT.filter(m=>m.bad)).id);
+   BANK.den.push(kid)}}
+ saveBank(BANK);return{pa,kid}}
+
 const inKennel=a=>!!(BANK.kennel&&BANK.kennel.until>Date.now()&&BANK.kennel.ids.includes(a.name));
 const PERV=['They are busy. So, apparently, are you. Pervert.','Stop tapping the kennel, you absolute creep.','I am conducting science in there. You are conducting yourself like a weirdo.','No, you may not watch. What is wrong with you?','Every tap is logged. The file is labelled "Deviant".','It is two animals in a shed, not a matinee. Move along, pervert.','Knock again and I shall have you neutered.','I have seen things through that door I cannot unsee. You want to see them on purpose. Creep.','Privacy is a basic right. Not theirs, obviously. But you are still a weirdo.','Do you press your face against other people\'s windows as well? Do not answer that.','Hands where I can see them, you grubby little voyeur.','I would say get a hobby, but I fear this is the hobby.'];
 function gardenScene(cv,pick){
@@ -646,13 +665,13 @@ function gardenScene(cv,pick){
   if(rocking)for(let j=0;j<5;j++){const z=(now/12+j*23)%70;g.fillStyle='#ff614b';g.font='700 10px "Pixelify Sans",monospace';g.fillText('♥',30+j*14,70-z)}
   if(kennel.length===1&&!drag)tag('DRAG A PARTNER HERE',58,140,'#c8322b','#fff')}
  let busy=null;
- if(BANK.kennel){if(BANK.kennel.until>Date.now()){busy=BANK.kennel;actors.forEach(o=>{if(busy.ids.includes(o.a.name)&&kennel.length<2){o.inK=o.inside=true;kennel.push(o)}})}else{BANK.kennel=null;saveBank(BANK);setTimeout(()=>pick('done'),300)}}
- const startBusy=()=>{busy=BANK.kennel={ids:kennel.map(o=>o.a.name),until:Date.now()+KENNEL_MS};saveBank(BANK)};
+ if(BANK.kennel){if(BANK.kennel.until>Date.now()){busy=BANK.kennel;actors.forEach(o=>{if(busy.ids.includes(o.a.name)&&kennel.length<2){o.inK=o.inside=true;kennel.push(o)}})}else{setTimeout(()=>{if(!dead)pick('done')},300)}}
+ const startBusy=()=>{const o=breedOdds(kennel[0].a,kennel[1].a);BANK.gm-=o.cost;busy=BANK.kennel={ids:kennel.map(k=>k.a.name),until:Date.now()+o.ms};saveBank(BANK);header()};
  function leaveKennel(){kennel.splice(0).forEach(o=>{o.inK=false;o.inside=false;[o.x,o.y]=[60+Math.random()*40,150+Math.random()*20];[o.tx,o.ty]=spot();o.wait=600})}
  function frame(now){if(dead||!cv.isConnected)return;const dt=Math.min(100,now-last);last=now;
   g.drawImage(bg,0,0);
   SPOTS.forEach(s=>s.label&&tag(s.label,s.lx,s.ly,s.locked?'#584267':s.id==='rec'&&!BANK.offers.taken?'#c8322b':'#2e193a',s.locked?'#cfaacd':'#fff4bb'));
-  if(busy&&Date.now()>=busy.until){busy=null;BANK.kennel=null;saveBank(BANK);leaveKennel();pick('done')}
+  if(busy&&Date.now()>=busy.until){busy=null;pick('done');return}
   drawKennel(now);
   actors.forEach(o=>{if(o.retired||o.inK||o===drag)return;if(now-o.react<700)return;if(o.wait>0){o.wait-=dt;return}
    const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy);if(d<1.5){[o.tx,o.ty]=spot();o.wait=800+Math.random()*4200;return}
@@ -691,7 +710,7 @@ function gardenScene(cv,pick){
 function geneticsHTML(a){const t=TR(a);const b=a.bonus||{};
  const perks=[...(t.perks||[])].map(p=>PERK[p]).filter(Boolean);
  const ab=[];
- (a.muts||[]).forEach(id=>{const m=MUT.find(x=>x.id===id);if(m)ab.push(`<b>${esc(m.n)}</b> (mutation): ${esc(m.d)}`)});
+ (a.muts||[]).forEach(id=>{const m=MUT.find(x=>x.id===id);if(m)ab.push(`<b>${esc(m.n)}</b> (${m.bad?'bad mutation':'mutation'}): ${esc(m.d)}`)});
  if(t.pure===false)ab.push('<b>Hybrid</b>: body parts spliced from more than one species. See Parts for what each one does.');
  if(Object.keys(b).length)ab.push(`<b>${a.star} star genes</b>: ${Object.keys(b).map(k=>'+'+b[k]+' '+STATN[k]).join(', ')} (already counted in the stats).`);
  if(a.feral)ab.push('<b>Feral</b>: sometimes ignores orders in battle.');
@@ -704,23 +723,27 @@ function dossierHTML(a,retired){const t=TR(a);const left=3-(a.runs||0);
  return `<div class="gen"><h3>Dossier</h3>${row('Sex',a.sex==='M'?'Male':'Female')}${row('Species',esc(t.n)+' ('+GROUP[t.sp]+')')}${row('Stars',a.star||1)}${row('Class',CL[a.cls].n+', '+CL[a.cls].role.toLowerCase())}
  ${retired?row('Status','Retired. '+esc(a.why||'')):row('Runs',`${a.runs||0} of 3 used, ${left} left`)+row('Feral risk on the next run',a.feral?'Already feral':(FERAL_RISK[a.runs||0]||0)+'%')}</div>`}
 function pairSheet(pair,after,start){
- const[a,b]=pair,dlg=$('#petsheet'),ta=TR(a),tb=TR(b),ga=GROUP[ta.sp],gb=GROUP[tb.sp];
- const same=ta.pure&&tb.pure&&ta.sp===tb.sp,grp=ga===gb,ok=a.sex!==b.sex;
- const odds=same?90:grp?70:40,bad=same?5:grp?15:35,cost=grp?5:4;
+ const[a,b]=pair,dlg=$('#petsheet'),ta=TR(a),tb=TR(b);const{same,grp,ga,gb,ok,odds,bad,cost,ms}=breedOdds(a,b);const can=BANK.gm>=cost;
  const slots=ta.parts.map((p,i)=>{const q=tb.parts[i];return `<div><b>${p[0]}:</b> ${p[1]===q[1]?esc(p[1]):esc(p[1])+' <i>or</i> '+esc(q[1])}</div>`}).join('');
  dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm">Kennel report</div><div class="pairrow" id="pr"></div>
  <div class="nm" style="margin-top:6px">${esc(a.name)} ${a.sex==='M'?'♂':'♀'} + ${esc(b.name)} ${b.sex==='M'?'♂':'♀'}</div>
  ${ok?`<div class="gen"><h3>The match</h3><div>${same?'Same species: '+esc(ta.n)+'. The safest pairing.':grp?'Same group: both '+ga+'s. Decent odds.':'Cross-group: '+ga+' with '+gb+'. Risky, cheaper, and occasionally magnificent.'}</div>
- <h3>Odds</h3><div><b>Chance of offspring:</b> ${odds}%</div><div><b>Chance of a bad mutation:</b> ${bad}%</div><div><b>Cost:</b> ${cost} Genetic Material (you have ${BANK.gm})</div>
+ <h3>Odds</h3><div><b>Chance of offspring:</b> ${odds}%</div><div><b>Chance of a bad mutation:</b> ${bad}%</div><div><b>Cost:</b> ${cost} Genetic Material (you have ${BANK.gm})</div><div><b>Time:</b> ${Math.round(ms/1000)} seconds. Higher stars take longer.</div>
  <h3>What the offspring could get</h3>${same?'<div>A pure '+esc(ta.n)+'.</div>':'<div>A hybrid. Each body part comes from one parent or the other, and each part brings its own stats and moves.</div>'}${slots}</div>
  <p><b class="px">${esc(CAT)}:</b> ${esc(same?'Predictable. I approve of predictable.':grp?'A sensible union. How dull. Proceed.':'Science does not ask whether it should. Science asks how many legs.')}</p>`
  :`<div class="gen"><h3>The match</h3><div>Two ${a.sex==='M'?'males':'females'}. Breeding needs one male and one female.</div></div><p><b class="px">${esc(CAT)}:</b> Admirable enthusiasm. Scientifically pointless.</p>`}
- ${ok?'<p class="muted" style="margin:6px 0 0">Test build: they will take their time in there, but no offspring or cost yet. That comes next.</p>':''}</div>
- <div class="row" style="gap:8px;margin-top:12px">${ok?'<button type="button" class="btn" id="psgo">Leave them to it</button>':''}<button type="button" class="ab" id="psx">Send them back out</button></div>`;
+ ${ok&&!can?'<p class="muted" style="margin:6px 0 0">Not enough Genetic Material. Earn more on runs.</p>':''}</div>
+ <div class="row" style="gap:8px;margin-top:12px">${ok?`<button type="button" class="btn" id="psgo" ${can?'':'disabled style="opacity:.5"'}>Breed for ${cost} GM</button>`:''}<button type="button" class="ab" id="psx">Send them back out</button></div>`;
  pair.forEach(x=>{const c=spriteCanvas(x);c.style.width='72px';c.style.height='72px';c.style.imageRendering='pixelated';$('#pr').appendChild(c)});
  let started=false;dlg.onclose=()=>{dlg.onclose=null;if(!started)after()};$('#psx').onclick=()=>dlg.close();if($('#psgo'))$('#psgo').onclick=()=>{started=true;start();dlg.close();onyxSays('Close the door behind you. And do not hover.')};
  if(!dlg.open)dlg.showModal();
 }
+function bornSheet(r){const dlg=$('#petsheet'),k=r.kid;const names=r.pa.filter(Boolean).map(a=>esc(a.name)).join(' and ');
+ if(k){const badm=k.muts.map(id=>MUT.find(m=>m.id===id)).filter(m=>m&&m.bad);
+  dlg.innerHTML=`<div class="card on" style="cursor:default" id="psc"><div class="nm" style="font-size:20px">A new arrival</div><p style="margin:4px 0 8px"><b class="px">${esc(CAT)}:</b> ${esc(badm.length?'It lives. It is also wrong, in at least one measurable way. Welcome, '+k.name+'.':pick(['Behold, '+k.name+'. Mine. I did this. They helped a little.','It has the correct number of most things. Welcome, '+k.name+'.','Another soldier for the cause. Do stop licking that, '+k.name+'.']))}</p><p class="muted" style="margin:0 0 8px">Offspring of ${names}. It has joined the garden.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
+  const d=$('#psc');d.appendChild(spriteCanvas(k));d.insertAdjacentHTML('beforeend',animalCard(k,`${dossierHTML(k,false)}${geneticsHTML(k)}${partsHTML(k.g)}`))}
+ else dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm" style="font-size:20px">Nothing happened</div><p style="margin:4px 0 0"><b class="px">${esc(CAT)}:</b> ${esc(pick(['All that rocking, and nothing to show for it. I want my Genetic Material back.','No offspring. They assure me they tried. I have my doubts.','A complete waste of a kennel. Try again, and this time mean it.']))}</p><p class="muted" style="margin:8px 0 0">${names} came out empty-handed. The Genetic Material is spent.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
+ $('#psx').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal()}
 let lastPerv='';
 function onyxSays(t,perv){if(perv)lastPerv=t;const el=$('#hosay');if(!el)return;el.textContent=t;const n=el.closest('.node');n.classList.remove('jolt');void n.offsetWidth;n.classList.add('jolt');const r=n.getBoundingClientRect();if(r.top<44||r.bottom>innerHeight)n.scrollIntoView({block:'nearest'})}
 function animalSheet(a){
@@ -742,7 +765,7 @@ function homeScreen(){
   <button type="button" class="room main" id="r-run"><b>War room</b><small>Through the back door. Pick up to four animals and send them into the Overgrown Suburbs.</small></button>
   <button type="button" class="room" id="r-rec"><b>Strays at the gate</b><small>${taken?'Today\'s recruit is taken. More after the next run.':'Three new animals today. Take one.'}</small></button>
   <button type="button" class="room" id="r-den"><b>All animals</b><small>${ready} ready to fight, ${BANK.retired.length} retired. The full list, with classes and parts.</small></button>
-  <button type="button" class="room" id="r-ken"><b>The kennel</b><small>Drag two animals onto the kennel in the garden to see their breeding odds.</small></button>
+  <button type="button" class="room" id="r-ken"><b>The kennel</b><small>Drag two animals onto the kennel in the garden to see their odds and breed them.</small></button>
   <button type="button" class="room" disabled><b>Gene lab and tech tree</b><small>Coming later. Spend £ on better science.</small></button>
   <button type="button" class="room" disabled><b>Gear workshop</b><small>Coming later.</small></button>
   <button type="button" class="room" id="r-title"><b>Front door</b><small>Save and go back to the title screen.</small></button>
@@ -754,7 +777,7 @@ function homeScreen(){
  $('#r-tut').onclick=()=>{BANK.tut={};saveBank(BANK);homeScreen()};
  $('#ho').appendChild(bigOnyx(1.3,1));
  $('#r-run').onclick=squadScreen;$('#r-den').onclick=denScreen;$('#r-rec').onclick=recruitScreen;$('#r-title').onclick=titleScreen;
- const stop=gardenScene($('#garden'),(what,a,after,start)=>{if(what==='animal')animalSheet(a);else if(what==='pair')pairSheet(a,after,start);else if(what==='perv')onyxSays(pick(PERV.filter(x=>x!==lastPerv)),true);else if(what==='done')onyxSays('They have finished. Nothing to show for it yet. The nursery is not built.');else if(what==='run')squadScreen();else if(what==='rec')recruitScreen();else if(what==='den')denScreen()});
+ const stop=gardenScene($('#garden'),(what,a,after,start)=>{if(what==='animal')animalSheet(a);else if(what==='pair')pairSheet(a,after,start);else if(what==='perv')onyxSays(pick(PERV.filter(x=>x!==lastPerv)),true);else if(what==='done'){const r=breedFinish();homeScreen();bornSheet(r)}else if(what==='run')squadScreen();else if(what==='rec')recruitScreen();else if(what==='den')denScreen()});
  titleCleanup=stop;
  $('#r-ken').onclick=()=>{$('#garden').scrollIntoView({block:'center'});BANK.tut=BANK.tut||{};delete BANK.tut.kennel;const off=BANK.tut.off;BANK.tut.off=0;tutor('kennel');BANK.tut.off=off};
  if((BANK.tut||{}).garden)tutor('kennel');else tutor('garden');
@@ -768,7 +791,7 @@ const TUT={
   ['#r-rec','Strays turn up at the garden gate. Three arrive each day and you may keep one, for GM. Stars mean better stats: most have 1, some have 2, and 3 is rare. Only species you have met on a run will turn up.'],
   ['#r-den','The full list of every animal you own, with a guide to the four classes.'],
   ['#r-run','When you are ready, go through the back door to the war room and pick a squad. The door in the garden works too.']],
- kennel:[['#garden','The old dog kennel has been repurposed. Drag an animal onto it, then drag a second one on, and you get a report on the pair: the odds of offspring, the risk of bad mutations, the cost, and which body parts the young could inherit. It needs one male and one female.']],
+ kennel:[['#garden','The old dog kennel has been repurposed. Drag an animal onto it, then drag a second one on, and you get a report on the pair: the odds of offspring, the risk of bad mutations, the cost, and which body parts the young could inherit. It needs one male and one female. Pay the Genetic Material, give them a little while, and with luck a new animal joins the garden.']],
  squad:[['#cards .card','Choose up to four animals for this run. Use the button on each card to put it in the squad or leave it at home.'],
   ['#cards .clsgrid','Every animal needs a class. Brawler is melee, Slinger is ranged, Stalker is a fast assassin and Quack heals, buffs and debuffs. A class boosts certain stats and adds its own moves. A ★ marks the class a species is naturally good at, worth one extra point.'],
   ['#cards details','Parts lists what each body part does. Heads, legs, tails and the rest each give stats or a move.'],
@@ -863,7 +886,7 @@ function routeScreen(){
 }
 
 function rewardScreen(){
- const opts=shuffle(MUT.slice()).slice(0,3);
+ const opts=shuffle(MUT.filter(m=>!m.bad)).slice(0,3);
  scr(`<div class="pad"><h2>Gene upgrade</h2><p><b class="px">${esc(CAT)}:</b> Choose a mutation. All of them are improvements, because I made them.</p>
  <p class="muted">Mutations are permanent. Survivors also healed 50% on the way back.</p>
  <div class="route" id="muts"></div><div id="pickA"></div></div>`);
