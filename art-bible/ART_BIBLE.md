@@ -108,7 +108,7 @@ Cutscene panels are pixel art at the same pixel size as the game, just framed cl
 Menus are dark plum panels with a 1 pixel gold or cream border, so they match the outlines.
 
 - **Panels.** Background #20142d, border #301832 outside and #eeba62 inside.
-- **Font.** One pixel font for everything, at least 8 pixels tall before scaling; Marley is choosing from four free options (shown below). Body text in cream #fff3d8, headings in gold #ffb632.
+- **Font.** Press Start 2P for everything (Marley’s pick, option A below), drawn at 8 pixels or a multiple of 8 so it stays crisp. It is wide, so keep lines short. Free to use under the SIL Open Font License; the font file is in the repo at art-bible/fonts/. Body text in cream #fff3d8, headings in gold #ffb632.
 - **Name tags.** Never smaller than 12 real screen pixels on a phone; cream text on a dark tag with a 1 pixel outline.
 - **Currency icons.** £ in gold, Genetic Material in teal #46c7ac.
 - **Danger.** Crimson #ea5058 only for damage, warnings and enemies.
@@ -129,4 +129,4 @@ When asking an AI image tool for art, include: “chunky pixel art, 48x48 sprite
 
 ## Open questions for Marley
 
-- [ ] Pick a font: A Press Start 2P, B Silkscreen, C Pixelify Sans or D Jersey 10 (all free to use in games).
+- [ ] None right now. Every question so far is answered.
