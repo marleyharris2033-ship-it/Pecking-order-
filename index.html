@@ -654,10 +654,21 @@ function gardenScene(cv,pick){
  raf2=requestAnimationFrame(frame);
  return()=>{dead=true;cancelAnimationFrame(raf2)}
 }
+function geneticsHTML(a){const t=TR(a);const b=a.bonus||{};
+ const perks=[...(t.perks||[])].map(p=>PERK[p]).filter(Boolean);
+ const ab=[];
+ (a.muts||[]).forEach(id=>{const m=MUT.find(x=>x.id===id);if(m)ab.push(`<b>${esc(m.n)}</b> (mutation): ${esc(m.d)}`)});
+ if(t.pure===false)ab.push('<b>Hybrid</b>: body parts spliced from more than one species. See Parts for what each one does.');
+ if(Object.keys(b).length)ab.push(`<b>${a.star} star genes</b>: ${Object.keys(b).map(k=>'+'+b[k]+' '+STATN[k]).join(', ')} (already counted in the stats).`);
+ if(a.feral)ab.push('<b>Feral</b>: sometimes ignores orders in battle.');
+ const li=x=>`<div style="margin:3px 0">${x}</div>`;
+ return `<div class="gen"><h3>Perks</h3>${perks.length?perks.map(p=>li(esc(p).replace(/^([^:]+):/,'<b>$1</b>:'))).join(''):li('None.')}
+ <h3>Genetic abnormalities</h3>${ab.length?ab.map(li).join(''):li('None yet. Disappointingly normal.')}
+ <h3>Quirks</h3>${(a.quirks||[]).length?a.quirks.map(q=>li(`<b>${esc(q)}</b>: ${esc(QK[q].d)}`)).join(''):li('None.')}</div>`}
 function animalSheet(a){
  const dlg=$('#petsheet');const retired=BANK.retired.includes(a);
  const paint=()=>{dlg.innerHTML='<div class="card on" style="cursor:default" id="psc"></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>';const d=$('#psc');d.appendChild(spriteCanvas(a));
-  d.insertAdjacentHTML('beforeend',retired?animalCard(a,`<p class="muted" style="margin:6px 0 0">${esc(a.why||'Retired')}. Retired animals stay in the garden and wait for the breeding pens.</p>${partsHTML(a.g)}`):animalCard(a,`${a.runs?`<p class="muted" style="margin:4px 0 0">Next run carries a ${FERAL_RISK[a.runs]}% risk of going feral.</p>`:''}${a.feral?'<p class="muted" style="margin:4px 0 0">Feral: sometimes ignores orders in battle.</p>':''}${clsPickerHTML(a)}${partsHTML(a.g)}`));
+  d.insertAdjacentHTML('beforeend',retired?animalCard(a,`<p class="muted" style="margin:6px 0 0">${esc(a.why||'Retired')}. Retired animals stay in the garden and wait for the breeding pens.</p>${geneticsHTML(a)}${partsHTML(a.g)}`):animalCard(a,`${a.runs?`<p class="muted" style="margin:4px 0 0">Next run carries a ${FERAL_RISK[a.runs]}% risk of going feral.</p>`:''}${geneticsHTML(a)}${clsPickerHTML(a)}${partsHTML(a.g)}`));
   d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;saveBank(BANK);paint()});$('#psx').onclick=()=>dlg.close()};
  paint();if(!dlg.open)dlg.showModal();
 }

@@ -39,3 +39,5 @@ dialog.sheet::backdrop{background:#100a20ce}
 #coachtext{margin:2px 0 8px;font-size:15px;line-height:1.35}
 .coachrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #coachn{font-size:12px;opacity:.7}
+
+.gen{font-size:13px;line-height:1.35;margin:8px 0}.gen h3{font:700 15px 'Pixelify Sans',sans-serif;margin:10px 0 2px;border-top:2px dashed #2e193a33;padding-top:8px}
