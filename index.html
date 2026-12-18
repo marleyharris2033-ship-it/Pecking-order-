@@ -609,30 +609,32 @@ function rollOffers(){const pool=['dog','cat','rat','pigeon',...NEWCOMERS.filter
  return out}
 function ensureOffers(){if(!BANK.offers||BANK.offers.day!==BANK.day||(BANK.offers.list||[]).some(a=>!CL[a.cls]||!a.star)){syncNames();BANK.offers={day:BANK.day,list:rollOffers()};saveBank(BANK)}}
 function clsPickerHTML(a){return `<div class="clsgrid">${Object.keys(CL).map(k=>`<button type="button" class="clsb ${a.cls===k?'sel':''}" data-k="${k}" style="--c:${CL[k].col}">${clsIcon(k,22)}<span><b>${CL[k].n}${TR(a).aff===k?' ★':''}</b><small>${CL[k].role}</small><small>${boosts(k)}</small><small>${CL[k].abs.map(x=>AB[x].n).join(' + ')}</small></span></button>`).join('')}</div>`}
-function backBtn(){return `<button type="button" class="back" id="back">Back to the lab</button>`}
+function backBtn(){return `<button type="button" class="back" id="back">Back to the garden</button>`}
 
 /* ---------------- the back garden (home base) ---------------- */
 const GROUP={dog:'mammal',cat:'mammal',rat:'mammal',raccoon:'mammal',fox:'mammal',pigeon:'bird',goose:'bird',newt:'amphibian'};
 const GARDEN_OBJ=[['bench',7,2],['sunflowers',1,6],['compost',7,6],['birdbath',6,4],['bowl',2,4],['scratching-post',2,5],['gnome',6,6]];
 const GARDEN_DECAL=[['daisies',3,3],['buttercups',5,5],['tennis-ball',3,5],['bone',5,3],['paw-prints',3,6],['clover-patch',6,3],['feathers',2,3],['violets',5,6]];
 /* Breeding numbers, all provisional and easy to tune. Index 0 = same species, 1 = same group, 2 = cross-group. */
-const BREED={odds:[90,70,40],bad:[5,15,35],cost:[5,5,4],baseMs:30000,starMs:7500};
+const BREED={odds:[90,70,40],bad:[5,15,35],cost:[5,5,4],baseMs:30000,starMs:7500,firstFree:true};
 function breedOdds(a,b){const ta=TR(a),tb=TR(b),ga=GROUP[ta.sp],gb=GROUP[tb.sp];const same=ta.pure&&tb.pure&&ta.sp===tb.sp,grp=ga===gb,i=same?0:grp?1:2;
- return{same,grp,ga,gb,ok:a.sex!==b.sex,odds:BREED.odds[i],bad:BREED.bad[i],cost:BREED.cost[i],ms:BREED.baseMs+((a.star||1)+(b.star||1)-2)*BREED.starMs}}
-function breedFinish(){const k=BANK.kennel;BANK.kennel=null;const all=BANK.den.concat(BANK.retired);const pa=k.ids.map(n=>all.find(a=>a.name===n));let kid=null;
+ const first=BREED.firstFree&&!BANK.bred;
+ return{same,grp,ga,gb,first,ok:a.sex!==b.sex,odds:first?100:BREED.odds[i],bad:BREED.bad[i],cost:first?0:BREED.cost[i],ms:BREED.baseMs+((a.star||1)+(b.star||1)-2)*BREED.starMs}}
+function breedFinish(){const k=BANK.kennel;BANK.kennel=null;const sure=!!k.sure;const all=BANK.den.concat(BANK.retired);const pa=k.ids.map(n=>all.find(a=>a.name===n));let kid=null,r_odds=0;
  if(pa[0]&&pa[1]){const o=breedOdds(pa[0],pa[1]);
-  if(Math.random()*100<o.odds){const A=pa[0].g,B_=pa[1].g;let g=null;
+  r_odds=o.odds;if(sure||Math.random()*100<o.odds){const A=pa[0].g,B_=pa[1].g;let g=null;
    if(o.same){const base=Math.random()<.5?A:B_;g=base.map((v,i)=>i<6?v:(Math.random()<.5?A[i]:B_[i]));if(!validGenes(g))g=base.slice()}
    else g=spliceGenes(A,B_)||(Math.random()<.5?A:B_).slice();
    syncNames();kid=recruit(traits(g).sp,g);starify(kid,Math.random()<.5?(pa[0].star||1):(pa[1].star||1));kid.born=BANK.day;kid.parents=[pa[0].name,pa[1].name];
    if(Math.random()*100<o.bad)kid.muts.push(pick(MUT.filter(m=>m.bad)).id);
    BANK.den.push(kid)}}
- saveBank(BANK);return{pa,kid}}
+ saveBank(BANK);return{pa,kid,odds:sure?100:r_odds}}
 
 const inKennel=a=>!!(BANK.kennel&&BANK.kennel.until>Date.now()&&BANK.kennel.ids.includes(a.name));
 const PERV=['They are busy. So, apparently, are you. Pervert.','Stop tapping the kennel, you absolute creep.','I am conducting science in there. You are conducting yourself like a weirdo.','No, you may not watch. What is wrong with you?','Every tap is logged. The file is labelled "Deviant".','It is two animals in a shed, not a matinee. Move along, pervert.','Knock again and I shall have you neutered.','I have seen things through that door I cannot unsee. You want to see them on purpose. Creep.','Privacy is a basic right. Not theirs, obviously. But you are still a weirdo.','Do you press your face against other people\'s windows as well? Do not answer that.','Hands where I can see them, you grubby little voyeur.','I would say get a hobby, but I fear this is the hobby.'];
+let GARDEN=null;
 function gardenScene(cv,pick){
- const W=288,H=256;cv.width=W;cv.height=H;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+ const W=288,H=256,S=Math.max(3,Math.min(5,Math.ceil((cv.clientWidth||350)*(window.devicePixelRatio||1)/288)));cv.width=W*S;cv.height=H*S;const g=cv.getContext('2d');
  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');b.imageSmoothingEnabled=false;
  const st=(name,x,y)=>{const k=atlasIndex[name];if(k===undefined||!ATLAS)return;b.drawImage(ATLAS,k%16*32,(k>>4)*32,32,32,x*32,y*32,32,32)};
  b.fillStyle='#5aa84a';b.fillRect(0,0,W,H);
@@ -647,11 +649,12 @@ function gardenScene(cv,pick){
  for(let x=0;x<9;x++)if(x!==4)st('fence-oak',x,7);
  GARDEN_OBJ.forEach(o=>st(...o));
  const blocked=new Set(GARDEN_OBJ.map(o=>o[1]+','+o[2]));['0,1','1,1','2,1','3,1','0,2','1,2','2,2','3,2','1,3','2,3','3,3'].forEach(k=>blocked.add(k));
- const spot=()=>{for(let k=0;k<20;k++){const x=44+Math.random()*200,y=92+Math.random()*124;if(!blocked.has((x>>5)+','+((y-6)>>5)))return[x,y]}return[144,150]};
+ const spot=()=>{for(let k=0;k<20;k++){const x=44+Math.random()*200,y=116+Math.random()*100;if(!blocked.has((x>>5)+','+((y-6)>>5)))return[x,y]}return[144,150]};
  const actors=BANK.den.map(a=>{const[x,y]=spot();return{a,x,y,tx:x,ty:y,wait:Math.random()*3000,flip:Math.random()<.5,react:-1e9}});
- BANK.retired.slice(-6).forEach((a,k)=>actors.push({a,x:206-k*24,y:84+(k%2)*6,retired:true,flip:k%2===0,react:-1e9}));
- const SPOTS=[{id:'run',x:120,y:0,w:48,h:50,label:'WAR ROOM',lx:144,ly:44},{id:'rec',x:112,y:216,w:64,h:40,label:BANK.offers.taken?'THE GATE':'RECRUITS!',lx:144,ly:246},{id:'kennel',x:10,y:40,w:96,h:84,label:'',lx:58,ly:134},{id:'den',x:214,y:60,w:44,h:36,label:'RETIRED',lx:240,ly:104}];
- const tag=(s,x,y,bgc,fg)=>{g.font='700 8px "Pixelify Sans",monospace';g.textAlign='center';const w=Math.ceil(g.measureText(s).width)+6;g.fillStyle=bgc;g.fillRect(Math.round(x-w/2),y-8,w,11);g.fillStyle=fg;g.fillText(s,Math.round(x),y)};
+ BANK.retired.slice(-6).forEach((a,k)=>actors.push({a,x:206-k*26,y:90,retired:true,flip:k%2===0,react:-1e9}));
+ const SPOTS=[{id:'run',x:120,y:0,w:48,h:50,label:'WAR ROOM',lx:160,ly:44},{id:'rec',x:112,y:216,w:64,h:40,label:BANK.offers.taken?'THE GATE':'RECRUITS!',lx:144,ly:246},{id:'kennel',x:10,y:40,w:96,h:84,label:'',lx:58,ly:134},{id:'den',x:214,y:60,w:44,h:36,label:'RETIRED',lx:240,ly:62}];
+ const tag=(s,x,y,bgc,fg)=>{g.font='700 9px "Pixelify Sans",monospace';g.textAlign='center';const w=Math.ceil(g.measureText(s).width)+8;x=Math.max(w/2+1,Math.min(W-w/2-1,x));g.fillStyle=bgc;g.fillRect(Math.round(x-w/2),y-9,w,13);g.fillStyle=fg;g.fillText(s,Math.round(x),y+1)};
+ const nameTag=(s,x,y,bgc)=>{g.font='700 9px system-ui,-apple-system,"Segoe UI",sans-serif';g.textAlign='center';const w=Math.ceil(g.measureText(s).width)+8;x=Math.max(w/2+1,Math.min(W-w/2-1,x));g.fillStyle=bgc;g.beginPath();g.roundRect(x-w/2,y-8,w,11,3);g.fill();g.fillStyle='#fff';g.fillText(s,x,y+.5)};
  let last=performance.now(),raf2=0,dead=false,toast=null;
  const kennel=[];let rock=-1e9,drag=null;const KSLOT=[[40,128],[76,128]];
  const overKennel=(x,y)=>x>=6&&x<112&&y>=36&&y<140;
@@ -659,17 +662,17 @@ function gardenScene(cv,pick){
   const k=atlasIndex['doghouse'];if(ATLAS&&k!==undefined)g.drawImage(ATLAS,k%16*32,(k>>4)*32,32,32,-36,-72,72,72);else{g.fillStyle='#a04a3a';g.fillRect(-30,-50,60,50)}
   g.restore();
   // the sign
-  g.fillStyle='#2e193a';g.fillRect(9,33,100,22);g.fillStyle='#f3d9a4';g.fillRect(10,34,98,20);g.fillStyle='#c8322b';g.fillRect(10,34,98,2);
-  g.font='700 7px "Pixelify Sans",monospace';g.textAlign='center';g.fillStyle='#2e193a';g.fillText("IF THE KENNEL'S ROCKIN'",59,43);g.fillStyle='#c8322b';g.fillText("♥ DON'T COME KNOCKIN' ♥",59,51);
-  if(busy){const t=Math.max(0,Math.ceil(left/1000));tag('BUSY '+(t/60|0)+':'+String(t%60).padStart(2,'0'),58,140,'#c8322b','#fff')}
+  g.fillStyle='#2e193a';g.fillRect(2,28,126,28);g.fillStyle='#f3d9a4';g.fillRect(3,29,124,26);g.fillStyle='#c8322b';g.fillRect(3,29,124,2);
+  g.font='700 9px "Pixelify Sans",monospace';g.textAlign='center';g.fillStyle='#2e193a';g.fillText("IF THE KENNEL'S ROCKIN'",65,41);g.fillStyle='#c8322b';g.fillText("♥ DON'T COME KNOCKIN' ♥",65,52);
+  if(busy){const t=Math.max(0,Math.ceil(left/1000));tag('BUSY '+(t/60|0)+':'+String(t%60).padStart(2,'0'),58,142,'#c8322b','#fff')}
   if(rocking)for(let j=0;j<5;j++){const z=(now/12+j*23)%70;g.fillStyle='#ff614b';g.font='700 10px "Pixelify Sans",monospace';g.fillText('♥',30+j*14,70-z)}
-  if(kennel.length===1&&!drag)tag('DRAG A PARTNER HERE',58,140,'#c8322b','#fff')}
+  if(kennel.length===1&&!drag)tag('DRAG A PARTNER HERE',58,156,'#c8322b','#fff')}
  let busy=null;
  if(BANK.kennel){if(BANK.kennel.until>Date.now()){busy=BANK.kennel;actors.forEach(o=>{if(busy.ids.includes(o.a.name)&&kennel.length<2){o.inK=o.inside=true;kennel.push(o)}})}else{setTimeout(()=>{if(!dead)pick('done')},300)}}
- const startBusy=()=>{const o=breedOdds(kennel[0].a,kennel[1].a);BANK.gm-=o.cost;busy=BANK.kennel={ids:kennel.map(k=>k.a.name),until:Date.now()+o.ms};saveBank(BANK);header()};
+ const startBusy=()=>{const o=breedOdds(kennel[0].a,kennel[1].a);BANK.gm-=o.cost;busy=BANK.kennel={ids:kennel.map(k=>k.a.name),until:Date.now()+o.ms,sure:o.first};BANK.bred=(BANK.bred||0)+1;saveBank(BANK);header()};
  function leaveKennel(){kennel.splice(0).forEach(o=>{o.inK=false;o.inside=false;[o.x,o.y]=[60+Math.random()*40,150+Math.random()*20];[o.tx,o.ty]=spot();o.wait=600})}
  function frame(now){if(dead||!cv.isConnected)return;const dt=Math.min(100,now-last);last=now;
-  g.drawImage(bg,0,0);
+  g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=false;g.drawImage(bg,0,0);
   SPOTS.forEach(s=>s.label&&tag(s.label,s.lx,s.ly,s.locked?'#584267':s.id==='rec'&&!BANK.offers.taken?'#c8322b':'#2e193a',s.locked?'#cfaacd':'#fff4bb'));
   if(busy&&Date.now()>=busy.until){busy=null;pick('done');return}
   drawKennel(now);
@@ -681,13 +684,18 @@ function gardenScene(cv,pick){
    if(o===drag){row=4;fr=2}
    g.fillStyle='#0003';g.fillRect(Math.round(o.x)-9,Math.round(o.y)-2,18,4);
    if(L){const m=L.m,k=L.flock?.75:1;g.save();g.translate(Math.round(o.x),Math.round(o.y));g.scale(o.flip?-k:k,k);if(o.retired)g.globalAlpha=.85;g.drawImage(L.img,fr*m.w,row*m.h,m.w,m.h,-m.cx,-m.gy,m.w,m.h);g.restore()}
-   g.font='700 7px "Pixelify Sans",monospace';g.textAlign='center';g.fillStyle='#0008';g.fillText(o.a.name,Math.round(o.x)+1,Math.round(o.y)+10);g.fillStyle=o.a.feral?'#ff8a7a':o.retired?'#d8d0e8':'#fff';g.fillText(o.a.name,Math.round(o.x),Math.round(o.y)+9);
+   o.lab=1;
    if(o.retired&&now%2400<1200){g.fillStyle='#fff';g.fillText('z',Math.round(o.x)+10,Math.round(o.y)-26)}
    if(o.a.feral&&now%900<450){g.fillStyle='#ff5941';g.fillText('!',Math.round(o.x),Math.round(o.y)-34)}
    if(rt<900){g.fillStyle='#ff614b';g.font='700 10px "Pixelify Sans",monospace';g.fillText(o.a.feral?'✶':'♥',Math.round(o.x),Math.round(o.y)-34-rt/60)}});
+  {const placed=[];g.font='700 9px system-ui,-apple-system,"Segoe UI",sans-serif';actors.filter(o=>!o.inside).sort((p,q)=>p.y-q.y).forEach(o=>{const w=g.measureText(o.a.name).width+8;let x=Math.max(w/2+1,Math.min(W-w/2-1,o.x)),y=o.y+12;for(let k=0;k<4&&placed.some(r=>Math.abs(r.x-x)<(r.w+w)/2&&Math.abs(r.y-y)<12);k++)y+=12;placed.push({x,y,w});nameTag(o.a.name,x,y,o===drag?'#c8322b':o.a.feral?'#a12549e6':o.retired?'#584267e6':'#2e193ae6')})}
   if(toast&&now<toast.until)tag(toast.s,toast.x,toast.y,'#2e193a','#fff4bb');
   raf2=requestAnimationFrame(frame)}
  cv._actors=actors;
+ function enter(o){if(busy||kennel.length>=2||o.inK)return false;o.inK=true;kennel.push(o);[o.x,o.y]=KSLOT[kennel.length-1];o.flip=kennel.length===2;
+  if(kennel.length===2){rock=performance.now();kennel.forEach(k=>k.inside=true);const pair=kennel.map(k=>k.a);setTimeout(()=>{if(dead)return;pick('pair',pair,leaveKennel,startBusy)},1100)}return true}
+ GARDEN={send:a=>{const o=actors.find(x=>x.a===a);return o?enter(o):false},canSend:a=>{const o=actors.find(x=>x.a===a);return!!o&&!busy&&kennel.length<2&&!o.inK},waiting:()=>kennel.length===1&&!busy?kennel[0].a:null,busy:()=>!!busy};
+ cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
  const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
  let down=null;
  cv.onpointerdown=e=>{const[x,y]=pos(e);let best=null,bd=20;actors.forEach(o=>{if(o.inside)return;const d=Math.hypot(o.x-x,o.y-16-y);if(d<bd){bd=d;best=o}});
@@ -697,8 +705,7 @@ function gardenScene(cv,pick){
   drag.x=Math.max(10,Math.min(W-10,x));drag.y=Math.max(60,Math.min(H-8,y+16))};
  cv.onpointerup=cv.onpointercancel=e=>{const d=down;down=null;if(!d)return;const o=d.o;
   if(o&&d.moved){drag=null;
-   if(e.type==='pointerup'&&overKennel(o.x,o.y-16)&&kennel.length<2){o.inK=true;kennel.push(o);[o.x,o.y]=KSLOT[kennel.length-1];o.flip=kennel.length===2;
-    if(kennel.length===2){rock=performance.now();kennel.forEach(k=>k.inside=true);const pair=kennel.map(k=>k.a);setTimeout(()=>{if(dead)return;pick('pair',pair,leaveKennel,startBusy)},1300)}}
+   if(e.type==='pointerup'&&overKennel(o.x,o.y-16)&&kennel.length<2&&!busy)enter(o);
    else{if(o.retired){o.y=Math.max(70,o.y)}else{[o.tx,o.ty]=spot();o.wait=900}}
    return}
   if(o){o.react=performance.now();o.wait=Math.max(o.wait||0,1500);pick('animal',o.a);return}
@@ -722,36 +729,44 @@ function dossierHTML(a,retired){const t=TR(a);const left=3-(a.runs||0);
  const row=(k,v)=>`<div><b>${k}:</b> ${v}</div>`;
  return `<div class="gen"><h3>Dossier</h3>${row('Sex',a.sex==='M'?'Male':'Female')}${row('Species',esc(t.n)+' ('+GROUP[t.sp]+')')}${row('Stars',a.star||1)}${row('Class',CL[a.cls].n+', '+CL[a.cls].role.toLowerCase())}
  ${retired?row('Status','Retired. '+esc(a.why||'')):row('Runs',`${a.runs||0} of 3 used, ${left} left`)+row('Feral risk on the next run',a.feral?'Already feral':(FERAL_RISK[a.runs||0]||0)+'%')}</div>`}
+function openSheet(dlg){if(!dlg.open)dlg.showModal();dlg.scrollTop=0;if(document.activeElement&&dlg.contains(document.activeElement))document.activeElement.blur();setTimeout(()=>{dlg.scrollTop=0},0)}
 function pairSheet(pair,after,start){
- const[a,b]=pair,dlg=$('#petsheet'),ta=TR(a),tb=TR(b);const{same,grp,ga,gb,ok,odds,bad,cost,ms}=breedOdds(a,b);const can=BANK.gm>=cost;
+ const[a,b]=pair,dlg=$('#petsheet'),ta=TR(a),tb=TR(b);const{same,grp,ga,gb,ok,odds,bad,cost,ms,first}=breedOdds(a,b);const can=BANK.gm>=cost;
  const slots=ta.parts.map((p,i)=>{const q=tb.parts[i];return `<div><b>${p[0]}:</b> ${p[1]===q[1]?esc(p[1]):esc(p[1])+' <i>or</i> '+esc(q[1])}</div>`}).join('');
- dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm">Kennel report</div><div class="pairrow" id="pr"></div>
- <div class="nm" style="margin-top:6px">${esc(a.name)} ${a.sex==='M'?'♂':'♀'} + ${esc(b.name)} ${b.sex==='M'?'♂':'♀'}</div>
- ${ok?`<div class="gen"><h3>The match</h3><div>${same?'Same species: '+esc(ta.n)+'. The safest pairing.':grp?'Same group: both '+ga+'s. Decent odds.':'Cross-group: '+ga+' with '+gb+'. Risky, cheaper, and occasionally magnificent.'}</div>
- <h3>Odds</h3><div><b>Chance of offspring:</b> ${odds}%</div><div><b>Chance of a bad mutation:</b> ${bad}%</div><div><b>Cost:</b> ${cost} Genetic Material (you have ${BANK.gm})</div><div><b>Time:</b> ${Math.round(ms/1000)} seconds. Higher stars take longer.</div>
- <h3>What the offspring could get</h3>${same?'<div>A pure '+esc(ta.n)+'.</div>':'<div>A hybrid. Each body part comes from one parent or the other, and each part brings its own stats and moves.</div>'}${slots}</div>
- <p><b class="px">${esc(CAT)}:</b> ${esc(same?'Predictable. I approve of predictable.':grp?'A sensible union. How dull. Proceed.':'Science does not ask whether it should. Science asks how many legs.')}</p>`
- :`<div class="gen"><h3>The match</h3><div>Two ${a.sex==='M'?'males':'females'}. Breeding needs one male and one female.</div></div><p><b class="px">${esc(CAT)}:</b> Admirable enthusiasm. Scientifically pointless.</p>`}
- ${ok&&!can?'<p class="muted" style="margin:6px 0 0">Not enough Genetic Material. Earn more on runs.</p>':''}</div>
- <div class="row" style="gap:8px;margin-top:12px">${ok?`<button type="button" class="btn" id="psgo" ${can?'':'disabled style="opacity:.5"'}>Breed for ${cost} GM</button>`:''}<button type="button" class="ab" id="psx">Send them back out</button></div>`;
- pair.forEach(x=>{const c=spriteCanvas(x);c.style.width='72px';c.style.height='72px';c.style.imageRendering='pixelated';$('#pr').appendChild(c)});
- let started=false;dlg.onclose=()=>{dlg.onclose=null;if(!started)after()};$('#psx').onclick=()=>dlg.close();if($('#psgo'))$('#psgo').onclick=()=>{started=true;start();dlg.close();onyxSays('Close the door behind you. And do not hover.')};
- if(!dlg.open)dlg.showModal();
+ const sx=x=>x.sex==='M'?'♂':'♀';
+ dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm" style="font-size:20px;text-align:center">Kennel report</div>
+ <div class="pairrow"><div id="pr0"></div><div class="heart">${ok?'♥':'✕'}</div><div id="pr1"></div></div>
+ <div class="pairnames"><span>${esc(a.name)} ${sx(a)}</span><span>${esc(b.name)} ${sx(b)}</span></div>
+ ${ok?`<div class="oddsrow"><div><b>${odds}%</b><small>chance of offspring</small></div><div><b>${bad}%</b><small>bad mutation risk</small></div><div><b>${Math.round(ms/1000)}s</b><small>time in the kennel</small></div></div>
+ <div class="gen" style="margin-top:4px"><h3>What the young could look like</h3><div class="kids" id="kids"></div><div class="muted">${same?'A pure '+esc(ta.n)+'.':'Examples only. Each body part comes from one parent or the other.'}</div></div>
+ <button type="button" class="btn" id="psgo" style="width:100%;margin-top:10px" ${can?'':'disabled'}>${first?'Breed them (first litter is free)':can?'Breed them for '+cost+' Genetic Material':'Needs '+cost+' Genetic Material, you have '+BANK.gm}</button>
+ ${first?'<p class="muted" style="margin:6px 0 0">Your first litter is free and certain to succeed. After that the odds above apply and each attempt costs Genetic Material.</p>':can?'<p class="muted" style="margin:6px 0 0">You have '+BANK.gm+' Genetic Material. It is spent whether or not there are offspring.</p>':'<p class="muted" style="margin:6px 0 0">You earn Genetic Material by winning fights on runs.</p>'}
+ <div class="gen"><h3>The match</h3><div>${same?'Same species: '+esc(ta.n)+'. The safest pairing.':grp?'Same group: both '+ga+'s. Decent odds.':'Cross-group: '+ga+' with '+gb+'. Risky, cheaper, and occasionally magnificent.'}</div>
+ <h3>Body parts the young could get</h3>${slots}</div>
+ <p style="margin-bottom:0"><b class="px">${esc(CAT)}:</b> ${esc(same?'Predictable. I approve of predictable.':grp?'A sensible union. How dull. Proceed.':'Science does not ask whether it should. Science asks how many legs.')}</p>`
+ :`<div class="gen"><h3>No match</h3><div>Two ${a.sex==='M'?'males':'females'}. Breeding needs one male (♂) and one female (♀).</div></div><p style="margin-bottom:0"><b class="px">${esc(CAT)}:</b> Admirable enthusiasm. Scientifically pointless.</p>`}
+ </div><button type="button" class="ab" id="psx" style="margin-top:12px;width:100%">Send them back out</button>`;
+ pair.forEach((x,i)=>{const c=spriteCanvas(x);$('#pr'+i).appendChild(c)});
+ if(ok){const seen=new Set();for(let k=0;k<12&&seen.size<3;k++){const g=same?(k%2?a.g:b.g):spliceGenes(a.g,b.g);if(!g||seen.has(g.join()))continue;seen.add(g.join());$('#kids').appendChild(spriteCanvas({sp:traits(g).sp,g}))}
+  if(!seen.size)$('#kids').appendChild(spriteCanvas(a))}
+ let started=false;dlg.onclose=()=>{dlg.onclose=null;if(!started)after()};$('#psx').onclick=()=>dlg.close();if($('#psgo'))$('#psgo').onclick=()=>{started=true;start();dlg.close();onyxSays('Close the door behind you. And do not hover.');$('#garden').scrollIntoView({block:'center'})};
+ openSheet(dlg);
 }
 function bornSheet(r){const dlg=$('#petsheet'),k=r.kid;const names=r.pa.filter(Boolean).map(a=>esc(a.name)).join(' and ');
  if(k){const badm=k.muts.map(id=>MUT.find(m=>m.id===id)).filter(m=>m&&m.bad);
   dlg.innerHTML=`<div class="card on" style="cursor:default" id="psc"><div class="nm" style="font-size:20px">A new arrival</div><p style="margin:4px 0 8px"><b class="px">${esc(CAT)}:</b> ${esc(badm.length?'It lives. It is also wrong, in at least one measurable way. Welcome, '+k.name+'.':pick(['Behold, '+k.name+'. Mine. I did this. They helped a little.','It has the correct number of most things. Welcome, '+k.name+'.','Another soldier for the cause. Do stop licking that, '+k.name+'.']))}</p><p class="muted" style="margin:0 0 8px">Offspring of ${names}. It has joined the garden.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
   const d=$('#psc');d.appendChild(spriteCanvas(k));d.insertAdjacentHTML('beforeend',animalCard(k,`${dossierHTML(k,false)}${geneticsHTML(k)}${partsHTML(k.g)}`))}
- else dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm" style="font-size:20px">Nothing happened</div><p style="margin:4px 0 0"><b class="px">${esc(CAT)}:</b> ${esc(pick(['All that rocking, and nothing to show for it. I want my Genetic Material back.','No offspring. They assure me they tried. I have my doubts.','A complete waste of a kennel. Try again, and this time mean it.']))}</p><p class="muted" style="margin:8px 0 0">${names} came out empty-handed. The Genetic Material is spent.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
- $('#psx').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal()}
+ else dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm" style="font-size:20px">No offspring this time</div><p style="margin:4px 0 0"><b class="px">${esc(CAT)}:</b> ${esc(pick(['All that rocking, and nothing to show for it. I want my Genetic Material back.','No offspring. They assure me they tried. I have my doubts.','A complete waste of a kennel. Try again, and this time mean it.']))}</p><p class="muted" style="margin:8px 0 0">No offspring this time. ${names} had a ${r.odds}% chance and it did not come off. The Genetic Material is spent. You can try the same pair again.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
+ $('#psx').onclick=()=>dlg.close();openSheet(dlg)}
 let lastPerv='';
 function onyxSays(t,perv){if(perv)lastPerv=t;const el=$('#hosay');if(!el)return;el.textContent=t;const n=el.closest('.node');n.classList.remove('jolt');void n.offsetWidth;n.classList.add('jolt');const r=n.getBoundingClientRect();if(r.top<44||r.bottom>innerHeight)n.scrollIntoView({block:'nearest'})}
 function animalSheet(a){
  const dlg=$('#petsheet');const retired=BANK.retired.includes(a);
- const paint=()=>{dlg.innerHTML='<div class="card on" style="cursor:default" id="psc"></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>';const d=$('#psc');d.appendChild(spriteCanvas(a));
+ const paint=()=>{dlg.innerHTML='<div class="card on" style="cursor:default" id="psc"></div><button type="button" class="btn" id="psx" style="margin-top:12px;width:100%">Back to the garden</button>';const d=$('#psc');d.appendChild(spriteCanvas(a));
   d.insertAdjacentHTML('beforeend',retired?animalCard(a,`${dossierHTML(a,true)}${geneticsHTML(a)}${partsHTML(a.g).replace('<details class="parts">','<details class="parts" open>')}`):animalCard(a,`${dossierHTML(a,false)}${geneticsHTML(a)}${partsHTML(a.g).replace('<details class="parts">','<details class="parts" open>')}<div class="gen"><h3>Change class</h3></div>${clsPickerHTML(a)}`));
-  d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;saveBank(BANK);paint()});$('#psx').onclick=()=>dlg.close()};
- paint();if(!dlg.open)dlg.showModal();
+  d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;saveBank(BANK);paint()});$('#psx').onclick=()=>dlg.close();
+  if(GARDEN&&GARDEN.canSend(a)){const w=GARDEN.waiting();const k=document.createElement('button');k.type='button';k.className='ab';k.style.cssText='margin-bottom:10px;width:100%';k.textContent=w?'Send to the kennel with '+w.name:'Send to the kennel';k.onclick=()=>{dlg.close();GARDEN.send(a);$('#garden').scrollIntoView({block:'center'})};dlg.prepend(k)}};
+ paint();openSheet(dlg);
 }
 function homeScreen(){
  song.pause()
@@ -826,7 +841,7 @@ function tutor(key){BANK.tut=BANK.tut||{};if(BANK.tut.off||BANK.tut[key]||!TUT[k
 
 function denScreen(){
  ensureDen();
- scr(`<div class="pad">${backBtn()}<h2>The den</h2><p class="muted">Every animal you own lives here between runs. Survivors come back as veterans and can run three times in total, with a rising risk of going feral. Animals that fall, or finish their third run, retire to breed. You can change an animal's class here.</p>
+ scr(`<div class="pad">${backBtn()}<h2>All animals</h2><p class="muted">Every animal you own lives in the garden between runs. Survivors come back as veterans and can run three times in total, with a rising risk of going feral. Animals that fall, or finish their third run, retire to breed. You can change an animal's class here.</p>
  <div class="cards one" id="cards"></div>
  <h2 style="font-size:22px;margin-top:20px">Retired</h2>${BANK.retired.length?'<p class="muted">Waiting for the breeding pens.</p>':'<p class="muted">Nobody yet. Give it time.</p>'}<div class="cards" id="ret"></div>
  <h2 style="font-size:22px;margin-top:20px">Classes</h2>${Object.keys(CL).map(k=>`<div class="clsline big" style="color:${CL[k].col}">${clsIcon(k,26)}<div><b>${CL[k].n}</b> <span>${CL[k].role}</span><div class="muted">${boosts(k)}. ${CL[k].blurb} ${CL[k].abs.map(x=>'<b>'+AB[x].n+':</b> '+AB[x].d).join(' ')}</div></div></div>`).join('')}</div>`);
@@ -847,7 +862,7 @@ function recruitScreen(){
   const b=a.bonus||{};const bl=Object.keys(b).map(k=>'+'+b[k]+' '+STATN[k]).join(', ');
   d.insertAdjacentHTML('beforeend',animalCard(a,`${bl?`<p class="muted" style="margin:4px 0 0">${a.star} star bonus (already counted above): ${bl}.</p>`:''}<div class="ctl"><button type="button" class="ab tog buy" ${BANK.gm<a.cost?'disabled':''}>Recruit for ${a.cost} GM</button>${a.hybrid?'<span class="tag m">Rare hybrid</span>':''}</div>${partsHTML(a.g)}`));
   d.querySelector('.buy').onclick=()=>{BANK.gm-=a.cost;BANK.offers.taken=true;BANK.offers.list=[];delete a.cost;BANK.den.push(a);saveBank(BANK);header();
-   scr(`<div class="pad"><h2>${esc(a.name)} joins the den</h2><p><b class="px">${esc(CAT)}:</b> Welcome to the army, ${esc(a.name)}. You work for me now. You always did.</p><div class="cards one" id="one"></div><div class="row"><button class="btn" id="ok" type="button">Back to the lab</button></div></div>`);
+   scr(`<div class="pad"><h2>${esc(a.name)} joins the garden</h2><p><b class="px">${esc(CAT)}:</b> Welcome to the army, ${esc(a.name)}. You work for me now. You always did.</p><div class="cards one" id="one"></div><div class="row"><button class="btn" id="ok" type="button">Back to the garden</button></div></div>`);
    const c=document.createElement('div');c.className='card on';c.style.cursor='default';c.appendChild(spriteCanvas(a));c.insertAdjacentHTML('beforeend',animalCard(a));$('#one').appendChild(c);$('#ok').onclick=homeScreen};
   P.appendChild(d)});
 }
@@ -913,7 +928,7 @@ function endScreen(won){
  <div class="pad"><p>Banked this run: <b>£${pRUN.pounds}</b> and <b>${pRUN.gm} Genetic Material</b>. Enemies eaten: ${pRUN.eaten}.</p>
  ${newSeen.length?`<p>New species met: <b>${newSeen.filter(s=>SP[s]).map(s=>SP[s].n).join(', ')}</b>. They can now turn up among your daily recruits.</p>`:''}
  ${notes.map(n=>`<p style="margin:4px 0">${n}</p>`).join('')}
- <div class="row"><button class="btn" id="again" type="button">Back to the lab</button></div></div>`);
+ <div class="row"><button class="btn" id="again" type="button">Back to the garden</button></div></div>`);
  $('#eo').appendChild(bigOnyx(3,won?2:5));$('#again').onclick=homeScreen;tutor('end');
 }
 
@@ -946,7 +961,7 @@ function startBattle(i){
 /* ---------------- canvas ---------------- */
 let cv,ctx,TS=40,DPR=1,raf=0;
 function setupCanvas(){cv=$('#board');ctx=cv.getContext('2d');resize();window.onresize=resize}
-function resize(){if(!cv)return;const w=Math.min($('#boardwrap').clientWidth||360,560);const availH=window.innerHeight-385;TS=Math.max(30,Math.floor(Math.min(w/COLS,availH/ROWS)));DPR=window.devicePixelRatio||1;cv.width=COLS*TS*DPR;cv.height=ROWS*TS*DPR;cv.style.width=COLS*TS+'px';cv.style.height=ROWS*TS+'px'}
+function resize(){if(!cv)return;const w=Math.min($('#boardwrap').clientWidth||360,560);const availH=window.innerHeight-500;TS=Math.max(30,Math.floor(Math.min(w/COLS,availH/ROWS)));DPR=window.devicePixelRatio||1;cv.width=COLS*TS*DPR;cv.height=ROWS*TS*DPR;cv.style.width=COLS*TS+'px';cv.style.height=ROWS*TS+'px'}
 function startLoop(){cancelAnimationFrame(raf);const f=t=>{draw(t);raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
 function stopLoop(){cancelAnimationFrame(raf);cv=null;window.onresize=null}
 const inb=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS;
@@ -1199,7 +1214,7 @@ function finishBattle(){
  if(B.F.boss){say('landlordDown',{},true);setTimeout(()=>endScreen(true),2400);return}
  say('win',{},true);
  RUN.squad.forEach(a=>{const mx=baseStats(a).hp;a.hpNow=Math.min(mx,a.hpNow+Math.ceil(mx*.5))});
- setTimeout(()=>{const p=$('#panel');if(!p)return;p.innerHTML=`<h2 style="font-size:22px">Victory</h2><p>Loot: £${lp} and ${lg} Genetic Material. Every animal you lost went back to the lab to breed.</p><div class="row"><button class="btn" id="nx" type="button">Back to the lab</button></div>`;$('#nx').onclick=()=>{rewardScreen()}},1400)}
+ setTimeout(()=>{const p=$('#panel');if(!p)return;p.innerHTML=`<h2 style="font-size:22px">Victory</h2><p>Loot: £${lp} and ${lg} Genetic Material. Every animal you lost went back to the lab to breed.</p><div class="row"><button class="btn" id="nx" type="button">Back to the garden</button></div>`;$('#nx').onclick=()=>{rewardScreen()}},1400)}
 
 function playerTurn(u,preMoved){return new Promise(res=>{B.turn={u,moved:preMoved,acted:false,mode:'idle',ab:null,targets:[],prev:null,busy:false,res};B.turn.reach=u.st.rooted?new Map():reach(u,u.s.mov);renderPanel()})}
 function endPlayerTurn(){const T=B.turn;if(!T)return;B.turn=null;renderPanel();T.res()}
