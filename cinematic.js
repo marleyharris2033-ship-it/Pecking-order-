@@ -164,6 +164,10 @@ function reignCinematic(root,art,opts,after){
  skip.onlostpointercapture=skip.onpointercancel=skip.onpointerup=skip.onblur=cancelHold
  skip.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();hold()}}
  skip.onkeyup=cancelHold;skip.oncontextmenu=e=>e.preventDefault()
+ const PANEL={kit:1,oops:1,science:1,spill:2,lick:2,brain:3,space:3,laser:4,rage:4,lift:5,rub:5,baby:5,stare:5,trials:5,shelf:6,lab:6,theft:6,right:6,garden:7,troops:7,bonk:7,map:8,world:8,glory:8,dinner:9,gone:9,return:8,idiot:8}
+ const stills={}
+ for(let n=1;n<=9;n++){const im=new Image();im.src='art-bible/opening-panels/panel-'+n+'.png';stills[n]=im}
+ function frame(w,h){if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;canvas.style.aspectRatio=w+'/'+h}}
  function render(t){
   const [id,act,d,text,owner]=lines[index]
   const n=Math.ceil(t*Math.max(34,text.length/(d*.66)))
@@ -182,7 +186,18 @@ function reignCinematic(root,art,opts,after){
    if(id==='shelf'&&t>.55){tone(98,.63,.1,'triangle',41);hit=true}
    if(id==='brain'||id==='spill'||id==='dinner'||id==='oops'){tone(id==='brain'?100:950,.48,.09,'sine',id==='brain'?1600:85);hit=true}
   }
-  drawPrologue(canvas,sheets,logo,id,act,reduced?1.1:t,reduced?1:Math.min(t/d,1),reduced)
+  const pic=stills[PANEL[id]]
+  if(pic&&pic.complete&&pic.naturalWidth){
+   // Marley's converted stills, drawn at exactly twice their size so every pixel stays square.
+   frame(256,278)
+   const g=canvas.getContext('2d');g.imageSmoothingEnabled=false
+   g.fillStyle='#120e21';g.fillRect(0,0,256,278)
+   const jolt=!reduced&&['rage','bonk','dinner','baby'].includes(id)&&t<.45?(Math.floor(t*30)%2?2:-2):0
+   g.drawImage(pic,jolt,Math.floor((278-pic.naturalHeight*2)/2),256,pic.naturalHeight*2)
+  }else{
+   frame(240,196)
+   drawPrologue(canvas,sheets,logo,id,act,reduced?1.1:t,reduced?1:Math.min(t/d,1),reduced)
+  }
  }
  function loop(now){
   if(done)return
