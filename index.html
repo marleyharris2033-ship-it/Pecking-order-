@@ -244,7 +244,7 @@ const CL={
  brawler:{n:'Brawler',role:'Melee',col:'#c8322b',tw:{hp:3,atk:1,def:1},abs:['headbutt'],key:'atk',blurb:'Stands at the front, takes the hits and shoves things about.'},
  slinger:{n:'Slinger',role:'Ranged',col:'#2f7fc2',tw:{atk:1,luck:2,hp:-1},abs:['lob'],key:'luck',blurb:'Throws rubbish from up to 4 tiles away, every turn.'},
  stalker:{n:'Stalker',role:'Fast assassin',col:'#8a4fc8',tw:{spd:2,mov:1,luck:1},abs:['pounce'],key:'spd',blurb:'Acts first, gets anywhere, and pounces for big damage.'},
- quack:{n:'Quack',role:'Healer, buffs and debuffs',col:'#2f9e5a',tw:{hp:2,def:1,luck:1},abs:['regurg','shriek'],key:'def',blurb:'Heals and pumps up allies, stuns and weakens enemies.'},
+ quack:{n:'Witch Doctor',role:'Healer, buffs and debuffs',col:'#2f9e5a',tw:{hp:2,def:1,luck:1},abs:['regurg','shriek'],key:'def',blurb:'Heals and pumps up allies, stuns and weakens enemies.'},
 };
 const STATN={hp:'HP',atk:'Attack',def:'Defence',spd:'Speed',mov:'Move',luck:'Luck'};
 const boosts=k=>Object.entries(CL[k].tw).map(([s,v])=>(v>0?'+':'')+v+' '+STATN[s]).join(', ');
@@ -1086,12 +1086,12 @@ const TUT={
   ['#garden','Tap any animal to look it over: its stats, body parts, quirks and class. You can change its class from there. They enjoy the attention. I do not care either way.'],
   ['#gardenFunds','Your funds. £ is money, for upgrades later on. GM is Genetic Material, which pays for new recruits. You earn both on runs.'],
   ['#garden','Strays turn up at the Free Food gate at the bottom of the garden. Tap it. Three arrive each day and you may keep one, for GM. Sleep until tomorrow to bring a new three. Stars mean better stats: most have 1, some have 2, and 3 is rare. Only species you have met on a run will turn up.'],
-  ['#garden','Tap the rest home for Records, which holds a file on every animal you own. Tap a file for the full dossier, or change its class: Brawler hits up close, Slinger throws from range, Stalker is a fast assassin and Quack heals.'],
+  ['#garden','Tap the rest home for Records, which holds a file on every animal you own. Tap a file for the full dossier, or change its class: Brawler hits up close, Slinger throws from range, Stalker is a fast assassin and Witch Doctor heals.'],
   ['#garden','When you are ready, tap my house to go through the back door to the war room and pick a squad.'],
   ['#r-sleep','If the garden is empty or you want new strays, sleep until tomorrow. The game saves itself as you go.']],
  kennel:[['#garden','The old dog kennel has been repurposed. Drag an animal onto it, then drag a second one on, and you get a report on the pair: the odds of offspring, the risk of bad mutations, the cost, and which body parts the young could inherit. It needs one male and one female. Pay the Genetic Material, give them a little while, and with luck a new animal joins the garden.']],
  squad:[['#cards .card','Choose up to four animals for this run. Use the button on each card to put it in the squad or leave it at home.'],
-  ['#cards .clsgrid','Every animal needs a class. Brawler is melee, Slinger is ranged, Stalker is a fast assassin and Quack heals, buffs and debuffs. A class boosts certain stats and adds its own moves. A ★ marks the class a species is naturally good at, worth one extra point.'],
+  ['#cards .clsgrid','Every animal needs a class. Brawler is melee, Slinger is ranged, Stalker is a fast assassin and Witch Doctor heals, buffs and debuffs. A class boosts certain stats and adds its own moves. A ★ marks the class a species is naturally good at, worth one extra point.'],
   ['#cards details','Parts lists what each body part does. Heads, legs, tails and the rest each give stats or a move.'],
   [null,'An animal can go on three runs in its life. After its first, every further run risks it turning feral, and a feral animal sometimes ignores orders. After its third run, or if it falls in battle, it retires to the garden.'],
   ['#start','Then send them out.']],
