@@ -104,8 +104,8 @@ function reignCinematic(root,art,opts,after){
  const synth=window.speechSynthesis
  // Use installed voices only. Never send the script or the player's name to a service.
  const local=()=>sound&&synth&&window.SpeechSynthesisUtterance?synth.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang)).sort((a,b)=>Number(/GB/i.test(b.lang))-Number(/GB/i.test(a.lang))):[]
- let enabled=SETTINGS.narrate!==false
- function voiceLabel(){voice.hidden=!local().length;voice.textContent=enabled?'Voice on':'Voice off'}
+ let enabled=false // No voices in the opening (Marley's call): text, blips and music only.
+ function voiceLabel(){voice.hidden=true}
  voiceLabel();synth?.addEventListener('voiceschanged',voiceLabel)
  function quiet(){token++;if(reading)synth.cancel();reading=spoken=false}
  function narrate(){
@@ -119,7 +119,6 @@ function reignCinematic(root,art,opts,after){
   reading=true
   try{synth.speak(u)}catch{reading=false}
  }
- voice.onclick=()=>{enabled=!enabled;SETTINGS.narrate=enabled;saveSettings();voiceLabel();narrate();balance()}
  pace.onclick=()=>{manual=!manual;pace.textContent=manual?'Manual ▸':'Auto ▸'}
  function finish(){if(!done){stop();after()}}
  function stop(){
