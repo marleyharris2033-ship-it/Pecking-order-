@@ -1092,15 +1092,10 @@ function bornSheet(r){const dlg=$('#petsheet'),k=r.kid;const names=r.pa.filter(B
  $('#psx').onclick=()=>dlg.close();openSheet(dlg)}
 let lastPerv='';
 function onyxSays(t,perv){if(perv)lastPerv=t;const el=$('#hosay');if(!el)return;el.textContent=t;const n=el.closest('.node');n.classList.remove('jolt');void n.offsetWidth;n.classList.add('jolt');}
-function animalSheet(a){
- const dlg=$('#petsheet');const retired=BANK.retired.includes(a);
- const paint=()=>{dlg.innerHTML='<div class="card on" style="cursor:default" id="psc"></div><button type="button" class="btn" id="psx" style="margin-top:12px;width:100%">Back to the garden</button>';const d=$('#psc');d.appendChild(spriteCanvas(a));
-  d.insertAdjacentHTML('beforeend',retired?animalCard(a,`${dossierHTML(a,true)}${geneticsHTML(a)}${partsHTML(a.g).replace('<details class="parts">','<details class="parts" open>')}`):animalCard(a,`${dossierHTML(a,false)}${gearHTML(a)}${geneticsHTML(a)}${partsHTML(a.g).replace('<details class="parts">','<details class="parts" open>')}<div class="gen"><h3>Change class</h3></div>${clsPickerHTML(a)}`));
-  {const gb=d.querySelector('#gearbox'),box=BANK.gearBox||[];if(gb&&box.length){gb.innerHTML='<div style="margin-top:6px"><b>In the gear box:</b></div>';[...new Set(box)].forEach(id=>{const G=GEAR.find(x=>x.id===id),n=box.filter(x=>x===id).length,ok=gearFree(a)>0&&!(a.gear||[]).includes(id);const b=document.createElement('button');b.type='button';b.className='ab gearput';b.dataset.id=id;b.disabled=!ok;b.style.cssText='width:100%;margin-top:6px';b.innerHTML=`Put on the ${esc(G.n)}${n>1?' (x'+n+')':''}<small>${esc(G.d)}${ok?'':(a.gear||[]).includes(id)?' Already wearing one.':' No free slot.'}</small>`;b.onclick=()=>{box.splice(box.indexOf(id),1);a.gear=(a.gear||[]).concat(id);saveBank(BANK);paint()};gb.appendChild(b)})}}
-  d.querySelectorAll('.clsb').forEach(b=>b.onclick=()=>{a.cls=b.dataset.k;saveBank(BANK);paint()});$('#psx').onclick=()=>dlg.close();
-  if(GARDEN&&GARDEN.canSend(a)){const w=GARDEN.waiting();const k=document.createElement('button');k.type='button';k.className='ab';k.style.cssText='margin-bottom:10px;width:100%';k.textContent=w?'Send to the kennel with '+w.name:'Send to the kennel';k.onclick=()=>{dlg.close();GARDEN.send(a);$('#garden').scrollIntoView({block:'center'})};dlg.prepend(k)}};
- paint();openSheet(dlg);
-}
+/* An animal's dossier is the Medical Chamber screen in menus.js. Leaving the garden empties the kennel doorway,
+   so an animal that was waiting there is sent back in when we return. */
+function animalSheet(a){const w=GARDEN&&GARDEN.waiting?GARDEN.waiting():null;menuScreen(4,{a,waiting:w&&w!==a?w:null,can:GARDEN?GARDEN.canSend(a):null})}
+function toGarden(w,a){homeScreen();if(GARDEN){if(w)GARDEN.send(w);if(a)GARDEN.send(a)}}
 function homeScreen(){
  score.play('garden');
  song.pause()
@@ -1967,7 +1962,8 @@ function btn(id){const T=B.turn;if(!T||T.busy)return;
 
 /* The lab menus (menus.js): War room, Gate, Records and Gene lab, drawn with Marley's menu kit. */
 const menuScreen=window.reignMenus({roomMusic:r=>score.play(['war','trap','records','lab'][r]),get BANK(){return BANK},get CAT(){return CAT},set GARDEN(v){GARDEN=v},set titleCleanup(v){titleCleanup=v},
- CL,TR,baseStats,lookOf,inKennel,breedOdds,ensureDen,ensureOffers,saveBank,header,scr,homeScreen,animalSheet,beginRun,onyxSays,$});
+ CL,TR,baseStats,lookOf,inKennel,breedOdds,ensureDen,ensureOffers,saveBank,header,scr,homeScreen,animalSheet,beginRun,onyxSays,$,
+ MUT,QK,PERK,GEAR,gearSlots,gearFree,GROUP,STATN,toGarden,partsOf:a=>TR(a).parts.map(p=>[p[0],p[1],(p[2]||'').replace(/^Move: (\w+)$/,(m,k)=>AB[k]?AB[k].n+': '+AB[k].d:m)])});
 
 loadSheets().then(titleScreen);
 }
