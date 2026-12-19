@@ -1,0 +1,13 @@
+{
+  "name": "Reign of Error",
+  "short_name": "Reign of Error",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#120e21",
+  "theme_color": "#120e21",
+  "icons": [
+    {"src": "icons/Onyx-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/Onyx-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/Onyx-1024.png", "sizes": "1024x1024", "type": "image/png"}
+  ]
+}
