@@ -7,7 +7,7 @@ const palette=["#120e21", "#20142d", "#301832", "#372943", "#2a1838", "#493055",
 
 const {CL,TR,baseStats,lookOf,inKennel,breedOdds,ensureDen,ensureOffers,saveBank,header,scr,homeScreen,animalSheet,beginRun,onyxSays,$}=G
 const [night,plum,ink,shade,deep,metal,slate,grey,mauve,indigo,blue,lilac,pale,ice,brown,tan,paper,salmon,cream,ochre,orange,gold,trim,lemon,yellow,wine,ox,ruby,rose,danger,rust,berry,pink,blush,teal,purple,pine,leaf,grass,lime,navy,ocean,cyan,darkwood,wood,oak,violet,grape,iris,orchid,lavender,light]=palette
-const W=224,H=354,DOCK=91,round=Math.round,floor=Math.floor,sin=Math.sin
+const W=224,H=354,round=Math.round,floor=Math.floor,sin=Math.sin
 let g=null
 
 /* Drawing helpers, from the kit's scenes.js */
@@ -203,37 +203,23 @@ function draw(){
  const A=ART[room],img=still?A.still:A.loop,f=tick%A.frames
  if(img.complete&&img.naturalWidth){if(still)g.drawImage(img,0,0);else g.drawImage(img,224*(f%12),160*floor(f/12),224,160,0,0,224,160)}
  try{SCENE[room](still?0:tick)}catch(e){console.warn(e)}
- helm();UI[room]();dock()
+ helm();UI[room]()
 }
-let timer=0,cvs=null,dockG=null
-/* The same console as the garden, drawn by garden-console.js, so the tabs match on every screen. */
-const DOCK_ROOM=[0,3,2,1]            // war room, gate, records, gene lab -> console button
-const DOCK_GO=[0,3,2,1]              // console button -> room (War Room, Gene Lab, Records, Recruit)
-function dock(){if(dockG&&window.OnyxConsole)OnyxConsole.panel(dockG,still?0:performance.now(),true,DOCK_ROOM[room],!(G.BANK.offers&&G.BANK.offers.taken))}
-function mountDock(host){
- const k=Math.max(3,Math.min(8,Math.ceil((host.clientWidth||390)*(devicePixelRatio||1)/256)))
- const c=document.createElement('canvas');c.width=256*k;c.height=104*k;c.style.cssText='display:block;width:100%;image-rendering:pixelated'
- host.append(c);dockG=c.getContext('2d');dockG.setTransform(k,0,0,k,0,0);dockG.imageSmoothingEnabled=false
- const add=(name,x,y,w,h,fn)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',name)
-  b.style.cssText='position:absolute;background:transparent;border:0;padding:0;cursor:pointer;touch-action:manipulation;left:'+x/2.56+'%;top:'+y/1.04+'%;width:'+w/2.56+'%;height:'+h/1.04+'%'
-  b.onclick=fn;host.append(b)}
- OnyxConsole.names.forEach((n,i)=>add(n,8+i*48,26,48,74,()=>{
-  if(i===4){homeScreen();const d=document.querySelector('#gardenSleep');if(d)d.showModal();return}
-  room=DOCK_GO[i];S.report=false;S.msg=null;if(cvs)draw()}))
- add('Back to the garden',82,0,92,26,()=>homeScreen())
-}
-function stopMenu(){clearInterval(timer);timer=0;window.removeEventListener('resize',size);cvs=null;dockG=null}
+let timer=0,cvs=null
+function stopMenu(){clearInterval(timer);timer=0;window.removeEventListener('resize',size);cvs=null}
+/* Fill the phone: as wide and tall as the screen allows. The room screens have
+   only the BACK button (Marley's call); the console with the other rooms lives in the garden. */
 function size(){if(!cvs)return;const d=devicePixelRatio||1,top=cvs.getBoundingClientRect().top+scrollY,
- avW=Math.min(cvs.parentElement.clientWidth,560),avH=Math.max(300,innerHeight-top),s=Math.max(1,floor(d*Math.min(avW/W,avH/(H+DOCK))))
- cvs.style.width=W*s/d+'px';cvs.style.height=H*s/d+'px';const dk=document.querySelector('#menudock');if(dk)dk.style.width=W*s/d+'px'}
+ avW=Math.min(document.documentElement.clientWidth||innerWidth,560),avH=Math.max(300,innerHeight-top),s=Math.min(avW/W,avH/H)
+ cvs.style.width=floor(W*s*d)/d+'px';cvs.style.height=floor(H*s*d)/d+'px'}
 
 return function menuScreen(r=0){
  ensureDen();ensureOffers();G.GARDEN=null
  room=r;tick=0;S.report=false;S.msg=null;S.joined=null
  {const pool=labPool(),m=pool.findIndex(a=>a.sex==='M'),f=pool.findIndex(a=>a.sex==='F');const a=pool[S.par[0]],b=pool[S.par[1]];if(m>=0&&f>=0&&!(a&&b&&a.sex!==b.sex))S.par=[f,m]}
- scr(`<div class="menuwrap"><div><canvas id="menu" width="${W}" height="${H}" aria-label="Lab menus: war room, gate, records and gene lab"></canvas><div id="menudock" style="position:relative"></div></div></div><dialog id="petsheet" class="sheet"></dialog>`)
+ scr(`<div class="menuwrap"><canvas id="menu" width="${W}" height="${H}" aria-label="Lab menus: war room, gate, records and gene lab"></canvas></div><dialog id="petsheet" class="sheet"></dialog>`)
  $('#where').textContent='Under the house'
- cvs=$('#menu');g=cvs.getContext('2d');size();addEventListener('resize',size);mountDock($('#menudock'))
+ cvs=$('#menu');g=cvs.getContext('2d');size();addEventListener('resize',size)
  still=matchMedia('(prefers-reduced-motion:reduce)').matches
  cvs.addEventListener('click',e=>{const b0=cvs.getBoundingClientRect(),x=W*(e.clientX-b0.left)/b0.width,y=H*(e.clientY-b0.top)/b0.height
   const b=buttons.slice().reverse().find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h);if(!b)return;S.msg=null;b.fn();if(cvs)draw()})
