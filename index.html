@@ -938,26 +938,18 @@ function homeScreen(){
  scr(`<div class="pad" style="padding-top:10px">
  <div class="node" style="border-color:var(--ink);align-items:flex-start;margin-bottom:10px"><div id="ho" style="flex:none"></div><div><b class="px">${esc(CAT)}:</b> <span id="hosay">${esc(pick(['The garden. Where my army lives, eats and occasionally walks into the fence.','Day '+BANK.day+' of my reign. The world remains suspiciously unconquered.','Welcome back to the nerve centre of history. Wipe your feet.','I have been thinking. As usual, it was magnificent.']))}</span></div></div>
  <canvas id="garden" aria-label="The back garden. Tap an animal to inspect it."></canvas>
- <p class="muted" style="margin:8px 0 0">Day ${BANK.day} · £${BANK.pounds} · ${BANK.gm} Genetic Material · ${BANK.wins} of ${BANK.runs} runs won. Tap an animal for its dossier, or drag two onto the kennel.</p>
- <div class="rooms">
-  <button type="button" class="room main" id="r-run"><b>War room</b><small>Through the back door. Pick up to four animals and send them into the Overgrown Suburbs.</small></button>
-  <button type="button" class="room" id="r-rec"><b>Strays at the gate</b><small>${taken?'Today\'s recruit is taken. More after the next run.':'Three new animals today. Take one.'}</small></button>
-  <button type="button" class="room" id="r-den"><b>Records</b><small>${ready} ready to fight, ${BANK.retired.length} retired. Every animal's file, and their class.</small></button>
-  <button type="button" class="room" id="r-ken"><b>Gene lab</b><small>Pick two parents, read the kennel report and breed them. Dragging two onto the kennel works too.</small></button>
-  <button type="button" class="room" disabled><b>Tech tree</b><small>Coming later. Spend £ on better science.</small></button>
-  <button type="button" class="room" disabled><b>Gear workshop</b><small>Coming later.</small></button>
-  <button type="button" class="room" id="r-title"><b>Front door</b><small>Save and go back to the title screen.</small></button>
- </div>
- <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" class="ab" id="r-tut">Replay the tutorial</button><button type="button" class="ab" id="r-story">Watch the opening again</button></div>
+ <p class="muted" style="margin:8px 0 0">Day ${BANK.day} · £${BANK.pounds} · ${BANK.gm} Genetic Material · ${BANK.wins} of ${BANK.runs} runs won. Saved automatically.</p>
+ <p class="muted" style="margin:4px 0 0">Tap the house for the war room, the Free Food gate for strays, the rest home for records, or an animal for its dossier. Drag two animals onto the kennel to breed.</p>
+ <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="ab" id="r-sleep">Sleep until tomorrow</button><button type="button" class="ab" id="r-tut">Tutorial</button><button type="button" class="ab" id="r-story">Opening</button><button type="button" class="ab" id="r-title">Title screen</button></div>
  <dialog id="petsheet" class="sheet"></dialog></div>`);
  $('#where').textContent='The back garden';
  $('#r-story').onclick=()=>storyScreen(homeScreen);
  $('#r-tut').onclick=()=>{BANK.tut={};saveBank(BANK);homeScreen()};
  $('#ho').appendChild(bigOnyx(1.3,1));
- $('#r-run').onclick=()=>menuScreen(0);$('#r-rec').onclick=()=>menuScreen(1);$('#r-den').onclick=()=>menuScreen(2);$('#r-title').onclick=titleScreen;
+ $('#r-title').onclick=titleScreen;
+ $('#r-sleep').onclick=()=>{BANK.day=(BANK.day||1)+1;BANK.offers=null;ensureDen();ensureOffers();saveBank(BANK);homeScreen();onyxSays(pick(['A new day. Fresh strays at the gate, fresh disappointments in the garden.','I slept eighteen hours. Do not look at me like that, it is a normal amount.','Morning. Something new is sniffing around the Free Food sign.','Day '+BANK.day+'. I dreamt I ruled the world. Then I woke up and it was still only a matter of time.']))};
  const stop=gardenScene($('#garden'),(what,a,after,start)=>{if(what==='animal')animalSheet(a);else if(what==='pair')pairSheet(a,after,start);else if(what==='perv')onyxSays(pick(PERV.filter(x=>x!==lastPerv)),true);else if(what==='done'){const r=breedFinish();homeScreen();bornSheet(r)}else if(what==='run')menuScreen(0);else if(what==='rec')menuScreen(1);else if(what==='den')menuScreen(2)});
  titleCleanup=stop;
- $('#r-ken').onclick=()=>menuScreen(3);
  if((BANK.tut||{}).garden)tutor('kennel');else tutor('garden');
 }
 
@@ -967,9 +959,10 @@ const TUT={
   ['#garden','The garden is bigger than the screen. Drag the grass to look around. The arrows at the edges show where there is more.'],
   ['#garden','Tap any animal to look it over: its stats, body parts, quirks and class. You can change its class from there. They enjoy the attention. I do not care either way.'],
   ['#cur','Your funds. £ is money, for upgrades later on. GM is Genetic Material, which pays for new recruits. You earn both on runs.'],
-  ['#r-rec','Strays turn up at the garden gate. Three arrive each day and you may keep one, for GM. Stars mean better stats: most have 1, some have 2, and 3 is rare. Only species you have met on a run will turn up.'],
-  ['#r-den','Records holds a file on every animal you own. Tap a file for the full dossier, or change its class: Brawler hits up close, Slinger throws from range, Stalker is a fast assassin and Quack heals.'],
-  ['#r-run','When you are ready, go through the back door to the war room and pick a squad. The door in the garden works too.']],
+  ['#garden','Strays turn up at the Free Food gate at the bottom of the garden. Tap it. Three arrive each day and you may keep one, for GM. Sleep until tomorrow to bring a new three. Stars mean better stats: most have 1, some have 2, and 3 is rare. Only species you have met on a run will turn up.'],
+  ['#garden','Tap the rest home for Records, which holds a file on every animal you own. Tap a file for the full dossier, or change its class: Brawler hits up close, Slinger throws from range, Stalker is a fast assassin and Quack heals.'],
+  ['#garden','When you are ready, tap my house to go through the back door to the war room and pick a squad.'],
+  ['#r-sleep','If the garden is empty or you want new strays, sleep until tomorrow. The game saves itself as you go.']],
  kennel:[['#garden','The old dog kennel has been repurposed. Drag an animal onto it, then drag a second one on, and you get a report on the pair: the odds of offspring, the risk of bad mutations, the cost, and which body parts the young could inherit. It needs one male and one female. Pay the Genetic Material, give them a little while, and with luck a new animal joins the garden.']],
  squad:[['#cards .card','Choose up to four animals for this run. Use the button on each card to put it in the squad or leave it at home.'],
   ['#cards .clsgrid','Every animal needs a class. Brawler is melee, Slinger is ranged, Stalker is a fast assassin and Quack heals, buffs and debuffs. A class boosts certain stats and adds its own moves. A ★ marks the class a species is naturally good at, worth one extra point.'],
