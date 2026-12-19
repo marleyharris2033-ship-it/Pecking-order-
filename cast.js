@@ -9,6 +9,8 @@ Object.assign(roster,{Raccoon:[5,4,4,5,5,4,3,6,4],Goose:[6,5,5,6,6,5,4,7,5],Newt
 const extraOptions=[['Ring tail','Goose plume','Paddle','White brush'],['Dark boots','Webbed','Splayed','Black socks'],newcomers,['Graspers','Goose wings','Splayed','Black socks'],['Cups','Crown','Crest','Black tips'],newcomers,['Shifty','Furious','Goggle','Side-eye'],['Ash','Ivory','Lagoon','Russet'],['Bandit','Scallop','Gold spots','Bib']]
 extraOptions.forEach((a,j)=>options[j].push(...a))
 coats.push(['#9e9297','#5b5265'],['#fff6d9','#bcb2bc'],['#3bb8a6','#19677c'],['#ec6934','#ac3738'])
+// Two more natural coats on the game palette (olive newts, dark brown dogs, rats, cats, geese): coat 10 Moss, 11 Mud
+coats.push(['#4fa04a','#2b6b45'],['#9c6a43','#6b3f2f']);options[7].push('Moss','Mud')
 for(let name of newcomers){presets.push(roster[name]);titles.push(name)}
  const clips=['Idle','Move','Attack','Special','Hurt','Faint'],emotes=['Idle','Plot','Laugh','Order','Shock','Sulking']
 function sprite(g,row=0,t=0,form='',only=-1){
