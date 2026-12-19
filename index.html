@@ -14,32 +14,31 @@
 <meta name="apple-mobile-web-app-title" content="Reign of Error">
 <meta name="theme-color" content="#120e21">
 <meta name="claude:search" content="A playable prototype of Reign of Error, a turn-based grid tactics roguelite in pixel art. A smug genius cat sends a squad of lab animals (a stray dog, an alley cat, a rat and a pigeon flock) through four fights in an overgrown suburb, ending with a boss house cat. Players move animals on a grid, use species and class abilities, eat downed enemies, set barbecues on fire and pick mutations between fights.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'Press Start 2P';src:url('art-bible/fonts/PressStart2P-Regular.ttf') format('truetype');font-display:block}
 :root{color-scheme:light dark;--bg:light-dark(#f4e9d0,#1b1424);--ink:light-dark(#2a1838,#f4e9d0);--card:light-dark(#fff8e6,#2a2035);--line:light-dark(#d4c196,#4a3b58);--soft:light-dark(#6b5a78,#b9a8c8);--red:#c8322b;--gold:#e2b23a;--foe:#b8463a;--ally:#3d7fb0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:8px/1.7 'Press Start 2P',monospace;overflow-x:clip;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit}
-.px{font-family:'Pixelify Sans',system-ui,sans-serif}
+.px{font-family:'Press Start 2P',monospace}
 #app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
 #top{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--ink);color:var(--bg)}
-#top b{font-family:'Pixelify Sans',sans-serif;font-size:17px;letter-spacing:.5px}
-#top .where{flex:1;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#top .cur{font-family:'Pixelify Sans',sans-serif;font-size:15px;white-space:nowrap}
-#top button{background:transparent;border:1.5px solid currentColor;border-radius:6px;padding:2px 7px;font-size:12px;min-height:28px;cursor:pointer}
+#top b{font-family:'Press Start 2P',monospace;font-size:9px;letter-spacing:.5px}
+#top .where{flex:1;font-size:8px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .cur{font-family:'Press Start 2P',monospace;font-size:8px;white-space:nowrap}
+#top button{background:transparent;border:1.5px solid currentColor;border-radius:6px;padding:2px 7px;font-size:8px;min-height:28px;cursor:pointer}
 #screen{flex:1;display:flex;flex-direction:column}
 .pad{padding:16px}
-h1{font-family:'Pixelify Sans',sans-serif;font-size:48px;line-height:1.05;margin:6px 0 4px;color:var(--ink)}
-h2{font-family:'Pixelify Sans',sans-serif;font-size:28px;line-height:1.1;margin:4px 0 8px}
+h1{font-family:'Press Start 2P',monospace;font-size:26px;line-height:1.55;margin:6px 0 4px;color:var(--ink)}
+h2{font-family:'Press Start 2P',monospace;font-size:15px;line-height:1.4;margin:4px 0 8px}
 p{margin:6px 0}
-.muted{color:var(--soft);font-size:13px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--red);color:#fff8e6;font-family:'Pixelify Sans',sans-serif;font-size:19px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.muted{color:var(--soft);font-size:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:10px;border:2px solid var(--ink);background:var(--red);color:#fff8e6;font-family:'Press Start 2P',monospace;font-size:10px;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .btn.alt{background:var(--card);color:var(--ink)}
 .btn:focus-visible,.ab:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);width:100%}
+input[type=text]{font:11px 'Press Start 2P',monospace;padding:10px 12px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);width:100%}
 .hero{background:var(--red);color:#fff8e6;padding:18px 16px 8px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .hero h1{color:#fff8e6;margin-top:4px}
 .hero canvas{image-rendering:pixelated}
@@ -50,30 +49,30 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 .card{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;position:relative;cursor:pointer;text-align:left;display:block;width:100%}
 .card.on{border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
 .card.off{opacity:.45}
-.card .nm{font-family:'Pixelify Sans',sans-serif;font-size:17px;line-height:1.1}
-.card .sp{font-size:12px;color:var(--soft)}
+.card .nm{font-family:'Press Start 2P',monospace;font-size:9px;line-height:1.4}
+.card .sp{font-size:8px;color:var(--soft)}
 .card canvas{width:52px;height:52px;image-rendering:pixelated;position:absolute;top:6px;right:6px}
 .card .nm,.card .sp{padding-right:50px}
-.stats{display:grid;grid-template-columns:repeat(3,auto);gap:0 8px;font-size:12px;margin-top:4px;clear:both}
-.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:20px;background:var(--line);margin:3px 3px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,auto);gap:0 8px;font-size:8px;margin-top:4px;clear:both}
+.tag{display:inline-block;font-size:8px;padding:1px 6px;border-radius:20px;background:var(--line);margin:3px 3px 0 0}
 .tag.m{background:var(--gold);color:#2a1838}
 .cards.one{grid-template-columns:minmax(0,1fr)}
 .ctl{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
-.ctl label{font-size:12px;color:var(--soft)}
-.ctl select{flex:1;min-width:150px;font:16px system-ui,sans-serif;min-height:44px;border-radius:9px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:4px 8px}
+.ctl label{font-size:8px;color:var(--soft)}
+.ctl select{flex:1;min-width:150px;font:9px 'Press Start 2P',monospace;min-height:44px;border-radius:9px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:4px 8px}
 .ctl .tog{min-height:44px;padding:4px 12px}
 .card.off .tog{background:var(--line)}
-.stars{color:#c8901a;letter-spacing:1px;font-family:system-ui,sans-serif;font-size:14px}
-.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.room{text-align:left;min-height:84px;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}.room b{font-family:'Pixelify Sans',sans-serif;font-size:19px;display:block}.room small{color:var(--soft);font-size:12.5px;display:block;line-height:1.3}.room.main{grid-column:1/-1;background:var(--red);color:#fff8e6}.room.main small{color:#ffe1d6}.room:disabled{opacity:.5;box-shadow:none;cursor:default;border-style:dashed}
-.back{background:none;border:0;color:var(--soft);font-size:14px;min-height:40px;padding:0;cursor:pointer;text-decoration:underline}
-.clsline{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:3px}.clsline b{font-family:'Pixelify Sans',sans-serif;font-size:15px}.clsline span{color:var(--soft);font-size:12px}
-.clsline.big{align-items:flex-start;margin-top:10px}.clsline.big b{font-size:17px}.clsline.big .muted b{font-family:inherit;font-size:13px;color:var(--ink)}
+.stars{color:#c8901a;letter-spacing:1px;font-family:'Press Start 2P',monospace;font-size:8px}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.room{text-align:left;min-height:84px;padding:10px;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--ink)}.room b{font-family:'Press Start 2P',monospace;font-size:10px;display:block}.room small{color:var(--soft);font-size:8px;display:block;line-height:1.55}.room.main{grid-column:1/-1;background:var(--red);color:#fff8e6}.room.main small{color:#ffe1d6}.room:disabled{opacity:.5;box-shadow:none;cursor:default;border-style:dashed}
+.back{background:none;border:0;color:var(--soft);font-size:8px;min-height:40px;padding:0;cursor:pointer;text-decoration:underline}
+.clsline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:8px;margin-top:3px}.clsline b{font-family:'Press Start 2P',monospace;font-size:8px}.clsline span{color:var(--soft);font-size:8px}
+.clsline.big{align-items:flex-start;margin-top:10px}.clsline.big b{font-size:9px}.clsline.big .muted b{font-family:inherit;font-size:8px;color:var(--ink)}
 .clsgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
 .clsb{display:flex;gap:6px;align-items:flex-start;text-align:left;min-height:44px;padding:6px;border-radius:9px;border:2px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink)}
-.clsb b{font-family:'Pixelify Sans',sans-serif;font-size:15px;color:var(--c);display:block;line-height:1.1}.clsb small{display:block;font-size:11px;color:var(--soft);line-height:1.25}
+.clsb b{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--c);display:block;line-height:1.4}.clsb small{display:block;font-size:8px;color:var(--soft);line-height:1.5}
 .clsb.sel{border-color:var(--c);box-shadow:inset 0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card))}
-.pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pool .ab{padding:4px 2px 6px;font-size:13px}.pool canvas{width:44px;height:44px;image-rendering:pixelated;display:block;margin:0 auto}
-.parts{font-size:12.5px;margin-top:8px}.parts summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--soft);font-weight:600}
+.pool{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pool .ab{padding:4px 2px 6px;font-size:8px}.pool canvas{width:44px;height:44px;image-rendering:pixelated;display:block;margin:0 auto}
+.parts{font-size:8px;margin-top:8px}.parts summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--soft);font-weight:600}
 .parts div{padding:3px 0;border-top:1px solid var(--line)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 /* battle */
@@ -82,35 +81,35 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 #queue .q.e{border-color:var(--foe);background:light-dark(#f6dcd6,#43262a)}
 #queue .q.now{width:42px;height:42px;border-width:3px;border-color:var(--gold)}
 #queue .q img{width:100%;height:100%;image-rendering:pixelated}
-#queue .sep{flex:none;align-self:center;font-size:10px;color:var(--soft);padding:0 3px;writing-mode:vertical-rl}
+#queue .sep{flex:none;align-self:center;font-size:8px;color:var(--soft);padding:0 3px;writing-mode:vertical-rl}
 #intro{position:relative}
 #tapgate{position:absolute;inset:0;z-index:5;border:0;margin:0;padding:0 0 18vh;background:rgba(17,14,34,.55);display:flex;align-items:flex-end;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#tapgate span{font:700 26px 'Pixelify Sans',system-ui;color:#fff4bb;background:#2e193a;border:3px solid #fff4bb;border-radius:12px;padding:12px 22px;animation:tapgate 1.1s ease-in-out infinite alternate}
+#tapgate span{font:14px 'Press Start 2P',monospace;color:#fff4bb;background:#2e193a;border:3px solid #fff4bb;border-radius:12px;padding:12px 22px;animation:tapgate 1.1s ease-in-out infinite alternate}
 @keyframes tapgate{to{transform:scale(1.07)}}
 #boardwrap{position:relative;background:#1c1430;display:flex;justify-content:center}
 #board{touch-action:none;display:block}
 #zoom{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:6px}
-#zoom button{width:38px;height:38px;border-radius:10px;border:2px solid #1a1020;background:rgba(46,25,58,.85);color:#fff4bb;font:bold 20px system-ui;padding:0;line-height:1}
+#zoom button{width:38px;height:38px;border-radius:10px;border:2px solid #1a1020;background:rgba(46,25,58,.85);color:#fff4bb;font:11px 'Press Start 2P',monospace;padding:0;line-height:1}
 #board{display:block;touch-action:none;image-rendering:pixelated}
 #garden{display:block;width:100%;height:auto;touch-action:none;image-rendering:pixelated;border-radius:10px;background:#120e21}
 #onyx{display:flex;align-items:center;gap:6px;padding:5px 8px 0;min-height:56px}
 #onyx .say{opacity:.45;transition:opacity .25s}
 #onyx.show .say{opacity:1}
 #onyx canvas{width:48px;height:48px;image-rendering:pixelated;flex:none}
-#onyx .say{flex:1;background:#fff8e6;color:#2a1838;border:2px solid #2a1838;border-radius:10px 10px 10px 2px;padding:5px 9px;font-size:13.5px;line-height:1.3;box-shadow:0 2px 0 #2a1838}
-#onyx .say b{font-family:'Pixelify Sans',sans-serif;color:#c8322b}
+#onyx .say{flex:1;background:#fff8e6;color:#2a1838;border:2px solid #2a1838;border-radius:10px 10px 10px 2px;padding:5px 9px;font-size:8px;line-height:1.55;box-shadow:0 2px 0 #2a1838}
+#onyx .say b{font-family:'Press Start 2P',monospace;color:#c8322b}
 #panel{padding:8px 8px 12px;background:var(--bg)}
 #ucard{display:flex;gap:8px;align-items:center;min-height:52px}
 #ucard canvas{width:46px;height:46px;image-rendering:pixelated;flex:none;border-radius:8px;background:var(--card);border:2px solid var(--line)}
-#ucard .nm{font-family:'Pixelify Sans',sans-serif;font-size:16px;line-height:1.1}
-#ucard .sub{font-size:11.5px;color:var(--soft);line-height:1.25}
+#ucard .nm{font-family:'Press Start 2P',monospace;font-size:9px;line-height:1.4}
+#ucard .sub{font-size:8px;color:var(--soft);line-height:1.5}
 .hp{height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:3px}
 .hp i{display:block;height:100%;background:#4caf50}
 .warn{color:var(--red);font-weight:600}
-#log{font-size:12.5px;min-height:18px;margin:5px 2px;color:var(--soft)}
+#log{font-size:8px;min-height:18px;margin:5px 2px;color:var(--soft)}
 #btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.ab{min-height:46px;border-radius:9px;border:2px solid var(--ink);background:var(--card);font-family:'Pixelify Sans',sans-serif;font-size:15px;line-height:1.05;padding:4px;cursor:pointer;color:var(--ink)}
-.ab small{display:block;font-family:system-ui,sans-serif;font-size:10.5px;color:var(--soft)}
+.ab{min-height:46px;border-radius:9px;border:2px solid var(--ink);background:var(--card);font-family:'Press Start 2P',monospace;font-size:8px;line-height:1.55;padding:4px;cursor:pointer;color:var(--ink)}
+.ab small{display:block;font-family:'Press Start 2P',monospace;font-size:8px;color:var(--soft)}
 .ab.sel{background:var(--gold);color:#2a1838}
 .ab.sel small{color:#2a1838}
 .ab.end{background:var(--red);color:#fff8e6}
@@ -119,10 +118,10 @@ input[type=text]{font:20px 'Pixelify Sans',sans-serif;padding:10px 12px;border-r
 .node{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card)}
 .node.done{opacity:.5}
 .node.cur{border-color:var(--red);box-shadow:0 3px 0 var(--red)}
-#routemap .stop{cursor:pointer;opacity:.55}#routemap .stop.can,#routemap .stop.was{opacity:1}#routemap .stop.can circle{stroke:#ffd23a;stroke-width:4}#routemap .stop.sel circle{stroke:#fff;stroke-width:5;filter:drop-shadow(0 0 4px #c8322b)}#routemap text{pointer-events:none;font-family:system-ui}
-.legend{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;font-size:13px}.legend i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff4bb;font-style:normal;font-size:12px;margin-right:4px}
-.node .n{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:'Pixelify Sans',sans-serif;flex:none}
-#err{position:fixed;left:0;right:0;bottom:0;background:#900;color:#fff;font:12px monospace;padding:6px;display:none;z-index:9;white-space:pre-wrap}
+#routemap .stop{cursor:pointer;opacity:.55}#routemap .stop.can,#routemap .stop.was{opacity:1}#routemap .stop.can circle{stroke:#ffd23a;stroke-width:4}#routemap .stop.sel circle{stroke:#fff;stroke-width:5;filter:drop-shadow(0 0 4px #c8322b)}#routemap text{pointer-events:none;font-family:'Press Start 2P',monospace}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;font-size:8px}.legend i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff4bb;font-style:normal;font-size:8px;margin-right:4px}
+.node .n{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;flex:none}
+#err{position:fixed;left:0;right:0;bottom:0;background:#900;color:#fff;font:8px monospace;padding:6px;display:none;z-index:9;white-space:pre-wrap}
 @media (prefers-reduced-motion:reduce){#onyx{transition:none}}
 </style>
 <link rel="stylesheet" href="title.css">
@@ -799,12 +798,12 @@ function gardenScene(cv,pick){
  const actors=BANK.den.map(a=>{const[x,y]=near();return{a,x,y,tx:x,ty:y,wait:Math.random()*3000,flip:Math.random()<.5,react:-1e9}});
  BANK.retired.slice(-6).forEach((a,k)=>actors.push({a,x:[14,18.3,12.6,18.3,15.4,18.3][k],y:[5.2,2.6,5.2,1.4,5.2,3.8][k],retired:true,flip:k%2===0,react:-1e9}));
  const SPOTS=[{id:'kennel',x:KU-104,y:KV-180,w:208,h:226,label:''},{id:'run',x:HU-104,y:HV-180,w:208,h:226,label:'WAR ROOM',lx:HU-44,ly:HV+62},{id:'rec',x:GU-70,y:GV-130,w:140,h:160,label:BANK.offers.taken?'':'NEW STRAYS!',lx:GU,ly:GV-128},{id:'den',x:RU-104,y:RV-140,w:208,h:190,label:''}];
- const PX='"Pixelify Sans",monospace',UI='system-ui,-apple-system,"Segoe UI",sans-serif';
+ const PX='"Press Start 2P",monospace',UI=PX;
  /* signs are little cream boards with an ink border and a pointer; names are outlined pixel text with no box, so they don't cover the animals */
- const tag=(s,x,y,hot)=>{g.font='700 15px '+PX;g.textAlign='center';const w=(Math.ceil(g.measureText(s).width)+17)&~1;x=Math.round(Math.max(w/2+2,Math.min(W-w/2-2,x)));const l=x-w/2,t=y-17;
+ const tag=(s,x,y,hot)=>{g.font='10px '+PX;g.textAlign='center';const w=(Math.ceil(g.measureText(s).width)+17)&~1;x=Math.round(Math.max(w/2+2,Math.min(W-w/2-2,x)));const l=x-w/2,t=y-17;
   g.fillStyle='#301832';g.fillRect(l-2,t-2,w+4,26);g.fillRect(x-5,t+24,10,2);g.fillRect(x-3,t+26,6,2);g.fillRect(x-1,t+28,2,2);
   g.fillStyle=hot?'#c8322b':'#fff4bb';g.fillRect(l,t,w,22);g.fillStyle=hot?'#8f1f2b':'#e8c98a';g.fillRect(l,t+20,w,2);g.fillStyle=hot?'#fff4bb':'#301832';g.fillText(s,x,y)};
- const nameTag=(s,x,y,col)=>{g.font='600 16px '+PX;g.textAlign='center';const w=g.measureText(s).width;x=Math.round(Math.max(w/2+4,Math.min(W-w/2-4,x)));g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#301832';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)};
+ const nameTag=(s,x,y,col)=>{g.font='10px '+PX;g.textAlign='center';const w=g.measureText(s).width;x=Math.round(Math.max(w/2+4,Math.min(W-w/2-4,x)));g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#301832';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)};
  let last=performance.now(),raf2=0,dead=false,toast=null;
  const kennel=[];let rock=-1e9,drag=null;const KSLOT=[[1.1,9.4],[2.5,9.4]];
  const overKennel=(u,v)=>u>=KU-104&&u<KU+104&&v>=KV-180&&v<KV+70;
@@ -814,9 +813,9 @@ function gardenScene(cv,pick){
  function kennelLabels(now){const left=busy?busy.until-Date.now():0;const rocking=now-rock<1500||!!busy;
   // the sign Marley asked for, on a board over the roof
   g.save();g.translate(KU-106,KV-198);g.fillStyle='#301832';g.fillRect(0,0,212,46);g.fillStyle='#f3d9a4';g.fillRect(2,2,208,42);g.fillStyle='#c8322b';g.fillRect(2,2,208,3);
-  g.font='700 15px '+PX;g.textAlign='center';g.fillStyle='#301832';g.fillText("IF THE KENNEL'S ROCKIN'",106,21);g.fillStyle='#c8322b';g.fillText("♥ DON'T COME KNOCKIN' ♥",106,38);g.restore();
+  g.font='8px '+PX;g.textAlign='center';g.fillStyle='#301832';g.fillText("IF THE KENNEL'S ROCKIN'",106,21);g.fillStyle='#c8322b';g.fillText("♥ DON'T COME KNOCKIN' ♥",106,38);g.restore();
   if(busy){const t=Math.max(0,Math.ceil(left/1000));tag('BUSY '+(t/60|0)+':'+String(t%60).padStart(2,'0'),KU,KV+70,true)}
-  if(rocking)for(let j=0;j<5;j++){const z=(now/8+j*37)%110;g.fillStyle='#ff614b';g.font='700 16px '+PX;g.fillText('♥',KU-44+j*22,KV-70-z)}
+  if(rocking)for(let j=0;j<5;j++){const z=(now/8+j*37)%110;g.fillStyle='#ff614b';g.font='10px '+PX;g.fillText('♥',KU-44+j*22,KV-70-z)}
   if(kennel.length===1&&!drag)tag('DRAG A PARTNER HERE',KU,KV+94,true)}
  let busy=null;
  if(BANK.kennel){if(BANK.kennel.until>Date.now()){busy=BANK.kennel;actors.forEach(o=>{if(busy.ids.includes(o.a.name)&&kennel.length<2){o.inK=o.inside=true;kennel.push(o)}})}else{setTimeout(()=>{if(!dead)pick('done')},300)}}
@@ -828,7 +827,7 @@ function gardenScene(cv,pick){
   if(o===drag){row=4;fr=2}
   g.fillStyle='rgba(18,14,33,.29)';g.beginPath();g.ellipse(u+2,v+2,15,7,0,0,7);g.fill();
   if(L){const m=L.m,k=(L.flock?.75:1)*1.5;g.save();g.translate(u,v);g.scale(o.flip?-k:k,k);if(o.retired)g.globalAlpha=.85;g.drawImage(L.img,fr*m.w,row*m.h,m.w,m.h,-m.cx,-m.gy,m.w,m.h);g.restore()}
-  g.font='700 16px '+PX;g.textAlign='center';
+  g.font='10px '+PX;g.textAlign='center';
   if(o.retired&&now%2400<1200){g.fillStyle='#fff';g.fillText('z',u+16,v-40)}
   if(o.a.feral&&now%900<450){g.fillStyle='#ff5941';g.fillText('!',u,v-54)}
   if(rt<900){g.fillStyle='#ff614b';g.fillText(o.a.feral?'✶':'♥',u,v-54-rt/40)}}
@@ -846,7 +845,7 @@ function gardenScene(cv,pick){
    st(g,p.loop?p.loop+Math.floor(now/240)%4:p.k,u,v)});
   kennelLabels(now);
   SPOTS.forEach(s=>s.label&&tag(s.label,s.lx,s.ly,s.id==='rec'&&!BANK.offers.taken));
-  {const placed=[];g.font='600 16px '+PX;actors.filter(o=>!o.inside).map(o=>({o,p:iso(o.x,o.y)})).sort((p,q)=>p.p[1]-q.p[1]).forEach(({o,p})=>{const w=g.measureText(o.a.name).width+10;let x=Math.max(w/2+1,Math.min(W-w/2-1,p[0])),y=p[1]+21;for(let k=0;k<4&&placed.some(r=>Math.abs(r.x-x)<(r.w+w)/2&&Math.abs(r.y-y)<17);k++)y+=17;placed.push({x,y,w});nameTag(o.a.name,x,y,o===drag?'#ffd23a':o.a.feral?'#ff8a75':o.retired?'#cfaacd':'#fff4bb')})}
+  {const placed=[];g.font='10px '+PX;actors.filter(o=>!o.inside).map(o=>({o,p:iso(o.x,o.y)})).sort((p,q)=>p.p[1]-q.p[1]).forEach(({o,p})=>{const w=g.measureText(o.a.name).width+10;let x=Math.max(w/2+1,Math.min(W-w/2-1,p[0])),y=p[1]+21;for(let k=0;k<4&&placed.some(r=>Math.abs(r.x-x)<(r.w+w)/2&&Math.abs(r.y-y)<17);k++)y+=17;placed.push({x,y,w});nameTag(o.a.name,x,y,o===drag?'#ffd23a':o.a.feral?'#ff8a75':o.retired?'#cfaacd':'#fff4bb')})}
   if(toast&&now<toast.until)tag(toast.s,toast.x,toast.y);
   /* fixed to the screen: arrows where there is more garden, and a hint until the first drag */
   g.setTransform(S,0,0,S,0,0);g.fillStyle='rgba(255,244,187,.75)';const tri=(x,y,dx,dy)=>{g.beginPath();g.moveTo(x+dx*11,y+dy*11);g.lineTo(x-dy*11-dx*3,y+dx*11-dy*3);g.lineTo(x+dy*11-dx*3,y-dx*11-dy*3);g.fill()};
@@ -898,7 +897,7 @@ function pairSheet(pair,after,start){
  const[a,b]=pair,dlg=$('#petsheet'),ta=TR(a),tb=TR(b);const{same,grp,ga,gb,ok,odds,bad,cost,ms,first}=breedOdds(a,b);const can=BANK.gm>=cost;
  const slots=ta.parts.map((p,i)=>{const q=tb.parts[i];return `<div><b>${p[0]}:</b> ${p[1]===q[1]?esc(p[1]):esc(p[1])+' <i>or</i> '+esc(q[1])}</div>`}).join('');
  const sx=x=>x.sex==='M'?'♂':'♀';
- dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm" style="font-size:20px;text-align:center">Kennel report</div>
+ dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm" style="font-size:11px;text-align:center">Kennel report</div>
  <div class="pairrow"><div id="pr0"></div><div class="heart">${ok?'♥':'✕'}</div><div id="pr1"></div></div>
  <div class="pairnames"><span>${esc(a.name)} ${sx(a)}</span><span>${esc(b.name)} ${sx(b)}</span></div>
  ${ok?`<div class="oddsrow"><div><b>${odds}%</b><small>chance of offspring</small></div><div><b>${bad}%</b><small>bad mutation risk</small></div><div><b>${Math.round(ms/1000)}s</b><small>time in the kennel</small></div></div>
@@ -918,9 +917,9 @@ function pairSheet(pair,after,start){
 }
 function bornSheet(r){const dlg=$('#petsheet'),k=r.kid;const names=r.pa.filter(Boolean).map(a=>esc(a.name)).join(' and ');
  if(k){const badm=k.muts.map(id=>MUT.find(m=>m.id===id)).filter(m=>m&&m.bad);
-  dlg.innerHTML=`<div class="card on" style="cursor:default" id="psc"><div class="nm" style="font-size:20px">A new arrival</div><p style="margin:4px 0 8px"><b class="px">${esc(CAT)}:</b> ${esc(badm.length?'It lives. It is also wrong, in at least one measurable way. Welcome, '+k.name+'.':pick(['Behold, '+k.name+'. Mine. I did this. They helped a little.','It has the correct number of most things. Welcome, '+k.name+'.','Another soldier for the cause. Do stop licking that, '+k.name+'.']))}</p><p class="muted" style="margin:0 0 8px">Offspring of ${names}. It has joined the garden.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
+  dlg.innerHTML=`<div class="card on" style="cursor:default" id="psc"><div class="nm" style="font-size:11px">A new arrival</div><p style="margin:4px 0 8px"><b class="px">${esc(CAT)}:</b> ${esc(badm.length?'It lives. It is also wrong, in at least one measurable way. Welcome, '+k.name+'.':pick(['Behold, '+k.name+'. Mine. I did this. They helped a little.','It has the correct number of most things. Welcome, '+k.name+'.','Another soldier for the cause. Do stop licking that, '+k.name+'.']))}</p><p class="muted" style="margin:0 0 8px">Offspring of ${names}. It has joined the garden.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
   const d=$('#psc');d.appendChild(spriteCanvas(k));d.insertAdjacentHTML('beforeend',animalCard(k,`${dossierHTML(k,false)}${geneticsHTML(k)}${partsHTML(k.g)}`))}
- else dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm" style="font-size:20px">No offspring this time</div><p style="margin:4px 0 0"><b class="px">${esc(CAT)}:</b> ${esc(pick(['All that rocking, and nothing to show for it. I want my Genetic Material back.','No offspring. They assure me they tried. I have my doubts.','A complete waste of a kennel. Try again, and this time mean it.']))}</p><p class="muted" style="margin:8px 0 0">No offspring this time. ${names} had a ${r.odds}% chance and it did not come off. The Genetic Material is spent. You can try the same pair again.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
+ else dlg.innerHTML=`<div class="card on" style="cursor:default"><div class="nm" style="font-size:11px">No offspring this time</div><p style="margin:4px 0 0"><b class="px">${esc(CAT)}:</b> ${esc(pick(['All that rocking, and nothing to show for it. I want my Genetic Material back.','No offspring. They assure me they tried. I have my doubts.','A complete waste of a kennel. Try again, and this time mean it.']))}</p><p class="muted" style="margin:8px 0 0">No offspring this time. ${names} had a ${r.odds}% chance and it did not come off. The Genetic Material is spent. You can try the same pair again.</p></div><button type="button" class="btn" id="psx" style="margin-top:12px">Back to the garden</button>`;
  $('#psx').onclick=()=>dlg.close();openSheet(dlg)}
 let lastPerv='';
 function onyxSays(t,perv){if(perv)lastPerv=t;const el=$('#hosay');if(!el)return;el.textContent=t;const n=el.closest('.node');n.classList.remove('jolt');void n.offsetWidth;n.classList.add('jolt');const r=n.getBoundingClientRect();if(r.top<44||r.bottom>innerHeight)n.scrollIntoView({block:'nearest'})}
@@ -1005,8 +1004,8 @@ function denScreen(){
  ensureDen();
  scr(`<div class="pad">${backBtn()}<h2>All animals</h2><p class="muted">Every animal you own lives in the garden between runs. Survivors come back as veterans and can run three times in total, with a rising risk of going feral. Animals that fall, or finish their third run, retire to breed. You can change an animal's class here.</p>
  <div class="cards one" id="cards"></div>
- <h2 style="font-size:22px;margin-top:20px">Retired</h2>${BANK.retired.length?'<p class="muted">Waiting for the breeding pens.</p>':'<p class="muted">Nobody yet. Give it time.</p>'}<div class="cards" id="ret"></div>
- <h2 style="font-size:22px;margin-top:20px">Classes</h2>${Object.keys(CL).map(k=>`<div class="clsline big" style="color:${CL[k].col}">${clsIcon(k,26)}<div><b>${CL[k].n}</b> <span>${CL[k].role}</span><div class="muted">${boosts(k)}. ${CL[k].blurb} ${CL[k].abs.map(x=>'<b>'+AB[x].n+':</b> '+AB[x].d).join(' ')}</div></div></div>`).join('')}</div>`);
+ <h2 style="font-size:12px;margin-top:20px">Retired</h2>${BANK.retired.length?'<p class="muted">Waiting for the breeding pens.</p>':'<p class="muted">Nobody yet. Give it time.</p>'}<div class="cards" id="ret"></div>
+ <h2 style="font-size:12px;margin-top:20px">Classes</h2>${Object.keys(CL).map(k=>`<div class="clsline big" style="color:${CL[k].col}">${clsIcon(k,26)}<div><b>${CL[k].n}</b> <span>${CL[k].role}</span><div class="muted">${boosts(k)}. ${CL[k].blurb} ${CL[k].abs.map(x=>'<b>'+AB[x].n+':</b> '+AB[x].d).join(' ')}</div></div></div>`).join('')}</div>`);
  $('#back').onclick=homeScreen;
  BANK.den.filter(a=>a.runs<3).forEach(a=>{const d=document.createElement('div');const paint=()=>{d.className='card on';d.style.cursor='default';d.innerHTML='';d.appendChild(spriteCanvas(a));
    d.insertAdjacentHTML('beforeend',animalCard(a,`${a.runs?`<p class="muted" style="margin:4px 0 0">Next run carries a ${FERAL_RISK[a.runs]}% risk of going feral.</p>`:''}${clsPickerHTML(a)}${partsHTML(a.g)}`));
@@ -1133,7 +1132,7 @@ function eventScreen(nd){const ev=EVENTS.find(e=>e.id===nd.ev);
  ev.opts.forEach((o,k)=>{const ok=!o.need||o.need();const b=document.createElement('button');b.type='button';b.className='card'+(ok?' on':'');b.disabled=!ok;b.dataset.k=k;b.innerHTML=`<div class="nm">${esc(o.n)}</div><div class="sp">${esc(o.d)}${ok?'':' Not possible right now.'}</div>`;
   b.onclick=()=>{const r=o.do();if(typeof r==='string'){done(r);return}
    const it=r.supply,list=it.use==='revive'?RUN.team.filter(a=>a.dead):RUN.squad;header();$('#evopts').innerHTML=`<div class="node cur" style="align-items:flex-start"><div>${esc(r.text)} ${esc(it.d)}</div></div>`;
-   $('#pickA').innerHTML=`<h2 style="font-size:20px">Who gets the ${esc(it.n)}?</h2><div class="cards" id="pa"></div>`;
+   $('#pickA').innerHTML=`<h2 style="font-size:11px">Who gets the ${esc(it.n)}?</h2><div class="cards" id="pa"></div>`;
    list.forEach(a=>{const c=document.createElement('button');c.type='button';c.className='card on';c.appendChild(spriteCanvas(a));c.insertAdjacentHTML('beforeend',animalCard(a));c.onclick=()=>{useSupply(it,a);done(a.name+' gets the '+it.n+'.')};$('#pa').appendChild(c)})};
   $('#evopts').appendChild(b)})}
 function shopScreen(nd){
@@ -1149,11 +1148,11 @@ function shopScreen(nd){
    $('#stock').insertAdjacentHTML('beforeend','<p class="muted" style="margin:6px 0 0">Gear is worn for good: it stays on after the run. One slot per star.</p>');
    const b=document.createElement('button');b.type='button';b.className='card'+(can?' on':'');b.disabled=!can;b.dataset.id=it.id;b.id='gearbuy';b.innerHTML=`<div class="nm">${esc(it.n)} · £${it.price} <span class="tag m">Gear</span></div><div class="sp">${esc(it.d)}${nd.gearSold?' Sold.':!takers.length?' Nobody has a free gear slot.':RUN.pounds<it.price?' You cannot afford it.':''}</div>`;b.onclick=()=>wear(it,takers);$('#stock').appendChild(b)}
   $('#fight').onclick=()=>advance()};
- const wear=(it,list)=>{$('#pickA').innerHTML=`<h2 style="font-size:20px">Who wears the ${esc(it.n)}?</h2><div class="cards" id="pa"></div>`;
+ const wear=(it,list)=>{$('#pickA').innerHTML=`<h2 style="font-size:11px">Who wears the ${esc(it.n)}?</h2><div class="cards" id="pa"></div>`;
   list.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='card on';b.appendChild(spriteCanvas(a));b.insertAdjacentHTML('beforeend',animalCard(a,`<div class="muted">${gearFree(a)} of ${gearSlots(a)} gear ${gearSlots(a)===1?'slot':'slots'} free</div>`));b.onclick=()=>{RUN.pounds-=it.price;nd.gearSold=true;a.gear=(a.gear||[]).concat(it.id);header();paint(a.name+' is now wearing the '+it.n+'. It looks ridiculous. It is also an improvement.')};$('#pa').appendChild(b)});
   $('#pickA').scrollIntoView({behavior:'smooth'})};
  const who=it=>{const list=it.use==='revive'?RUN.team.filter(a=>a.dead):RUN.squad;
-  $('#pickA').innerHTML=`<h2 style="font-size:20px">Who gets the ${esc(it.n)}?</h2><div class="cards" id="pa"></div>`;
+  $('#pickA').innerHTML=`<h2 style="font-size:11px">Who gets the ${esc(it.n)}?</h2><div class="cards" id="pa"></div>`;
   list.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='card on';b.appendChild(spriteCanvas(a));b.insertAdjacentHTML('beforeend',animalCard(a));b.onclick=()=>{RUN.pounds-=it.price;nd.sold=(nd.sold||[]).concat(it.id);useSupply(it,a);header();paint(it.use==='revive'?a.name+' is upright again. Do try to stay that way.':it.use==='heal'?a.name+' has eaten the kebab. We do not discuss what was in it.':a.name+' is ready. The '+it.n+' wears off after one fight.')};$('#pa').appendChild(b)});
   $('#pickA').scrollIntoView({behavior:'smooth'})};
  paint()}
@@ -1167,11 +1166,11 @@ function routeScreen(){
  <div class="legend">${Object.keys(STOP).map(k=>`<span><i style="background:${STOP[k].col}">${STOP[k].icon}</i>${STOP[k].n}</span>`).join('')}</div></div>
  <div class="node cur" id="stopinfo" style="align-items:flex-start"></div>
  <div class="row"><button class="btn" id="fight" type="button">Send them in</button></div>
- <h2 style="margin-top:18px;font-size:20px">Squad</h2><div class="cards" id="sq"></div></div>`);
+ <h2 style="margin-top:18px;font-size:11px">Squad</h2><div class="cards" id="sq"></div></div>`);
  const info=nd=>{const st=STOP[nd.type];const loot=nd.type==='tough'?' Double loot.':'';
   const body=nd.type==='event'?'No telling what is here until you arrive. Could be good. Could be damp.':nd.type==='shop'?'No fight. Spend the £ from this run on supplies: '+nd.stock.map(id=>SUPPLY.find(x=>x.id===id).n).join(', ')+'.':nd.type==='rest'?'No fight. The whole squad heals to full, and nobody learns anything.':nd.visited?'Conquered.':`${nd.foes.map(z=>SP[z[0]].wild).join(', ')}.${loot}`;
   const line=nd.type==='event'?'I detect an opportunity. Or a smell. The two are often related.':nd.type==='shop'?'Commerce. The lowest form of conquest, but it has snacks.':nd.type==='rest'?'A shed with a biscuit tin in it. Five minutes. I am timing you.':nd.type==='tough'?'They have dug in here. More of them, and more for me when they lose.':nd.F.intro;
-  $('#stopinfo').innerHTML=`<div class="n" style="background:${st.col}">${st.icon}</div><div><div class="px" style="font-size:17px">${esc(nd.title)} · ${st.n}</div><div class="muted">${esc(body)}</div><div style="margin-top:6px"><b class="px">${esc(CAT)}:</b> ${esc(line)}</div></div>`;
+  $('#stopinfo').innerHTML=`<div class="n" style="background:${st.col}">${st.icon}</div><div><div class="px" style="font-size:9px">${esc(nd.title)} · ${st.n}</div><div class="muted">${esc(body)}</div><div style="margin-top:6px"><b class="px">${esc(CAT)}:</b> ${esc(line)}</div></div>`;
   document.querySelectorAll('#routemap .stop').forEach(g=>g.classList.toggle('sel',+g.dataset.r===nd.r&&+g.dataset.k===nd.k));
   const can=choices.includes(nd);$('#fight').disabled=!can;$('#fight').textContent=!can?(nd.visited?'Already done':'Not reachable from here'):nd.type==='rest'?'Rest here':nd.type==='shop'?'Go shopping':nd.type==='event'?'Go and look':'Send them in'};
  document.querySelectorAll('#routemap .stop').forEach(g=>g.onclick=()=>{sel=rows[+g.dataset.r][+g.dataset.k];info(sel)});
@@ -1189,7 +1188,7 @@ function rewardScreen(){
  opts.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='card on';b.innerHTML=`<div class="nm">${esc(m.n)}</div><div class="sp">${esc(m.d)}</div>`;b.onclick=()=>pickAnimal(m);$('#muts').appendChild(b)});
  const h=document.createElement('button');h.type='button';h.className='card';h.innerHTML=`<div class="nm">Field snacks instead</div><div class="sp">Skip the mutation and heal the whole squad to full. Coward's choice.</div>`;h.onclick=()=>{RUN.squad.forEach(a=>a.hpNow=baseStats(a).hp);advance()};$('#muts').appendChild(h);
  tutor('reward');
- function pickAnimal(m){$('#pickA').innerHTML=`<h2 style="font-size:20px">Who gets ${esc(m.n)}?</h2><div class="cards" id="pa"></div>`;
+ function pickAnimal(m){$('#pickA').innerHTML=`<h2 style="font-size:11px">Who gets ${esc(m.n)}?</h2><div class="cards" id="pa"></div>`;
   RUN.squad.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='card on';b.appendChild(spriteCanvas(a));b.insertAdjacentHTML('beforeend',animalCard(a));b.onclick=()=>{const before=baseStats(a).hp;a.muts.push(m.id);if(m.flag)a.flags[m.flag]=true;if(m.cash){RUN.pounds+=m.cash}const after=baseStats(a).hp;a.hpNow=Math.max(1,Math.min(after,a.hpNow+(after-before)));advance()};$('#pa').appendChild(b)});
   $('#pickA').scrollIntoView({behavior:'smooth'})}
 }
@@ -1347,7 +1346,7 @@ function draw(now){
  for(const u of B.units){if(u.dead&&!(u.fade>0))continue;u.dx+=(u.x-u.dx)*.3;u.dy+=(u.y-u.dy)*.3;u.lx*=.8;u.ly*=.8;items.push({d:u.dx+u.dy+.2,f:()=>drawUnit(u,now)})}
  items.sort((a,b)=>a.d-b.d);for(const it of items)it.f();
  for(let i=B.fx.length-1;i>=0;i--){const f=B.fx[i];f.life--;if(f.life<=0){B.fx.splice(i,1);continue}
-  if(f.text){f.y-=.6;ctx.font=`bold ${f.size||Math.round(TS*.36)}px 'Pixelify Sans',system-ui`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.col;ctx.fillText(f.text,f.x,f.y)}
+  if(f.text){f.y-=.6;ctx.font=`${Math.round((f.size||TS*.36)*.62)}px 'Press Start 2P',monospace`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.col;ctx.fillText(f.text,f.x,f.y)}
   else{f.x+=f.vx;f.y+=f.vy;f.vy+=f.g??.25;ctx.fillStyle=f.col;ctx.fillRect(f.x,f.y,f.s,f.s)}}
  ctx.setTransform(1,0,0,1,0,0);
  const oc=document.getElementById('oc');if(oc){let fr=clipFrame(B.onyxRow===0?0:1,now-B.onyxT);if(B.onyxRow!==0&&now-B.onyxT>3600){B.onyxRow=0}const key2=B.onyxRow+'_'+(B.onyxRow===0?fr:Math.floor((now-B.onyxT)/130)%6);if(oc._k!==key2){oc._k=key2;portrait(oc,'Onyx','onyx',B.onyxRow,B.onyxRow===0?fr:Math.floor((now-B.onyxT)/130)%6)}}
@@ -1366,7 +1365,7 @@ function drawUnit(u,now){
  const hw=TS*.7,hx=cx-hw/2,hy=by+3;ctx.fillStyle=INK;ctx.fillRect(hx-1,hy-1,hw+2,6);ctx.fillStyle='#4a2a3a';ctx.fillRect(hx,hy,hw,4);ctx.fillStyle=u.side==='p'?'#5fd16a':'#ff5a46';ctx.fillRect(hx,hy,hw*Math.max(0,u.hp)/u.s.hp,4);
  if(u.cls){const bx=hx-TS*.1,byy=hy+1,r=TS*.13;ctx.fillStyle=CL[u.cls].col;ctx.beginPath();ctx.arc(bx,byy,r,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.stroke();ctx.save();ctx.translate(bx-r*.8,byy-r*.8);ctx.scale(r*1.6/20,r*1.6/20);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke(clsPaths[u.cls]||(clsPaths[u.cls]=new Path2D(ICONP[u.cls])));ctx.restore()}
  let ix=cx-TS*.45;const icons=[];if(u.st.hiss)icons.push(['#b65ae0','H']);if(u.st.stink)icons.push(['#7ab33a','S']);if(u.st.splat)icons.push(['#e8e2d0','P']);if(u.st.rooted)icons.push(['#e0a020','R']);if(u.st.poison)icons.push(['#5ac04a','V']);if(u.st.pep)icons.push(['#7dff8a','↑']);if(u.scav)icons.push(['#ff9a3a','+'+u.scav]);
- ctx.font=`bold ${Math.round(TS*.22)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font=`${Math.round(TS*.16)}px 'Press Start 2P',monospace`;ctx.textAlign='center';ctx.textBaseline='middle';
  for(const [col,tx] of icons){ctx.fillStyle=col;ctx.fillRect(ix,top,TS*.24,TS*.24);ctx.fillStyle=INK;ctx.fillText(tx,ix+TS*.12,top+TS*.13);ix+=TS*.26}
  if(u.instinct){const bx=cx+TS*.32,byy=top+TS*.1+Math.sin(now/120)*2;ctx.fillStyle='#ffd23a';ctx.beginPath();ctx.arc(bx,byy,TS*.15,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=INK;ctx.fillText('!',bx,byy+1)}
  if(cur){ctx.fillStyle='#ffd23a';const ty=top-TS*.05+Math.sin(now/150)*3;ctx.beginPath();ctx.moveTo(cx-7,ty-9);ctx.lineTo(cx+7,ty-9);ctx.lineTo(cx,ty);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=1.5;ctx.stroke()}
@@ -1621,7 +1620,7 @@ function finishBattle(){
  say('win',{},true);
  RUN.squad.forEach(a=>{const mx=baseStats(a).hp;a.hpNow=Math.min(mx,a.hpNow+Math.ceil(mx*(a.flags.worms?.25:.5)))});
  const born=[];RUN.squad.forEach(a=>{if(a.flags.preg&&!a.born){a.preg=(a.preg||0)+1;if(a.preg>=3){a.born=true;const k=recruit(a.sp);BANK.den.push(k);saveBank(BANK);born.push(`${esc(a.name)} was pregnant after all. <b>${esc(k.name)}</b> has joined the den.`)}}});
- setTimeout(()=>{const p=$('#panel');if(!p)return;p.innerHTML=`<h2 style="font-size:22px">Victory</h2><p>Loot: £${lp} and ${lg} Genetic Material. Every animal you lost went back to the lab to breed.</p>${born.map(b=>`<p>${b}</p>`).join('')}<div class="row"><button class="btn" id="nx" type="button">Back to the garden</button></div>`;$('#nx').onclick=()=>{rewardScreen()}},1400)}
+ setTimeout(()=>{const p=$('#panel');if(!p)return;p.innerHTML=`<h2 style="font-size:12px">Victory</h2><p>Loot: £${lp} and ${lg} Genetic Material. Every animal you lost went back to the lab to breed.</p>${born.map(b=>`<p>${b}</p>`).join('')}<div class="row"><button class="btn" id="nx" type="button">Back to the garden</button></div>`;$('#nx').onclick=()=>{rewardScreen()}},1400)}
 
 function playerTurn(u,preMoved){return new Promise(res=>{B.turn={u,moved:preMoved,acted:false,mode:'idle',ab:null,targets:[],prev:null,busy:false,res};B.turn.reach=u.st.rooted?new Map():reach(u,u.s.mov);renderPanel()})}
 function endPlayerTurn(){const T=B.turn;if(!T)return;B.turn=null;renderPanel();T.res()}
