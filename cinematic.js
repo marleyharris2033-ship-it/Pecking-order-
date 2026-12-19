@@ -167,6 +167,9 @@ function reignCinematic(root,art,opts,after){
  skip.onkeyup=cancelHold;skip.oncontextmenu=e=>e.preventDefault()
  const PANEL={kit:1,oops:1,science:1,spill:2,lick:2,brain:3,space:3,laser:4,rage:4,lift:5,rub:5,baby:5,stare:5,trials:5,shelf:6,lab:6,theft:6,right:6,garden:7,troops:7,bonk:7,map:8,world:8,glory:8,dinner:9,gone:9,return:8,idiot:8}
  const FOCUS=[0,45,50,50,55,50,60,30,50,55]
+ /* A tall phone shows only about half the width of a still, so some lines pick the half that holds their joke:
+    the pigeon hitting the fence, the laser dot, the food bowl. A cut, not a pan. */
+ const LINE_FOCUS={garden:0,bonk:0,troops:85,laser:12,dinner:100,gone:100}
  let shownStill=0,stillAt=0
  const stills={}
  for(let n=1;n<=9;n++){const im=new Image();im.src='art-bible/opening-panels/panel-'+n+'.png';stills[n]=im}
@@ -194,7 +197,7 @@ function reignCinematic(root,art,opts,after){
    // Marley's stills fill the whole screen and stay still (Marley's call): no drift.
    if(shownStill!==no){shownStill=no;stillAt=performance.now();still.src=pic.src}
    still.hidden=false;canvas.hidden=true
-   still.style.objectPosition=FOCUS[no]+'% 35%'
+   still.style.objectPosition=(id in LINE_FOCUS?LINE_FOCUS[id]:FOCUS[no])+'% 35%'
    
   }else{
    still.hidden=true;canvas.hidden=false
