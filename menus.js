@@ -7,8 +7,9 @@ const palette=["#120e21", "#20142d", "#301832", "#372943", "#2a1838", "#493055",
 
 const {CL,TR,baseStats,lookOf,inKennel,breedOdds,ensureDen,ensureOffers,saveBank,header,scr,homeScreen,animalSheet,beginRun,onyxSays,$}=G
 const [night,plum,ink,shade,deep,metal,slate,grey,mauve,indigo,blue,lilac,pale,ice,brown,tan,paper,salmon,cream,ochre,orange,gold,trim,lemon,yellow,wine,ox,ruby,rose,danger,rust,berry,pink,blush,teal,purple,pine,leaf,grass,lime,navy,ocean,cyan,darkwood,wood,oak,violet,grape,iris,orchid,lavender,light]=palette
-const W=224,H=354,round=Math.round,floor=Math.floor,sin=Math.sin
-let g=null
+const W=224,H=354,TRAP_H=360,round=Math.round,floor=Math.floor,sin=Math.sin
+let g=null,K=1
+const HR=()=>room===1?TRAP_H:H
 
 /* Drawing helpers, from the kit's scenes.js */
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))}
@@ -21,7 +22,7 @@ function txt(str,x,y,c=cream,z=1,align=0){str=String(str);x-=str.length*4*z*alig
 function fit(str,px){str=String(str);const n=floor(px/8);return str.length<=n?str:str.slice(0,Math.max(1,n-1)).trimEnd()+'.'}
 
 /* Animated rooms: Marley's pre-drawn loops, 12 columns of 224x160 frames. Stills for reduced motion. */
-const ROOMS=[['WAR ROOM','War-room',72],['THE GATE','Gate',120],['RECORDS','Records',144],['GENE LAB','Gene-lab',120]]
+const ROOMS=[['WAR ROOM','War-room',72],['STRAY TRAP','Gate',120],['RECORDS','Records',144],['GENE LAB','Gene-lab',120]]
 const TABS=['Squad','Gate','Files','Lab']
 const ART=ROOMS.map(([,n,frames])=>{const loop=new Image(),still=new Image();loop.src='art/menus/'+n+'-loop.png';still.src='art/menus/'+n+'-background.png';return{loop,still,frames}})
 const CLS_COL={brawler:ruby,slinger:ocean,stalker:purple,quack:leaf}
@@ -53,12 +54,15 @@ function button(x,y,w,h,label,fn,active=true){
 function arrow(x,y,d,fn){for(let i=0;i<6;i++)rect(x+(i-3)*d,y+i-5,2,11-i*2,gold);hit(x-14,y-13,28,26,fn)}
 function stars(n,x,y){for(let i=0;i<n;i++){const u=x-i*9;rect(u-1,y-3,3,7,gold);rect(u-3,y-1,7,3,gold);rect(u,y,1,1,lemon)}}
 
-function helm(){
+function helmBar(){
  rect(0,0,W,24,plum);rect(0,23,W,1,trim)
  for(let i=0;i<5;i++)rect(10+i,12-i,1,1+i*2,gold)
  txt('BACK',18,8,cream);hit(0,0,60,24,()=>homeScreen())
  txt('DAY '+G.BANK.day,104,8,lilac,1,1)
  txt('£'+G.BANK.pounds,152,8,gold,1,1);txt(G.BANK.gm+' GM',216,8,teal,1,2)
+}
+function helm(){
+ helmBar()
  rect(0,160,W,194,night);rect(0,161,W,2,oak);rect(0,164,W,1,trim)
  for(const d of [-1,1]){const x=112+79*d;for(let i=0;i<19;i++)rect(x+(i-9)*d,157+floor(Math.abs(i-9)*.35),2,22,wine);rect(x-5,160,10,15,ruby)}
  panel(38,150,148,29);txt(ROOMS[room][0],112,158,gold,2,1)
@@ -107,35 +111,92 @@ function squadScene(t){
  sq.forEach((a,i)=>{const cx=round(112+(i-(n-1)/2)*44);shadow(cx,141,13);drawAnimal(a,cx,142,1,t+i*3)})
 }
 
-/* ---- Gate: today's strays ---- */
+/* ---- Stray trap: today's strays (Marley's Stray-Trap kit; replaces the old Gate) ----
+   Layout in menu pixels: top bar 0-24, the square backdrop 24-248, the metal panel 248-360.
+   Kit coordinates are for a 1254 px backdrop and a 1774 px panel; SC and PC convert them. */
+const TRAP={bg:new Image(),panel:new Image(),sheet:new Image()}
+TRAP.bg.src='art/menus/trap.png';TRAP.panel.src='art/menus/trap-panel.png';TRAP.sheet.src='art/menus/trap-shutters.png'
+const SC=224/1254,PC=224/1774,TY=24,PY=248
+const BAYS=[166,494,822].map(x=>({x:x*SC,y:TY+704*SC,w:264*SC,h:332*SC}))
+/* What the sign says. FREE FOOD is Marley's; the rest are bait. Two short lines or one. */
+const SIGNS=[['FREE FOOD'],['FREE FOOD','NO CATCH'],['FREE FOOD','NOT A TRAP'],['FREE KEBAB'],['FREE FOOD','ASK NO QUESTIONS'],['TOTALLY SAFE','FREE FOOD'],['FREE BIN JUICE'],['FREE FOOD','NO VETS INSIDE'],['ALL YOU CAN EAT','NO EXIT'],['FREE SAUSAGE','JUST WALK IN'],['FREE FOOD','IGNORE SCREAMS'],['FREE FOOD','TERMS APPLY'],['YOUR MUM IS HERE','AND FREE FOOD'],['FREE FOOD','OWNERS WELCOME']]
+/* Each bay's shutter has its own frame: 0-17 closing, 17 shut, 18-36 opening, 36 open. */
+const T={shut:[17,17,17],goal:[0,0,0],wait:[0,0,0],last:0,show:null,day:-1,born:0}
+function trapEnter(){
+ const open=!G.BANK.offers.taken&&(G.BANK.offers.list||[]).length>0
+ T.show=open?G.BANK.offers.list.slice(0,3):null
+ T.shut=[17,17,17];T.goal=[open?1:0,open?1:0,open?1:0];T.wait=[300,550,800];T.last=performance.now();T.born=T.last
+ if(open)S.gate=Math.min(S.gate,T.show.length-1)
+}
+function trapBusy(){return room===1&&T.shut.some((f,i)=>T.goal[i]?f!==36:f!==17)}
+function trapStep(){
+ const now=performance.now(),dt=Math.min(200,now-T.last);T.last=now
+ for(let i=0;i<3;i++){
+  if(T.wait[i]>0){T.wait[i]-=dt;continue}
+  const speed=T.goal[i]?30:60          // opens at the kit's 30 fps, slams shut twice as fast
+  let f=T.shut[i]
+  if(T.goal[i]){if(f===17)f=18;if(f<18)f=18+Math.round((17-f)*18/17);f=Math.min(36,f+dt*speed/1000)}
+  else{if(f===36)f=0;if(f>=18)f=Math.round((36-f)*17/18);f=Math.min(17,f+dt*speed/1000)}
+  T.shut[i]=f
+ }
+}
+/* Pixel text at any size that lands on whole device pixels: z is menu pixels per glyph pixel. */
+function ptxt(str,cx,y,c,z=1,shade=null){
+ str=String(str);const snap=v=>Math.round(v*K)/K;z=Math.max(1,Math.round(z*K))/K
+ const put=(ox,oy,col)=>{g.fillStyle=col;let x=snap(cx-str.length*4*z)+ox
+  for(const ch of str){const bits=glyph[ch]||glyph['?'];for(let j=0;j<8;j++){const row=bits[j];if(row)for(let i=0;i<8;i++)if(row&(1<<i))g.fillRect(x+i*z,snap(y)+oy+j*z,z,z)}x+=8*z}}
+ if(shade){put(z,z,shade);put(0,z,shade);put(z,0,shade)}
+ put(0,0,c)
+}
+const fitz=(str,px)=>{const n=String(str).length*8;return n<=px?1:n*5/6<=px?5/6:n*2/3<=px?2/3:.5}
 function gateUI(){
- const list=G.BANK.offers.list||[]
+ trapStep()
+ g.imageSmoothingEnabled=false
+ rect(0,0,W,TRAP_H,night)
+ if(TRAP.bg.complete&&TRAP.bg.naturalWidth)g.drawImage(TRAP.bg,0,TY,224,224)
+ const offers=T.show||[],open=!G.BANK.offers.taken&&offers.length>0,t=still?0:tick
+ /* the strays stand in their bays, behind the shutters */
+ offers.forEach((a,i)=>{const b=BAYS[i];if(T.shut[i]===17)return
+  g.save();g.beginPath();g.rect(b.x,b.y,b.w,b.h);g.clip()
+  shadow(round(b.x+b.w/2),209,11);drawAnimal(a,round(b.x+b.w/2),209,1,t+i*4)
+  if(open&&i!==S.gate){g.globalAlpha=.42;rect(b.x,b.y,b.w,b.h,night);g.globalAlpha=1}
+  g.restore()})
+ if(TRAP.sheet.complete&&TRAP.sheet.naturalWidth)BAYS.forEach((b,i)=>{const f=Math.floor(T.shut[i]);g.drawImage(TRAP.sheet,(f%6)*66,Math.floor(f/6)*84,66,84,b.x,b.y,b.w,b.h)})
+ /* the chosen bay gets a gold frame and a lit lamp */
+ if(open){const b=BAYS[S.gate],x=Math.round(b.x*K)/K,y=Math.round(b.y*K)/K,w=Math.round(b.w*K)/K,h=Math.round(b.h*K)/K,pulse=still?1:.7+.3*sin(tick*.5)
+  g.globalAlpha=pulse;g.fillStyle=lemon;g.fillRect(x-1,y-1,w+2,1);g.fillRect(x-1,y+h,w+2,1);g.fillRect(x-1,y,1,h);g.fillRect(x+w,y,1,h)
+  g.globalAlpha=1;g.fillStyle=gold;g.fillRect(x-2,y-2,w+4,1);g.fillRect(x-2,y+h+1,w+4,1);g.fillRect(x-2,y-1,1,h+2);g.fillRect(x+w+1,y-1,1,h+2)
+  for(let k=0;k<3;k++)rect(round(b.x+b.w/2)-2+k*2,round(b.y+b.h)+4+k,6-k*4>0?6-k*4:2,1,gold)}
+ if(open)BAYS.forEach((b,i)=>{if(i<offers.length)hit(b.x-4,b.y-14,b.w+8,b.h+40,()=>{S.gate=i})})
+ /* the sign: FREE FOOD first, then a new lie every few seconds */
+ const sign=SIGNS[still?0:Math.floor((performance.now()-T.born)/4200)%SIGNS.length],sy=TY+438*SC
+ if(sign.length===1)ptxt(sign[0],112,sy-(sign[0].length>11?4:6),lemon,sign[0].length>11?1:1.5,ink)
+ else{ptxt(sign[0],112,sy-10,lemon,1,ink);ptxt(sign[1],112,sy+1,cream,1,ink)}
+ /* the metal panel under the trap, then the live labels on top of it */
+ if(TRAP.panel.complete&&TRAP.panel.naturalWidth)g.drawImage(TRAP.panel,0,PY,224,112)
+ const at=(v)=>PY+v*PC,nameY=at(155)-4,starY=at(263),lineY=at(357)-4,stripY=at(481)-4,btnY=at(680)-4
+ const btn=(label,fn,live=true)=>{ptxt(label,112,btnY,live?plum:shade,fitz(label,170));if(!live){g.globalAlpha=.5;rect(169*PC,at(570),1437*PC,220*PC,night);g.globalAlpha=1}if(fn)hit(169*PC,at(570),1437*PC,220*PC,fn)}
  if(S.joined){const a=S.joined
-  txt(fit(a.name+' JOINED',200),112,195,teal,1,1)
-  panel(9,218,206,84);txt('WELCOME TO THE ARMY.',112,236,cream,1,1);txt('YOU WORK FOR ME NOW.',112,254,cream,1,1);txt('- '+fit(G.CAT,150),112,276,gold,1,1)
-  button(9,315,206,30,'OPEN THEIR FILE',()=>{S.file=Math.max(0,G.BANK.den.indexOf(a));S.joined=null;room=2});return}
- if(!list.length||G.BANK.offers.taken){
-  txt('NO STRAYS TODAY',112,195,cream,1,1)
-  panel(9,218,206,84);txt('TODAY\'S RECRUIT',112,238,lilac,1,1);txt('IS TAKEN.',112,252,lilac,1,1);txt('MORE AFTER THE NEXT RUN',112,276,cream,1,1)
-  button(9,315,206,30,'TO THE WAR ROOM',()=>room=0);return}
- S.gate=Math.min(S.gate,list.length-1)
- const a=list[S.gate],s=baseStats(a),change=d=>S.gate=(S.gate+d+list.length)%list.length
- arrow(19,199,-1,()=>change(-1));arrow(205,199,1,()=>change(1))
- txt(fit(a.name,120)+'  '+(S.gate+1)+'/'+list.length,112,195,cream,1,1)
- panel(9,218,206,84)
- txt(fit((a.hybrid?'Rare hybrid':TR(a).n)+' / '+CL[a.cls].n,190),112,229,a.hybrid?orchid:gold,1,1)
- const vals=[s.hp,s.atk,s.spd],tops=[20,10,10]
- for(let j=0;j<3;j++){const x=45+j*66
-  txt(['HP','ATK','SPD'][j],x,250,lilac,1,1);txt(String(vals[j]),x,264,cream,1,1)
-  for(let k=0;k<8;k++)rect(x-23+k*6,282,5,6,k<round(Math.min(1,vals[j]/tops[j])*8)?[teal,rose,blue][j]:metal)}
- const n=a.star||1;stars(n,112+(n-1)*4.5,295)
+  ptxt(a.name,112,nameY,cream,fitz(a.name,138));const n=a.star||1;stars(n,112+(n-1)*4.5,round(starY))
+  ptxt('JOINED THE ARMY',112,lineY,teal,1);ptxt('YOU WORK FOR ME NOW. - '+G.CAT,112,stripY+1,gold,fitz('YOU WORK FOR ME NOW. - '+G.CAT,176))
+  btn('OPEN THEIR FILE',()=>{S.file=Math.max(0,G.BANK.den.indexOf(a));S.joined=null;room=2});return}
+ if(!open){
+  ptxt('NO STRAYS TODAY',112,nameY,cream,1)
+  ptxt("THE TRAP IS SHUT.",112,lineY-8,lilac,1);ptxt('TODAY\'S STRAY IS TAKEN',112,lineY+3,lilac,fitz('TODAY\'S STRAY IS TAKEN',150))
+  ptxt('MORE STRAYS TOMORROW',112,stripY+1,gold,fitz('MORE STRAYS TOMORROW',176))
+  btn('TO THE WAR ROOM',()=>room=0);return}
+ const a=offers[S.gate],st=baseStats(a)
+ ptxt(a.name,112,nameY,cream,fitz(a.name,138))
+ {const n=a.star||1;stars(n,112+(n-1)*4.5,round(starY))}
+ {const line=(a.hybrid?'Rare hybrid':TR(a).n)+' / '+CL[a.cls].n;ptxt(line,112,lineY,a.hybrid?orchid:gold,fitz(line,176))}
+ ;[['HP',st.hp,395,teal],['ATK',st.atk,887,rose],['DEF',st.def,1379,blue]].forEach(([k,v,x,c])=>{const lab=k+' '+v,cx=x*PC,w=lab.length*8
+  ptxt(k,cx-w/2+k.length*4,stripY+1,c,1);ptxt(String(v),cx+w/2-String(v).length*4,stripY+1,cream,1)})
  const can=G.BANK.gm>=a.cost
- button(9,315,206,30,can?'RECRUIT  '+a.cost+' GM':'NEED '+a.cost+' GM',can?()=>{G.BANK.gm-=a.cost;G.BANK.offers.taken=true;G.BANK.offers.list=[];delete a.cost;G.BANK.den.push(a);saveBank(G.BANK);header();S.joined=a}:null,can)
+ btn(can?'RECRUIT  '+a.cost+' GM':'NEED '+a.cost+' GM',can?()=>{const i=S.gate
+   G.BANK.gm-=a.cost;G.BANK.offers.taken=true;G.BANK.offers.list=[];delete a.cost;G.BANK.den.push(a);saveBank(G.BANK);header();S.joined=a
+   T.goal=[0,0,0];T.wait=[700,700,700];T.wait[i]=0;T.last=performance.now()}:null,can)
 }
-function gateScene(t){
- const a=S.joined||(!G.BANK.offers.taken&&(G.BANK.offers.list||[])[S.gate]);if(!a)return
- shadow(112,147,14);drawAnimal(a,112,148,1,t)
-}
+function gateScene(){}
 
 /* ---- Records: every animal's file ---- */
 function filesUI(){
@@ -199,7 +260,12 @@ function labScene(t){
 
 const UI=[squadUI,gateUI,filesUI,labUI],SCENE=[squadScene,gateScene,filesScene,labScene]
 function draw(){
- buttons=[];g.imageSmoothingEnabled=false;rect(0,0,W,H,night)
+ if(!cvs)return
+ if(cvs.height!==HR()*K){cvs.width=W*K;cvs.height=HR()*K;size()}
+ g.setTransform(K,0,0,K,0,0)
+ buttons=[];g.imageSmoothingEnabled=false
+ if(room===1){gateUI();helmBar();return}
+ rect(0,0,W,H,night)
  const A=ART[room],img=still?A.still:A.loop,f=tick%A.frames
  if(img.complete&&img.naturalWidth){if(still)g.drawImage(img,0,0);else g.drawImage(img,224*(f%12),160*floor(f/12),224,160,0,0,224,160)}
  try{SCENE[room](still?0:tick)}catch(e){console.warn(e)}
@@ -210,21 +276,25 @@ function stopMenu(){clearInterval(timer);timer=0;window.removeEventListener('res
 /* Fill the phone: as wide and tall as the screen allows. The room screens have
    only the BACK button (Marley's call); the console with the other rooms lives in the garden. */
 function size(){if(!cvs)return;const d=devicePixelRatio||1,top=cvs.getBoundingClientRect().top+scrollY,
- avW=Math.min(document.documentElement.clientWidth||innerWidth,560),avH=Math.max(300,innerHeight-top),s=Math.min(avW/W,avH/H)
- cvs.style.width=floor(W*s*d)/d+'px';cvs.style.height=floor(H*s*d)/d+'px'}
+ avW=Math.min(document.documentElement.clientWidth||innerWidth,560),avH=Math.max(300,innerHeight-top),s=Math.min(avW/W,avH/HR())
+ cvs.style.width=floor(W*s*d)/d+'px';cvs.style.height=floor(HR()*s*d)/d+'px'}
 
 return function menuScreen(r=0){
  ensureDen();ensureOffers();G.GARDEN=null
  room=r;tick=0;S.report=false;S.msg=null;S.joined=null
  {const pool=labPool(),m=pool.findIndex(a=>a.sex==='M'),f=pool.findIndex(a=>a.sex==='F');const a=pool[S.par[0]],b=pool[S.par[1]];if(m>=0&&f>=0&&!(a&&b&&a.sex!==b.sex))S.par=[f,m]}
- scr(`<div class="menuwrap"><canvas id="menu" width="${W}" height="${H}" aria-label="Lab menus: war room, gate, records and gene lab"></canvas></div><dialog id="petsheet" class="sheet"></dialog>`)
+ scr(`<div class="menuwrap"><canvas id="menu" width="${W}" height="${H}" aria-label="Lab menus: war room, stray trap, records and gene lab"></canvas></div><dialog id="petsheet" class="sheet"></dialog>`)
  $('#where').textContent='Under the house'
- cvs=$('#menu');g=cvs.getContext('2d');size();addEventListener('resize',size)
+ cvs=$('#menu');g=cvs.getContext('2d')
+ // whole, even number of device pixels per menu pixel: sharp art, and text sizes like 1.5 land on whole pixels
+ K=Math.max(2,Math.min(6,2*Math.ceil(Math.min(document.documentElement.clientWidth||innerWidth,560)*(devicePixelRatio||1)/W/2)))
+ cvs.width=W*K;cvs.height=HR()*K;size();addEventListener('resize',size);trapEnter()
  still=matchMedia('(prefers-reduced-motion:reduce)').matches
- cvs.addEventListener('click',e=>{const b0=cvs.getBoundingClientRect(),x=W*(e.clientX-b0.left)/b0.width,y=H*(e.clientY-b0.top)/b0.height
-  const b=buttons.slice().reverse().find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h);if(!b)return;S.msg=null;b.fn();if(cvs)draw()})
+ cvs.addEventListener('click',e=>{const b0=cvs.getBoundingClientRect(),x=W*(e.clientX-b0.left)/b0.width,y=HR()*(e.clientY-b0.top)/b0.height
+  const b=buttons.slice().reverse().find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h);if(!b)return;S.msg=null;const was=room;b.fn();if(cvs&&room===1&&was!==1)trapEnter();if(cvs)draw()})
  $('#petsheet').addEventListener('close',()=>{if(cvs)draw()})
- draw();timer=setInterval(()=>{if(!cvs||!cvs.isConnected){stopMenu();return}if(!document.hidden&&!still){tick++;draw()}else if(room===3&&G.BANK.kennel)draw()},100)
+ draw();let beat=0;timer=setInterval(()=>{if(!cvs||!cvs.isConnected){stopMenu();return}const third=++beat%3===0
+  if(!document.hidden&&!still){if(third){tick++;draw()}else if(trapBusy())draw()}else if(trapBusy()||(third&&room===3&&G.BANK.kennel))draw()},33)
  G.titleCleanup=stopMenu
 }
 }
