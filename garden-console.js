@@ -165,8 +165,10 @@ const api=OnyxConsole,data={day:1,pounds:0,gm:0,alert:true,...initial}
 let open=!!data.open,down=-1,offset=open?0:80,start=0,from=offset,id,previous=-200
 const root=document.createElement('div');root.className='roeHUD';host.append(root)
 function layer(h,edge){
- const c=document.createElement('canvas');c.width=256;c.height=h;c.style.cssText='width:100%;position:absolute;image-rendering:pixelated;left:0;'+edge+':0;'
- root.append(c);return c.getContext('2d')
+ // Draw at the phone's real pixel count so the Press Start 2P labels come out sharp instead of being blown up from 7px.
+ const k=Math.max(3,Math.min(8,Math.ceil((host.clientWidth||390)*(window.devicePixelRatio||1)/256)))
+ const c=document.createElement('canvas');c.width=256*k;c.height=h*k;c.style.cssText='width:100%;position:absolute;image-rendering:pixelated;left:0;'+edge+':0;'
+ root.append(c);const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);x.imageSmoothingEnabled=false;return x
 }
 root.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4'
 const bar=layer(32,'top'),dock=layer(104,'bottom')
