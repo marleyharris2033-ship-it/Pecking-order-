@@ -760,7 +760,7 @@ function backBtn(){return `<button type="button" class="back" id="back">Back to 
 /* ---------------- the back garden (home base) ---------------- */
 const GROUP={dog:'mammal',cat:'mammal',rat:'mammal',raccoon:'mammal',fox:'mammal',pigeon:'bird',goose:'bird',newt:'amphibian'};
 /* Breeding numbers, all provisional and easy to tune. Index 0 = same species, 1 = same group, 2 = cross-group. */
-const BREED={odds:[90,70,40],bad:[5,15,35],cost:[5,5,4],baseMs:30000,starMs:7500,firstFree:true};
+const BREED={odds:[90,70,40],bad:[5,15,35],cost:[15,15,12],baseMs:30000,starMs:7500,firstFree:true};
 function breedOdds(a,b){const ta=TR(a),tb=TR(b),ga=GROUP[ta.sp],gb=GROUP[tb.sp];const same=ta.pure&&tb.pure&&ta.sp===tb.sp,grp=ga===gb,i=same?0:grp?1:2;
  const first=BREED.firstFree&&!BANK.bred;
  return{same,grp,ga,gb,first,ok:a.sex!==b.sex,odds:first?100:BREED.odds[i],bad:BREED.bad[i],cost:first?0:BREED.cost[i],ms:BREED.baseMs+((a.star||1)+(b.star||1)-2)*BREED.starMs}}
