@@ -38,11 +38,11 @@ function reignCinematic(root,art,opts,after){
  root.innerHTML=`<section id="film"><header><b id="act"></b><button id="skipFilm">Hold to skip</button></header>
  <button type="button" id="shot" aria-label="Advance story"><img id="still" alt="" aria-hidden="true" hidden><canvas width="240" height="196" aria-hidden="true"></canvas>
  <span id="dialogue"><b id="speaker"></b><span id="words" aria-hidden="true"><span id="typed"></span><span id="ghost"></span></span><span id="cue"></span></span></button>
- <footer><button id="voices">Voice off</button><span id="marks">${'<i></i>'.repeat(7)}</span><button id="pace">Auto ></button></footer></section>`
+ <footer><button id="voices">Voice off</button><span id="marks">${'<i></i>'.repeat(7)}</span><button id="pace">Auto off</button></footer></section>`
  document.body.classList.add('cinema')
  const screen=$('#shot'),canvas=screen.querySelector('canvas'),still=$('#still'),skip=$('#skipFilm'),pace=$('#pace'),voice=$('#voices')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- let index=-1,start=0,last=0,raf,held=null,hiddenAt=null,done=false,manual=false,shown=false,spoken=false,reading=false,token=0,nextBeat=0,nextBlip=0,hit=false
+ let index=-1,start=0,last=0,raf,held=null,hiddenAt=null,done=false,manual=true,shown=false,spoken=false,reading=false,token=0,nextBeat=0,nextBlip=0,hit=false
  let ac
  if(sound)try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{})}catch{}
  // Each section can loop independently if the player takes longer to read.
@@ -119,7 +119,7 @@ function reignCinematic(root,art,opts,after){
   reading=true
   try{synth.speak(u)}catch{reading=false}
  }
- pace.onclick=()=>{manual=!manual;pace.textContent=manual?'Manual >':'Auto >'}
+ pace.onclick=()=>{manual=!manual;pace.textContent=manual?'Auto off':'Auto on'}
  function words(text,n=text.length){$('#typed').textContent=text.slice(0,n);$('#ghost').textContent=text.slice(n)}
  function finish(){if(!done){stop();after()}}
  function stop(){
@@ -166,7 +166,7 @@ function reignCinematic(root,art,opts,after){
  skip.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();hold()}}
  skip.onkeyup=cancelHold;skip.oncontextmenu=e=>e.preventDefault()
  const PANEL={kit:1,oops:1,science:1,spill:2,lick:2,brain:3,space:3,laser:4,rage:4,lift:5,rub:5,baby:5,stare:5,trials:5,shelf:6,lab:6,theft:6,right:6,garden:7,troops:7,bonk:7,map:8,world:8,glory:8,dinner:9,gone:9,return:8,idiot:8}
- const FOCUS=[0,45,50,50,55,50,60,0,50,55]
+ const FOCUS=[0,45,50,50,55,50,60,30,50,55]
  let shownStill=0,stillAt=0
  const stills={}
  for(let n=1;n<=9;n++){const im=new Image();im.src='art-bible/opening-panels/panel-'+n+'.png';stills[n]=im}
@@ -191,13 +191,11 @@ function reignCinematic(root,art,opts,after){
   }
   const no=PANEL[id],pic=stills[no]
   if(pic&&pic.complete&&pic.naturalWidth){
-   // Marley's stills fill the whole screen. A tall phone can't show a square picture at once, so it drifts slowly from side to side.
+   // Marley's stills fill the whole screen and stay still (Marley's call): no drift.
    if(shownStill!==no){shownStill=no;stillAt=performance.now();still.src=pic.src}
    still.hidden=false;canvas.hidden=true
-   const drift=reduced?0:Math.sin((performance.now()-stillAt)/1000*.3)*50
-   still.style.objectPosition=Math.max(0,Math.min(100,FOCUS[no]+drift)).toFixed(1)+'% 35%'
-   const jolt=!reduced&&['rage','bonk','dinner','baby'].includes(id)&&t<.45?(Math.floor(t*30)%2?5:-5):0
-   still.style.transform=jolt?'translateX('+jolt+'px) scale(1.03)':''
+   still.style.objectPosition=FOCUS[no]+'% 35%'
+   
   }else{
    still.hidden=true;canvas.hidden=false
    frame(240,196)
