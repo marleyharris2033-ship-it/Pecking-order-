@@ -84,7 +84,7 @@ const resources=document.createElement('canvas')
 resources.width=256;resources.height=32
 function archives(canvas,slots,cat,t,loading,progress,elapsed){
  top(resources.getContext('2d'),t,{blank:true})
- g=canvas.getContext('2d');g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false
+ g=canvas.getContext('2d');{const k=canvas.width/256;g.setTransform(k,0,0,k,0,0)}g.imageSmoothingEnabled=false
  const frame=Math.floor(t/125)
  function key(x,y,w,h,face,hi,shade){
   cut(x,y,w,h,5,0);cut(x+1,y+1,w-2,h-3,4,shade)
