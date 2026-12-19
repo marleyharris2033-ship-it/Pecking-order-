@@ -209,8 +209,17 @@ function gateUI(){
 function gateScene(){}
 
 /* ---- Records: every animal's file ---- */
+/* The rest home also takes unwanted animals off your hands (Marley): destroying one pays Genetic Material by its
+   stars, 3 / 6 / 9. Retired animals have files here too so they can be destroyed. Two taps, because it is for good. */
+const DESTROY_GM=[0,3,6,9]
+const fileList=()=>G.BANK.den.concat(G.BANK.retired||[])
+function destroyAnimal(a){
+ const B=G.BANK;B.den=B.den.filter(x=>x!==a);B.retired=(B.retired||[]).filter(x=>x!==a)
+ if(a.gear&&a.gear.length){B.gearBox=(B.gearBox||[]).concat(a.gear);a.gear=[]}
+ B.gm+=DESTROY_GM[a.star||1]||3;saveBank(B);header()
+}
 function filesUI(){
- const list=G.BANK.den;if(!list.length){txt('NO FILES',112,195,cream,1,1);return}
+ const list=fileList();if(!list.length){txt('NO FILES',112,195,cream,1,1);return}
  S.file=Math.min(S.file,list.length-1)
  const a=list[S.file],change=d=>S.file=(S.file+d+list.length)%list.length
  arrow(19,199,-1,()=>change(-1));arrow(205,199,1,()=>change(1))
@@ -218,15 +227,19 @@ function filesUI(){
  panel(9,218,206,84);rect(15,225,3,70,CLS_COL[a.cls]||grey)
  txt('Class',25,230,lilac);txt(CL[a.cls].n,202,230,gold,1,2)
  txt('Species',25,248,lilac);txt(fit(TR(a).n+' '+a.sex,104),202,248,cream,1,2)
- rect(25,263,175,1,metal);txt('Runs',25,274,lilac)
- for(let j=0;j<3;j++){const x=154+j*17;box(x,272,12,11,shade,grey,ink);if(j<a.runs)rect(x+2,274,8,7,teal)}
+ const old=(G.BANK.retired||[]).includes(a)
+ rect(25,263,175,1,metal);txt(old?'Retired':'Runs',25,274,lilac)
+ if(!old)for(let j=0;j<3;j++){const x=154+j*17;box(x,272,12,11,shade,grey,ink);if(j<a.runs)rect(x+2,274,8,7,teal)}
  txt('TAP FOR FULL DOSSIER',112,290,slate,1,1)
  hit(9,218,206,84,()=>{G.GARDEN=null;animalSheet(a)})
- button(9,315,206,30,'CHANGE CLASS',()=>{a.cls=CLS_KEYS[(CLS_KEYS.indexOf(a.cls)+1)%4];saveBank(G.BANK)})
+ button(9,306,206,20,'CHANGE CLASS',()=>{a.cls=CLS_KEYS[(CLS_KEYS.indexOf(a.cls)+1)%4];saveBank(G.BANK)})
+ const pay=DESTROY_GM[a.star||1]||3,busy=inKennel(a),sure=S.kill===a&&performance.now()-S.killAt<4000
+ button(9,330,206,20,busy?'BUSY IN THE KENNEL':sure?'SURE? TAP AGAIN':'DESTROY  +'+pay+' GM',busy?null:()=>{
+  if(S.kill===a&&performance.now()-S.killAt<4000){S.kill=null;destroyAnimal(a)}else{S.kill=a;S.killAt=performance.now()}},!busy)
 }
 /* The file's photo is printed on the paper in the typewriter, which moves with the carriage. */
 function filesScene(t){
- const a=G.BANK.den[S.file];if(!a)return
+ const a=fileList()[S.file];if(!a)return
  const T=t%144,x=112+17-round(T%48*.72),y=50-floor(T/48)*7
  g.save();g.beginPath();g.rect(x-36,y+1,72,83-y);g.clip()
  rect(x-24,y+4,48,40,cream);rect(x-24,y+43,48,1,tan)

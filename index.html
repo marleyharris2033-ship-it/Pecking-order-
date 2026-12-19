@@ -895,12 +895,21 @@ function gardenScene(cv,pick){
  /* Marley's garden kit: a blank 20x20 isometric lawn, 1280x864 at native size, with only the boundary, the intake gate, the rest home, Onyx's house
     and the gene lab kennel on it. The screen shows a 576-wide window that you drag around. Positions are in cells; iso() turns them into pixels. */
  const GK=window.GARDENKIT||{tiles:[],ground:[],props:[],house:[7,1],kennel:[1,7],gate:[9.5,19],rest:[15,2.5]};
- const W=1280,H=864,VW=576,TOP=70,BOT=846,S=2;let VH=640;
- cv.width=VW*S;cv.height=VH*S;const g=cv.getContext('2d');
+ /* Zoom: the canvas stays VW0 x VH0 units big; zooming in makes the window on the garden (VW x VH) smaller.
+    ZOOMS are the resting levels, chosen so every garden pixel lands on whole canvas pixels. The zoom and the
+    spot being looked at survive a visit to an animal's file or a room. */
+ const W=1280,H=864,VW0=576,TOP=70,BOT=846,S=2,ZOOMS=[1,1.5,2,2.5,3],GVW=window.__gardenView||(window.__gardenView={z:1});
+ let VH0=640,Z=GVW.z||1,VW=VW0/Z,VH=VH0/Z;
+ cv.width=VW0*S;cv.height=VH0*S;const g=cv.getContext('2d');
  const iso=(x,y)=>[640+32*(x-y),185+16*(x+y)],cell=(u,v)=>{const a=(u-640)/32,b=(v-185)/16;return[(a+b)/2,(b-a)/2]};
  const st=(c,n,u,v)=>{if(KIT&&KIT[n])kstamp(c,n,u,v)};
  const [HU,HV]=iso(...GK.house),[KU,KV]=iso(...GK.kennel),[GU,GV]=iso(...GK.gate),[RU,RV]=iso(...(GK.rest||[15,2.5]));
- const cam={x:(W-VW)/2,y:TOP};const clampCam=()=>{cam.x=Math.max(0,Math.min(W-VW,cam.x));cam.y=VH>BOT-TOP?(TOP+BOT-VH)/2:Math.max(TOP,Math.min(BOT-VH,cam.y))};
+ const cam={x:GVW.cx!=null?GVW.cx-VW/2:(W-VW)/2,y:GVW.cy!=null?GVW.cy-VH/2:TOP};const clampCam=()=>{cam.x=Math.max(0,Math.min(W-VW,cam.x));cam.y=VH>BOT-TOP?(TOP+BOT-VH)/2:Math.max(TOP,Math.min(BOT-VH,cam.y));GVW.z=Z;GVW.cx=cam.x+VW/2;GVW.cy=cam.y+VH/2};
+ /* zoomTo keeps the garden point under (sx,sy), given as a fraction of the view, where it is */
+ const zoomTo=(z,fx=.5,fy=.5)=>{z=Math.max(1,Math.min(3,z));const wx=cam.x+VW*fx,wy=cam.y+VH*fy;Z=z;VW=VW0/Z;VH=VH0/Z;cam.x=wx-VW*fx;cam.y=wy-VH*fy;clampCam()};
+ const zoomStep=d=>{const i=ZOOMS.reduce((b,z,k)=>Math.abs(z-Z)<Math.abs(ZOOMS[b]-Z)?k:b,0);zoomTo(ZOOMS[Math.max(0,Math.min(ZOOMS.length-1,i+d))])};
+ const ZB={w:44,x:()=>VW0-52,y:k=>Math.round(VH0*.2)+k*52};   // the + and - buttons, in canvas units
+ cv._zoom=()=>Z;cv._zoomTo=zoomTo;
  cv._view=()=>({x:cam.x,y:cam.y,w:VW,h:VH});cv._pan=(x,y)=>{cam.x=x;cam.y=y;clampCam()};
  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');b.imageSmoothingEnabled=false;
  b.fillStyle='#120e21';b.fillRect(0,0,W,H);
@@ -946,11 +955,11 @@ function gardenScene(cv,pick){
   if(o.a.feral&&now%900<450){g.fillStyle='#ff5941';g.fillText('!',u,v-54)}
   if(rt<900){g.fillStyle='#ff614b';g.fillText(o.a.feral?'✶':'♥',u,v-54-rt/40)}}
  function frame(now){if(dead||!cv.isConnected)return;const dt=Math.min(100,now-last);last=now;
-  const height=Math.round(VW*cv.clientHeight/(cv.clientWidth||1));
-  if(height>0&&height!==VH){VH=height;cv.height=VH*S;clampCam()}
+  const height=Math.round(VW0*cv.clientHeight/(cv.clientWidth||1));
+  if(height>0&&height!==VH0){const cy=cam.y+VH/2;VH0=height;VH=VH0/Z;cv.height=VH0*S;if(GVW.cy!=null)cam.y=cy-VH/2;clampCam()}
   if(VH>BOT-TOP){g.resetTransform();g.fillStyle='#120e21';g.fillRect(0,0,cv.width,cv.height)}
   if(drag&&ptr){const e=44,v=280*dt/1000;if(ptr[0]<e)cam.x-=v;if(ptr[0]>VW-e)cam.x+=v;if(ptr[1]<e)cam.y-=v;if(ptr[1]>VH-e)cam.y+=v;clampCam();setDrag()}
-  g.setTransform(S,0,0,S,-Math.round(cam.x*S),-Math.round(cam.y*S));g.imageSmoothingEnabled=false;g.drawImage(bg,0,0);
+  {const k=S*Z;g.setTransform(k,0,0,k,-Math.round(cam.x*k),-Math.round(cam.y*k))}g.imageSmoothingEnabled=false;g.drawImage(bg,0,0);
   if(busy&&Date.now()>=busy.until){busy=null;pick('done');return}
   actors.forEach(o=>{if(o.retired||o.inK||o===drag)return;if(now-o.react<700)return;if(o.wait>0){o.wait-=dt;return}
    const dx=o.tx-o.x,dy=o.ty-o.y,d=Math.hypot(dx,dy);if(d<.06){[o.tx,o.ty]=spot();o.wait=800+Math.random()*4200;return}
@@ -966,7 +975,10 @@ function gardenScene(cv,pick){
   if(toast&&now<toast.until)tag(toast.s,toast.x,toast.y);
   // Keep the small pan indicators at the viewport edges.
   g.setTransform(S,0,0,S,0,0);g.fillStyle='rgba(255,244,187,.75)';const tri=(x,y,dx,dy)=>{g.beginPath();g.moveTo(x+dx*11,y+dy*11);g.lineTo(x-dy*11-dx*3,y+dx*11-dy*3);g.lineTo(x+dy*11-dx*3,y-dx*11-dy*3);g.fill()};
-  if(cam.x>2)tri(13,VH/2,-1,0);if(cam.x<W-VW-2)tri(VW-13,VH/2,1,0);if(cam.y>TOP+2)tri(VW/2,13,0,-1);if(cam.y<BOT-VH-2)tri(VW/2,VH-13,0,1);
+  if(cam.x>2)tri(13,VH0/2,-1,0);if(cam.x<W-VW-2)tri(VW0-13,VH0/2,1,0);if(cam.y>TOP+2)tri(VW0/2,13,0,-1);if(cam.y<BOT-VH-2)tri(VW0/2,VH0-13,0,1);
+  // zoom buttons: plum squares with a gold line, like the other menus
+  [['+',Z<3],['-',Z>1]].forEach(([c,live],k)=>{const x=ZB.x(),y=ZB.y(k),w=ZB.w;g.globalAlpha=live?1:.45;g.fillStyle='#301832';g.fillRect(x,y,w,w);g.fillStyle='#ffb632';g.fillRect(x+2,y+2,w-4,2);g.fillRect(x+2,y+w-4,w-4,2);g.fillRect(x+2,y+2,2,w-4);g.fillRect(x+w-4,y+2,2,w-4);
+   g.fillStyle='#fff3d8';g.fillRect(x+12,y+w/2-3,w-24,6);if(c==='+')g.fillRect(x+w/2-3,y+12,6,w-24);g.globalAlpha=1});
 
   raf2=requestAnimationFrame(frame)}
  cv._actors=actors;cv._iso=iso;
@@ -977,13 +989,25 @@ function gardenScene(cv,pick){
  const vpos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*VW/r.width,(e.clientY-r.top)*VH/r.height]};
  const pos=e=>{const v=vpos(e);return[v[0]+cam.x,v[1]+cam.y]};
  let down=null,ptr=null,panned=false;const born=performance.now();
- cv.onpointerdown=e=>{const[x,y]=pos(e);let best=null,bd=36;actors.forEach(o=>{if(o.inside)return;const p=iso(o.x,o.y),d=Math.hypot(p[0]-x,p[1]-26-y);if(d<bd){bd=d;best=o}});
+ /* two fingers pinch to zoom; the + and - buttons and the mouse wheel do the same */
+ const touches=new Map();let pinch=null;
+ const spread=()=>{const [a,b]=[...touches.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+ const frac=(cx,cy)=>{const r=cv.getBoundingClientRect();return[(cx-r.left)/r.width,(cy-r.top)/r.height]};
+ cv.addEventListener('wheel',e=>{e.preventDefault();const f=frac(e.clientX,e.clientY);zoomTo(Z*(e.deltaY<0?1.15:.87),f[0],f[1])},{passive:false});
+ cv.onpointerdown=e=>{touches.set(e.pointerId,e);
+  if(touches.size===2){if(drag){drag=null}down=null;ptr=null;pinch={d:spread(),z:Z};return}
+  {const f=frac(e.clientX,e.clientY),bx=f[0]*VW0,by=f[1]*VH0,k=[0,1].find(k=>bx>=ZB.x()-4&&bx<=ZB.x()+ZB.w+4&&by>=ZB.y(k)-3&&by<=ZB.y(k)+ZB.w+3);if(k!=null){zoomStep(k?-1:1);return}}
+  const[x,y]=pos(e);let best=null,bd=36;actors.forEach(o=>{if(o.inside)return;const p=iso(o.x,o.y),d=Math.hypot(p[0]-x,p[1]-26-y);if(d<bd){bd=d;best=o}});
   down={x,y,o:best,moved:false,v:vpos(e),c:[cam.x,cam.y]};ptr=down.v;try{cv.setPointerCapture(e.pointerId)}catch(_){}};
- cv.onpointermove=e=>{if(!down)return;const v=vpos(e);ptr=v;if(!down.moved&&Math.hypot(v[0]-down.v[0],v[1]-down.v[1])<10)return;
+ cv.onpointermove=e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,e);
+  if(pinch&&touches.size===2){const [a,b]=[...touches.values()],f=frac((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2);zoomTo(pinch.z*spread()/Math.max(1,pinch.d),f[0],f[1]);return}
+  if(!down)return;const v=vpos(e);ptr=v;if(!down.moved&&Math.hypot(v[0]-down.v[0],v[1]-down.v[1])<10/Z)return;
   if(!down.o){down.moved=true;panned=true;cam.x=down.c[0]-(v[0]-down.v[0]);cam.y=down.c[1]-(v[1]-down.v[1]);clampCam();return}
   if(!down.moved){down.moved=true;drag=down.o;if(drag.inK){drag.inK=false;kennel.splice(kennel.indexOf(drag),1)}}
   setDrag()};
- cv.onpointerup=cv.onpointercancel=e=>{const d=down;down=null;const at=ptr;ptr=null;if(!d)return;const o=d.o;if(!o&&d.moved)return;
+ cv.onpointerup=cv.onpointercancel=e=>{touches.delete(e.pointerId);
+  if(pinch){if(touches.size<2){pinch=touches.size?pinch:null;zoomStep(0)}if(!touches.size)pinch=null;return}
+  const d=down;down=null;const at=ptr;ptr=null;if(!d)return;const o=d.o;if(!o&&d.moved)return;
   if(o&&d.moved){drag=null;
    if(e.type==='pointerup'&&at&&overKennel(at[0]+cam.x,at[1]+cam.y)&&kennel.length<2&&!busy)enter(o);
    else{o.x=Math.max(3.6,o.x);o.y=Math.max(o.retired?1.2:3.6,o.y);if(!o.retired){[o.tx,o.ty]=spot();o.wait=900}}
