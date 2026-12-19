@@ -36,11 +36,11 @@ function reignCinematic(root,art,opts,after){
  const acts=['','The kitten','The serum','The awakening','The humiliation','The secret room','The army','The grand plan']
  song.pause()
  root.innerHTML=`<section id="film"><header><b id="act"></b><button id="skipFilm">Hold to skip</button></header>
- <button type="button" id="shot" aria-label="Advance story"><canvas width="240" height="196" aria-hidden="true"></canvas>
- <span id="dialogue"><b id="speaker"></b><span id="words" aria-hidden="true"></span><span id="cue"></span></span></button>
- <footer><button id="voices">Voice off</button><span id="marks">${'<i></i>'.repeat(7)}</span><button id="pace">Auto ▸</button></footer></section>`
+ <button type="button" id="shot" aria-label="Advance story"><img id="still" alt="" aria-hidden="true" hidden><canvas width="240" height="196" aria-hidden="true"></canvas>
+ <span id="dialogue"><b id="speaker"></b><span id="words" aria-hidden="true"><span id="typed"></span><span id="ghost"></span></span><span id="cue"></span></span></button>
+ <footer><button id="voices">Voice off</button><span id="marks">${'<i></i>'.repeat(7)}</span><button id="pace">Auto ></button></footer></section>`
  document.body.classList.add('cinema')
- const screen=$('#shot'),canvas=screen.querySelector('canvas'),skip=$('#skipFilm'),pace=$('#pace'),voice=$('#voices')
+ const screen=$('#shot'),canvas=screen.querySelector('canvas'),still=$('#still'),skip=$('#skipFilm'),pace=$('#pace'),voice=$('#voices')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  let index=-1,start=0,last=0,raf,held=null,hiddenAt=null,done=false,manual=false,shown=false,spoken=false,reading=false,token=0,nextBeat=0,nextBlip=0,hit=false
  let ac
@@ -119,7 +119,8 @@ function reignCinematic(root,art,opts,after){
   reading=true
   try{synth.speak(u)}catch{reading=false}
  }
- pace.onclick=()=>{manual=!manual;pace.textContent=manual?'Manual ▸':'Auto ▸'}
+ pace.onclick=()=>{manual=!manual;pace.textContent=manual?'Manual >':'Auto >'}
+ function words(text,n=text.length){$('#typed').textContent=text.slice(0,n);$('#ghost').textContent=text.slice(n)}
  function finish(){if(!done){stop();after()}}
  function stop(){
   if(done)return
@@ -146,18 +147,18 @@ function reignCinematic(root,art,opts,after){
   $('#act').textContent=id==='end'?'Reign of Error':acts[act]
   $('#speaker').textContent=owner?'Owner':text?opts.name:''
   $('#speaker').style.color=owner?'#71f2d0':''
-  $('#words').textContent=shown?text:''
-  $('#cue').textContent=id==='end'?'Enter garden ▸':text?'Tap to advance ▸':''
+  words(text,shown?text.length:0)
+  $('#cue').textContent=id==='end'?'Enter garden >':text?'Tap to advance >':''
   $('#dialogue').style.display=text||id==='end'?'block':'none'
   if(id==='end'){
    $('#speaker').textContent=opts.name
-   $('#words').textContent='World domination begins in the back garden.'
+   words('World domination begins in the back garden.')
    if(sound){song.currentTime=0;song.play().catch(()=>{})}
   }
   root.querySelectorAll('#marks i').forEach((e,i)=>e.classList.toggle('lit',i<act))
   narrate();cueMusic();render(0)
  }
- screen.onclick=()=>{wake();if(!shown&&lines[index][3]){shown=true;$('#words').textContent=lines[index][3]}else advance()}
+ screen.onclick=()=>{wake();if(!shown&&lines[index][3]){shown=true;words(lines[index][3])}else advance()}
  function hold(){if(held===null)held=performance.now()}
  function cancelHold(){held=null;skip.style.setProperty('--held','0%')}
  skip.onpointerdown=e=>{if(e.button===0){skip.setPointerCapture(e.pointerId);hold()}}
@@ -165,13 +166,15 @@ function reignCinematic(root,art,opts,after){
  skip.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();hold()}}
  skip.onkeyup=cancelHold;skip.oncontextmenu=e=>e.preventDefault()
  const PANEL={kit:1,oops:1,science:1,spill:2,lick:2,brain:3,space:3,laser:4,rage:4,lift:5,rub:5,baby:5,stare:5,trials:5,shelf:6,lab:6,theft:6,right:6,garden:7,troops:7,bonk:7,map:8,world:8,glory:8,dinner:9,gone:9,return:8,idiot:8}
+ const FOCUS=[0,45,50,50,55,50,60,0,50,55]
+ let shownStill=0,stillAt=0
  const stills={}
  for(let n=1;n<=9;n++){const im=new Image();im.src='art-bible/opening-panels/panel-'+n+'.png';stills[n]=im}
  function frame(w,h){if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;canvas.style.aspectRatio=w+'/'+h}}
  function render(t){
   const [id,act,d,text,owner]=lines[index]
   const n=Math.ceil(t*Math.max(34,text.length/(d*.66)))
-  if(!shown&&text){$('#words').textContent=text.slice(0,n);shown=n>=text.length}
+  if(!shown&&text){words(text,n);shown=n>=text.length}
   if(!shown&&text&&text!=='…'&&!reading&&t>=nextBlip){tone((owner?560:214)+n%4*24,.048,.023,'triangle',owner?730:164);nextBlip=t+.09}
   if(!buffer&&t>=nextBeat&&!['rage','baby','stare','trials','bonk','dinner','gone','idiot','end'].includes(id)){
    const beat=Math.floor(t/.34),root=[0,147,110,165,123,98,131,147][act]
@@ -186,15 +189,17 @@ function reignCinematic(root,art,opts,after){
    if(id==='shelf'&&t>.55){tone(98,.63,.1,'triangle',41);hit=true}
    if(id==='brain'||id==='spill'||id==='dinner'||id==='oops'){tone(id==='brain'?100:950,.48,.09,'sine',id==='brain'?1600:85);hit=true}
   }
-  const pic=stills[PANEL[id]]
+  const no=PANEL[id],pic=stills[no]
   if(pic&&pic.complete&&pic.naturalWidth){
-   // Marley's converted stills, drawn at exactly twice their size so every pixel stays square.
-   frame(256,278)
-   const g=canvas.getContext('2d');g.imageSmoothingEnabled=false
-   g.fillStyle='#120e21';g.fillRect(0,0,256,278)
-   const jolt=!reduced&&['rage','bonk','dinner','baby'].includes(id)&&t<.45?(Math.floor(t*30)%2?2:-2):0
-   g.drawImage(pic,jolt,Math.floor((278-pic.naturalHeight*2)/2),256,pic.naturalHeight*2)
+   // Marley's stills fill the whole screen. A tall phone can't show a square picture at once, so it drifts slowly from side to side.
+   if(shownStill!==no){shownStill=no;stillAt=performance.now();still.src=pic.src}
+   still.hidden=false;canvas.hidden=true
+   const drift=reduced?0:Math.sin((performance.now()-stillAt)/1000*.3)*50
+   still.style.objectPosition=Math.max(0,Math.min(100,FOCUS[no]+drift)).toFixed(1)+'% 35%'
+   const jolt=!reduced&&['rage','bonk','dinner','baby'].includes(id)&&t<.45?(Math.floor(t*30)%2?5:-5):0
+   still.style.transform=jolt?'translateX('+jolt+'px) scale(1.03)':''
   }else{
+   still.hidden=true;canvas.hidden=false
    frame(240,196)
    drawPrologue(canvas,sheets,logo,id,act,reduced?1.1:t,reduced?1:Math.min(t/d,1),reduced)
   }
