@@ -9,7 +9,7 @@ const {CL,TR,baseStats,lookOf,inKennel,breedOdds,ensureDen,ensureOffers,saveBank
 const [night,plum,ink,shade,deep,metal,slate,grey,mauve,indigo,blue,lilac,pale,ice,brown,tan,paper,salmon,cream,ochre,orange,gold,trim,lemon,yellow,wine,ox,ruby,rose,danger,rust,berry,pink,blush,teal,purple,pine,leaf,grass,lime,navy,ocean,cyan,darkwood,wood,oak,violet,grape,iris,orchid,lavender,light]=palette
 const W=224,H=354,TRAP_H=360,round=Math.round,floor=Math.floor,sin=Math.sin
 let g=null,K=1
-const HR=()=>room===1?TRAP_H:H
+const HR=()=>room===1||room===2?TRAP_H:H
 
 /* Drawing helpers, from the kit's scenes.js */
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))}
@@ -259,6 +259,47 @@ function filesUI(){
   if(S.kill===a&&performance.now()-S.killAt<4000){S.kill=null;destroyAnimal(a)}else{S.kill=a;S.killAt=performance.now()}},!busy)
  eulogyUI()
 }
+/* ---- Records terminal (Marley's Records-Terminal kit, 2026-12-19) ----
+   The kit art is 1024 x 1536; here it is 224 x 336 on the palette, one art pixel per game pixel, under the top bar.
+   Field positions are the kit's fields.json divided by RS. The animal stands on the CRT, in front of the picture. */
+const TERM=new Image();TERM.src='art/menus/records-terminal.png'
+const RS=1024/224,RY=24,FERAL=[0,15,35]
+function recordsUI(){
+ rect(0,0,W,TRAP_H,night)
+ if(TERM.complete&&TERM.naturalWidth)g.drawImage(TERM,0,RY,224,336)
+ const at=(x,y)=>[x/RS,RY+y/RS],now=performance.now(),beat=still?0:floor(now/400)
+ const list=fileList(),e=S.eulogy&&now<S.eulogy.until?S.eulogy:(S.eulogy=null)
+ if(list.length)S.file=Math.min(S.file,list.length-1)
+ const a=list[S.file]
+ /* the CRT: glass runs x 31..193, y RY+31..RY+130 */
+ g.save();g.beginPath();g.rect(31,RY+31,163,100);g.clip()
+ if(e){txt(G.CAT.toUpperCase(),38,RY+38,gold);txt('+'+e.gm+' GM',187,RY+38,teal,1,2)
+  wrap(e.t,19).slice(0,6).forEach((l,i)=>txt(l,38,RY+52+i*11,cream));hit(31,RY+31,163,100,()=>{S.eulogy=null})}
+ else if(a){const [fx,fy]=at(512,551);shadow(round(fx),round(fy),22);drawAnimal(a,round(fx),round(fy),2,still?0:tick)
+  txt((S.file+1)+'/'+list.length,38,RY+36,grass);stars(a.star||1,186,RY+40)}
+ else txt('NO FILES',112,RY+76,grass,1,1)
+ if(!still){const y=RY+31+floor(now/60)%110;g.globalAlpha=.35;rect(31,y,163,1,grass);g.globalAlpha=1}
+ g.restore()
+ /* the two green lamps beside the name blink in turn */
+ if(!still)[136,887].forEach((x,i)=>{if((beat+i)%4===0){const [u,v]=at(x,692);rect(round(u)-2,round(v)-2,4,4,pine)}})
+ if(!a){return}
+ const change=d=>{S.file=(S.file+d+list.length)%list.length;S.kill=null}
+ if(list.length>1&&!e){[[63,-1],[961,1]].forEach(([x,d])=>{const [u,v]=at(x,384);for(let i=0;i<3;i++)rect(round(u)-d+(i-1)*d,round(v)-2+i,1,5-i*2,plum);hit(u-14,v-22,28,44,()=>change(d))})}
+ {const [u,v]=at(512,690);ptxt(a.name,u,v-4,cream,fitz(a.name,146))}
+ const st=baseStats(a),cells=[['HP',st.hp,teal],['ATK',st.atk,rose],['DEF',st.def,lilac],['SPD',st.spd,gold],['MOV',st.mov,grass],['LCK',st.luck,pink]]
+ cells.forEach(([k,val,c],i)=>{const [u,v]=at(...[[225,799],[512,799],[799,799],[225,916],[512,916],[799,916]][i]),t=k+' '+val,x=round(u-t.length*4);txt(k,x,round(v)-4,c);txt(val,x+(k.length+1)*8,round(v)-4,cream)})
+ const old=(G.BANK.retired||[]).includes(a),runs=a.runs||0
+ ;[151,214,277].forEach((x,i)=>{const [u,v]=at(x,1023);if(old||i<runs)ellipse(round(u),round(v),2,2,old?grey:teal)})
+ {const [x,y,w,h]=[352,1008,543,29].map(n=>n/RS),risk=a.feral?100:old?0:FERAL[runs]||0;if(risk)rect(round(x)+1,round(RY+y)+1,round((w-2)*risk/100),round(h)-2,a.feral?danger:orange)}
+ {const [u,v]=at(512,1124),risk=a.feral?'ALREADY FERAL':old?'RETIRED':'FERAL RISK '+(FERAL[runs]||0)+'%'
+  const t=!still&&floor(now/3000)%2?risk:TR(a).n+' '+a.sex+' / '+CL[a.cls].n;ptxt(t,u,v-4,a.feral&&t===risk?danger:grass,fitz(t,170))}
+ const pay=DESTROY_GM[a.star||1]||3,busy=inKennel(a),sure=S.kill===a&&now-S.killAt<4000
+ const key=(i,label,col,fn)=>{const [x,y,w,h]=[[141,1211,742,84],[141,1314,742,84],[141,1416,742,84]][i].map(n=>n/RS);ptxt(label,112,RY+y+h/2-4,col,fitz(label,140));if(fn)hit(x,RY+y,w,h,fn)}
+ key(0,'CHANGE CLASS',plum,()=>{a.cls=CLS_KEYS[(CLS_KEYS.indexOf(a.cls)+1)%4];saveBank(G.BANK)})
+ key(1,'FULL DOSSIER',plum,()=>{G.GARDEN=null;animalSheet(a)})
+ key(2,busy?'BUSY IN KENNEL':sure?'SURE? TAP AGAIN':'DESTROY  +'+pay+' GM',cream,busy?null:()=>{
+  if(S.kill===a&&performance.now()-S.killAt<4000){S.kill=null;destroyAnimal(a)}else{S.kill=a;S.killAt=performance.now()}})
+}
 /* The file's photo is printed on the paper in the typewriter, which moves with the carriage. */
 function filesScene(t){
  const a=fileList()[S.file];if(!a)return
@@ -310,6 +351,7 @@ function draw(){
  g.setTransform(K,0,0,K,0,0)
  buttons=[];g.imageSmoothingEnabled=false
  if(room===1){gateUI();helmBar();return}
+ if(room===2){recordsUI();helmBar();return}
  rect(0,0,W,H,night)
  const A=ART[room],img=still?A.still:A.loop,f=tick%A.frames
  if(img.complete&&img.naturalWidth){if(still)g.drawImage(img,0,0);else g.drawImage(img,224*(f%12),160*floor(f/12),224,160,0,0,224,160)}
