@@ -7,9 +7,9 @@ const palette=["#120e21", "#20142d", "#301832", "#372943", "#2a1838", "#493055",
 
 const {CL,TR,baseStats,lookOf,inKennel,breedOdds,ensureDen,ensureOffers,saveBank,header,scr,homeScreen,animalSheet,beginRun,onyxSays,$}=G
 const [night,plum,ink,shade,deep,metal,slate,grey,mauve,indigo,blue,lilac,pale,ice,brown,tan,paper,salmon,cream,ochre,orange,gold,trim,lemon,yellow,wine,ox,ruby,rose,danger,rust,berry,pink,blush,teal,purple,pine,leaf,grass,lime,navy,ocean,cyan,darkwood,wood,oak,violet,grape,iris,orchid,lavender,light]=palette
-const W=224,H=354,TRAP_H=360,round=Math.round,floor=Math.floor,sin=Math.sin
+const W=224,H=354,TRAP_H=360,MEDH=425,round=Math.round,floor=Math.floor,sin=Math.sin
 let g=null,K=1
-const HR=()=>room===1||room===2?TRAP_H:H
+const HR=()=>room===4?MEDH:room===1||room===2?TRAP_H:H
 
 /* Drawing helpers, from the kit's scenes.js */
 function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))}
@@ -252,7 +252,7 @@ function filesUI(){
  rect(25,263,175,1,metal);txt(old?'Retired':'Runs',25,274,lilac)
  if(!old)for(let j=0;j<3;j++){const x=154+j*17;box(x,272,12,11,shade,grey,ink);if(j<a.runs)rect(x+2,274,8,7,teal)}
  txt('TAP FOR FULL DOSSIER',112,290,slate,1,1)
- hit(9,218,206,84,()=>{G.GARDEN=null;animalSheet(a)})
+ hit(9,218,206,84,()=>{openMed(a,'records');room=4})
  button(9,306,206,20,'CHANGE CLASS',()=>{a.cls=CLS_KEYS[(CLS_KEYS.indexOf(a.cls)+1)%4];saveBank(G.BANK)})
  const pay=DESTROY_GM[a.star||1]||3,busy=inKennel(a),sure=S.kill===a&&performance.now()-S.killAt<4000
  button(9,330,206,20,busy?'BUSY IN THE KENNEL':sure?'SURE? TAP AGAIN':'DESTROY  +'+pay+' GM',busy?null:()=>{
@@ -296,7 +296,7 @@ function recordsUI(){
  const pay=DESTROY_GM[a.star||1]||3,busy=inKennel(a),sure=S.kill===a&&now-S.killAt<4000
  const key=(i,label,col,fn)=>{const [x,y,w,h]=[[141,1211,742,84],[141,1314,742,84],[141,1416,742,84]][i].map(n=>n/RS);ptxt(label,112,RY+y+h/2-4,col,fitz(label,140));if(fn)hit(x,RY+y,w,h,fn)}
  key(0,'CHANGE CLASS',plum,()=>{a.cls=CLS_KEYS[(CLS_KEYS.indexOf(a.cls)+1)%4];saveBank(G.BANK)})
- key(1,'FULL DOSSIER',plum,()=>{G.GARDEN=null;animalSheet(a)})
+ key(1,'FULL DOSSIER',plum,()=>{openMed(a,'records');room=4})
  key(2,busy?'BUSY IN KENNEL':sure?'SURE? TAP AGAIN':'DESTROY  +'+pay+' GM',cream,busy?null:()=>{
   if(S.kill===a&&performance.now()-S.killAt<4000){S.kill=null;destroyAnimal(a)}else{S.kill=a;S.killAt=performance.now()}})
 }
@@ -344,6 +344,129 @@ function labScene(t){
  pa.forEach((a,j)=>{if(!a)return;const x=6+116*j;g.save();g.beginPath();g.rect(x,53,96,96);g.clip();drawAnimal(a,x+48,53+86,2,t+j*5);g.restore()})
 }
 
+/* ---- Medical chamber: the animal dossier (Marley's Medical-Chamber kit, 2026-12-19) ----
+   The kit art is 911 x 1727; here it is 224 x 425 on the palette, one art pixel per game pixel, with its own back key.
+   Positions are the kit's layout.json times 224/911. The kit's animation (bubbles, dial, pad glow, scan beam,
+   heartbeat, page turn) is redrawn here in flat palette colours with square pixels, no gradients. */
+const MED=new Image();MED.src='art/menus/medical-chamber.png'
+const MTABS=['STATS','GENES','GEAR','QUIRKS'],MTX=[36,88,140,191],MSTAMP=[11,63,114,166]
+function openMed(a,from,o={}){S.med={a,from,tab:0,prev:0,page:0,prevPage:0,changed:-1e9,waiting:o.waiting||null,can:o.can,press:null,pressAt:0};S.msg=null}
+function ring(x,y,w,h,c){const f=j=>Math.abs(j)>h?0:round(w*Math.sqrt(1-(j/h)**2));for(let j=-h;j<=h;j++){const a=f(j),n=Math.max(1,a-f(j+(j<0?-1:1)));rect(x-a,y+j,n,1,c);rect(x+a-n+1,y+j,n,1,c)}}
+/* The clipboard text for one tab, as pages of up to ten lines of 23 characters. */
+function medPages(a,tab){
+ const L=[],old=(G.BANK.retired||[]).includes(a),t=TR(a),head=ruby,soft=slate
+ let pid=0;const add=(s,c=ink,fn=null,p=0)=>L.push({s,c,fn,p}),para=(s,c=ink,ind=1,fn=null)=>{pid++;wrap(s,23-ind).forEach(l=>add(' '.repeat(ind)+l,c,fn,pid))},gap=()=>{if(L.length&&L[L.length-1].s!=='')add('')}
+ if(tab===0){const st=baseStats(a),c=CL[a.cls],runs=a.runs||0
+  const two=(k1,v1,k2,v2)=>[[k1,head],[String(v1).padStart(9-k1.length),ink],['    '+k2,head],[String(v2).padStart(9-k2.length),ink]]
+  add(c.n);para(c.role,soft,0);gap()
+  add(two('HP',st.hp,'ATK',st.atk));add(two('DEF',st.def,'SPD',st.spd));add(two('MOV',st.mov,'LCK',st.luck));gap()
+  if(old)para('Retired. '+(a.why||''),ink,0)
+  else{add('Runs '+runs+' of 3 used');add(a.feral?'Already feral':'Feral risk '+(FERAL[runs]||0)+'%',a.feral?danger:ink)}
+  const grp=G.GROUP[t.sp];para((grp?grp[0].toUpperCase()+grp.slice(1)+'. ':'')+(a.star||1)+((a.star||1)===1?' star.':' stars.'),soft,0)}
+ if(tab===1){add('PARTS',head)
+  G.partsOf(a).forEach(([slot,n,e])=>{para(slot+': '+n,ink,0);if(e)para(e,soft)})
+  gap();add('ABNORMALITIES',head);const at=L.length
+  ;(a.muts||[]).forEach(id=>{const m=G.MUT.find(x=>x.id===id);if(m){para(m.n+(m.bad?' (bad)':''),m.bad?danger:ink,0);para(m.d,soft)}})
+  if(t.pure===false){add('Hybrid');para('Parts spliced from more than one species.',soft)}
+  const b=a.bonus||{},keys=Object.keys(b)
+  if(keys.length){add((a.star||1)+' star genes');para(keys.map(k=>'+'+b[k]+' '+G.STATN[k]).join(', ')+'. Already counted in the stats.',soft)}
+  if(a.feral){add('Feral',danger);para('Sometimes ignores orders in battle.',soft)}
+  if(L.length===at)para('None yet. Disappointingly normal.',soft,0)}
+ if(tab===2){const worn=a.gear||[],slots=G.gearSlots(a),bx=G.BANK.gearBox||[]
+  if(old)para('Retired. Its gear went back in the gear box.',soft,0)
+  else{add('GEAR '+worn.length+' OF '+slots+(slots===1?' SLOT':' SLOTS'),head)
+   worn.forEach(id=>{const it=G.GEAR.find(x=>x.id===id);if(it){para(it.n,ink,0);para(it.d,soft)}})
+   if(!worn.length)para('Nothing worn. Gear is sold in the corner shop on a run.',soft,0)
+   if(bx.length){gap();add('IN THE GEAR BOX',head)
+    ;[...new Set(bx)].forEach(id=>{const it=G.GEAR.find(x=>x.id===id);if(!it)return;const n=bx.filter(x=>x===id).length,ok=G.gearFree(a)>0&&!worn.includes(id)
+     const fn=ok?()=>{bx.splice(bx.indexOf(id),1);a.gear=worn.concat(id);saveBank(G.BANK);S.med.page=0}:null
+     para((ok?'PUT ON: ':'')+it.n+(n>1?' x'+n:''),ok?leaf:grey,0,fn);para(ok?it.d:worn.includes(id)?'Already wearing one.':'No free slot.',soft,1,fn)})}
+   gap();para('One slot per star. Gear stays on until it retires.',soft,0)}}
+ if(tab===3){add('QUIRKS',head)
+  if((a.quirks||[]).length)a.quirks.forEach(q=>{add(q);if(G.QK[q])para(G.QK[q].d,soft)});else para('None.',soft,0)
+  gap();add('PERKS',head)
+  const perks=[...(t.perks||[])].map(p=>G.PERK[p]).filter(Boolean)
+  if(perks.length)perks.forEach(p=>{const i=p.indexOf(':');para(i<0?p:p.slice(0,i),ink,0);if(i>=0)para(p.slice(i+1).trim(),soft)});else para('None.',soft,0)}
+ while(L.length&&L[L.length-1].s==='')L.pop()
+ if(L.length<=10)return[L]
+ /* nine lines a page (the tenth says MORE); a part, item or quirk and its description stay on one page */
+ const pages=[];let cur=[]
+ const blockLen=i=>{if(L[i].c===head&&L[i+1]&&L[i+1].s!=='')return 1+blockLen(i+1);let k=1;while(L[i].p&&L[i+k]&&L[i+k].p===L[i].p)k++;while(L[i+k]&&typeof L[i+k].s==='string'&&L[i+k].s[0]===' ')k++;return k}
+ L.forEach((l,i)=>{const blank=l.s==='',title=!blank&&(typeof l.s!=='string'||l.s[0]!==' ')&&!(l.p&&i&&L[i-1].p===l.p)
+  if(blank&&!cur.length)return
+  if(cur.length===9||(title&&cur.length&&blockLen(i)<=9&&cur.length+blockLen(i)>9)){pages.push(cur);cur=[];if(blank)return}
+  cur.push(l)})
+ if(cur.length)pages.push(cur)
+ return pages
+}
+function medUI(){
+ const m=S.med,a=m.a,now=performance.now(),t=still?0:now/1000,TAU=Math.PI*2,phase=t*TAU/8,beat=t%1,pulse=Math.exp(-60*(beat-.28)**2)
+ rect(0,0,W,MEDH,night)
+ const art=MED.complete&&MED.naturalWidth
+ if(art)g.drawImage(MED,0,0,224,425)
+ /* header: name, then stars, species and sex (pale pink for girls, pale blue for boys) */
+ ptxt(a.name,112,5,cream,fitz(a.name,148))
+ {const n=a.star||1,s=TR(a).n+' '+a.sex,z=fitz(s,144-n*9),w=n*9+4+s.length*8*z,x0=112-w/2
+  stars(n,round(x0)+3+(n-1)*9,20);ptxt(s,x0+n*9+4+s.length*4*z,16,a.sex==='F'?blush:ice,z)}
+ /* fluid tube: bubbles rise on their own paths */
+ if(!still){g.save();g.beginPath();g.rect(7,71,14,39);g.clip()
+  for(let i=0;i<9;i++){const q=(i*.367+t*(2+i%4)/8)%1,x=round(8+(i*17%31)*.3+sin(q*8+i)),y=round(110-q*42),r=i%4
+   if(r>1){rect(x,y,3,3,lime);rect(x+1,y+1,1,1,grass);rect(x,y,1,1,cream)}else if(r){rect(x,y,2,2,lime);rect(x,y,1,1,cream)}else rect(x,y,1,1,lime)}
+  g.restore()}
+ /* dial: the needle swings about its pivot and kicks on each heartbeat */
+ {const ang=-1.02+.46*sin(phase*3)+.09*sin(phase*8)+.13*pulse;line(208,70,208+7*Math.cos(ang),70+7*sin(ang),danger);rect(208,70,1,1,ink)}
+ /* chamber: glowing pad, the animal, then the scan beam with its two carriages */
+ g.save();g.beginPath();g.rect(35,44,154,97);g.clip()
+ {const k=still?1:floor(t*2)%3;ring(112,134,22+k*14,1+k,grass)}
+ drawAnimal(a,112,135,2,still?0:tick)
+ g.restore()
+ {const sy=round((365-145*Math.cos(phase*2))*224/911)
+  for(let x=37;x<187;x+=2){rect(x,sy-2,1,1,teal);rect(x+1,sy+2,1,1,teal)}
+  rect(37,sy-1,150,1,teal);rect(37,sy+1,150,1,teal);rect(37,sy,150,1,cream)
+  for(const side of [0,1]){const X=(x,w)=>side?224-x-w:x
+   rect(X(29,9),sy-8,9,16,night);rect(X(30,7),sy-7,7,14,ox);rect(X(30,7),sy-7,7,1,berry)
+   for(const dy of [-4,3]){rect(X(32,2),sy+dy,2,2,ink);rect(X(32+side,1),sy+dy,1,1,lemon)}
+   rect(X(36,3),sy-4,3,8,pine);rect(X(37,2),sy-3,2,6,teal);rect(X(38,1),sy-1,1,2,cream)}}
+ /* heart monitor: beating heart, scrolling trace, hit points */
+ {const big=pulse>.5,H8=['01100110','11111111','11111111','01111110','00111100','00011000']
+  const put=(ox,oy,top,low)=>H8.forEach((row,j)=>{for(let i=0;i<8;i++)if(row[i]==='1')rect(33+i+ox,161+j+oy,1,1,j<2?top:low)})
+  if(big)[[-1,0],[1,0],[0,-1],[0,1]].forEach(([u,v])=>put(u,v,danger,danger))
+  put(0,0,blush,danger)
+  g.save();g.beginPath();g.rect(47,158,100,11);g.clip()
+  const TR8=[[0,0],[3,0],[4.5,-1],[6,0],[7.5,0],[8.5,1],[10,-4],[11.5,4],[13,0],[15.5,0],[18,-2],[20.5,0],[25,0]],off=round(beat*25)
+  for(let i=-1;i<=4;i++)for(let j=1;j<TR8.length;j++){const x=47+i*25+off,p=TR8[j-1],q=TR8[j];line(x+p[0],164+p[1],x+q[0],164+q[1],teal)}
+  g.restore()
+  txt('HP '+baseStats(a).hp,173,160,cream,1,1)}
+ /* tabs: the cream key surface moves to the open tab */
+ if(art&&m.tab!==0){g.drawImage(MED,64,175,49,29,11,175,49,29);g.drawImage(MED,113,175,3,29,60,175,3,29);g.drawImage(MED,11,176,51,24,MSTAMP[m.tab],176,51,24)}
+ MTABS.forEach((s,i)=>{ptxt(s,MTX[i],183,i===m.tab?ink:pink,fitz('QUIRKS',44))
+  hit([8,63,114,166][i],172,[55,51,52,50][i],30,()=>{if(i===m.tab)return;m.prev=m.tab;m.prevPage=m.page;m.tab=i;m.page=0;m.changed=performance.now()})})
+ /* clipboard: the open tab's page; a tap on the paper turns to the next page */
+ const page=(tab,pg,live)=>{const P=medPages(a,tab),n=Math.min(pg,P.length-1)
+  if(live){m.page=n;hit(9,218,206,128,()=>{m.page=(m.page+1)%P.length})}
+  P[n].forEach((l,i)=>{const y=225+i*11
+   if(typeof l.s==='string')txt(l.s,20,y,l.c);else{let x=20;l.s.forEach(([s,c])=>{txt(s,x,y,c);x+=s.length*8})}
+   if(live&&l.fn)hit(9,y-2,206,11,l.fn)})
+  if(P.length>1){txt('MORE '+(n+1)+'/'+P.length,198,335,ruby,1,2);for(let i=0;i<3;i++)rect(200+i,336+i,1,7-i*2,ruby)}}
+ page(m.tab,m.page,true)
+ {const q=still?1:Math.min(1,Math.max(0,(now-m.changed)/320))
+  if(q<1&&m.prev!==m.tab){
+   /* the old sheet curls up from its lower edge, under the brass clip */
+   const y=round(345-126*(1-(1-q)**2)),h=round(18*sin(q*Math.PI))
+   if(y>219){g.save();g.beginPath();g.rect(11,219,202,y-219);g.clip();rect(11,219,202,y-219,cream);page(m.prev,m.prevPage,false);g.restore()}
+   g.save();g.beginPath();g.rect(11,219,202,128);g.clip()
+   rect(11,y-h,202,h,paper);rect(11,y-h,202,Math.ceil(h*.55),lemon);rect(11,y-h+Math.ceil(h*.55),202,Math.ceil(h*.3),cream);rect(11,y,202,1,tan);rect(11,y+1,202,1,brown)
+   g.restore()}}
+ /* keys */
+ const old=(G.BANK.retired||[]).includes(a),down=k=>m.press===k&&now-m.pressAt<160?1:0
+ const key=(k,label,y,col,dim,fn)=>{const d=down(k);if(d)rect(21,y-6,182,1,k==='class'?leaf:orange)
+  ptxt(label,111,y+d,fn?col:dim,fitz(label,172));if(fn)hit(18,y-10,188,30,()=>{m.press=k;m.pressAt=performance.now();fn()})}
+ key('class',old?'RETIRED':'CLASS: '+CL[a.cls].n.toUpperCase(),367,pine,leaf,old?null:()=>{a.cls=CLS_KEYS[(CLS_KEYS.indexOf(a.cls)+1)%4];saveBank(G.BANK)})
+ {const kb=G.BANK.kennel,busy=!!(kb&&kb.until>Date.now()),label=inKennel(a)?'BUSY IN THE KENNEL':busy?'KENNEL IS BUSY':m.can===false?'WAITING IN THE KENNEL':m.waiting?'KENNEL WITH '+m.waiting.name.toUpperCase():'SEND TO THE KENNEL'
+  key('kennel',label,399,ink,oak,busy||m.can===false?null:()=>G.toGarden(m.waiting,a))}
+ hit(0,0,34,32,()=>{if(m.from==='records')room=2;else G.toGarden(m.waiting,null)})
+}
+
 const UI=[squadUI,gateUI,filesUI,labUI],SCENE=[squadScene,gateScene,filesScene,labScene]
 function draw(){
  if(!cvs)return
@@ -352,6 +475,7 @@ function draw(){
  buttons=[];g.imageSmoothingEnabled=false
  if(room===1){gateUI();helmBar();return}
  if(room===2){recordsUI();helmBar();return}
+ if(room===4){medUI();return}
  rect(0,0,W,H,night)
  const A=ART[room],img=still?A.still:A.loop,f=tick%A.frames
  if(img.complete&&img.naturalWidth){if(still)g.drawImage(img,0,0);else g.drawImage(img,224*(f%12),160*floor(f/12),224,160,0,0,224,160)}
@@ -366,12 +490,12 @@ function size(){if(!cvs)return;const d=devicePixelRatio||1,top=cvs.getBoundingCl
  avW=Math.min(document.documentElement.clientWidth||innerWidth,560),avH=Math.max(300,innerHeight-top),s=Math.min(avW/W,avH/HR())
  cvs.style.width=floor(W*s*d)/d+'px';cvs.style.height=floor(HR()*s*d)/d+'px'}
 
-return function menuScreen(r=0){
+return function menuScreen(r=0,o){
  ensureDen();ensureOffers();G.GARDEN=null
- room=r;tick=0;S.report=false;S.msg=null;S.joined=null
+ room=r;tick=0;S.report=false;S.msg=null;S.joined=null;if(r===4)openMed(o.a,'garden',o)
  {const pool=labPool(),m=pool.findIndex(a=>a.sex==='M'),f=pool.findIndex(a=>a.sex==='F');const a=pool[S.par[0]],b=pool[S.par[1]];if(m>=0&&f>=0&&!(a&&b&&a.sex!==b.sex))S.par=[f,m]}
- scr(`<div class="menuwrap"><canvas id="menu" width="${W}" height="${H}" aria-label="Lab menus: war room, stray trap, records and gene lab"></canvas></div><dialog id="petsheet" class="sheet"></dialog>`)
- G.roomMusic(room)
+ scr(`<div class="menuwrap"><canvas id="menu" width="${W}" height="${H}" aria-label="Lab menus: war room, stray trap, records, gene lab and the medical chamber"></canvas></div><dialog id="petsheet" class="sheet"></dialog>`)
+ if(room!==4)G.roomMusic(room)   // the chamber keeps whatever music was playing
  $('#where').textContent='Under the house'
  cvs=$('#menu');g=cvs.getContext('2d')
  // whole, even number of device pixels per menu pixel: sharp art, and text sizes like 1.5 land on whole pixels
@@ -379,10 +503,10 @@ return function menuScreen(r=0){
  cvs.width=W*K;cvs.height=HR()*K;size();addEventListener('resize',size);trapEnter()
  still=matchMedia('(prefers-reduced-motion:reduce)').matches
  cvs.addEventListener('click',e=>{const b0=cvs.getBoundingClientRect(),x=W*(e.clientX-b0.left)/b0.width,y=HR()*(e.clientY-b0.top)/b0.height
-  const b=buttons.slice().reverse().find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h);if(!b)return;S.msg=null;const was=room;b.fn();if(cvs&&room!==was)G.roomMusic(room);if(cvs&&room===1&&was!==1)trapEnter();if(cvs)draw()})
+  const b=buttons.slice().reverse().find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h);if(!b)return;S.msg=null;const was=room;b.fn();if(cvs&&room!==was&&room!==4)G.roomMusic(room);if(cvs&&room===1&&was!==1)trapEnter();if(cvs)draw()})
  $('#petsheet').addEventListener('close',()=>{if(cvs)draw()})
  draw();let beat=0;timer=setInterval(()=>{if(!cvs||!cvs.isConnected){stopMenu();return}const third=++beat%3===0
-  if(!document.hidden&&!still){if(third){tick++;draw()}else if(trapBusy())draw()}else if(trapBusy()||(third&&room===3&&G.BANK.kennel))draw()},33)
+  if(!document.hidden&&!still){if(third){tick++;draw()}else if(trapBusy()||room===4)draw()}else if(trapBusy()||(third&&room===3&&G.BANK.kennel))draw()},33)
  G.titleCleanup=stopMenu
 }
 }
