@@ -1,5 +1,5 @@
 (function(){
-const P=['#120e21','#20142d','#301832','#372943','#493055','#53435d','#736985','#987289','#969acc','#c2bbe2','#fff3d8','#784344','#af7557','#eeba62','#ffb632','#ffe593','#ee9b30','#a62a4f','#c45169','#ea5058','#ff999c','#46c7ac','#173d33','#9bd34e','#2b6b45','#5fd3e8','#1d2447','#2c4f7a','#c48ce0','#f2d0f5','#bd5135','#4fa04a']
+const P=['#120e21','#20142d','#301832','#372943','#493055','#53435d','#736985','#987289','#969acc','#c2bbe2','#fff3d8','#784344','#af7557','#eeba62','#ffb632','#ffe593','#ee9b30','#a62a4f','#c45169','#ea5058','#ff999c','#46c7ac','#173d33','#9bd34e','#2b6b45','#5fd3e8','#1d2447','#2c4f7a','#c48ce0','#c8caeb','#bd5135','#4fa04a']
 const names=['War Room','Gene Lab','Records','Recruit','Sleep'],events=['war','lab','records','recruit','sleep']
 let g
 function r(x,y,w,h,c){g.fillStyle=P[c];g.fillRect(Math.round(x),Math.round(y),w,h)}
