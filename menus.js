@@ -294,6 +294,7 @@ return function menuScreen(r=0){
  room=r;tick=0;S.report=false;S.msg=null;S.joined=null
  {const pool=labPool(),m=pool.findIndex(a=>a.sex==='M'),f=pool.findIndex(a=>a.sex==='F');const a=pool[S.par[0]],b=pool[S.par[1]];if(m>=0&&f>=0&&!(a&&b&&a.sex!==b.sex))S.par=[f,m]}
  scr(`<div class="menuwrap"><canvas id="menu" width="${W}" height="${H}" aria-label="Lab menus: war room, stray trap, records and gene lab"></canvas></div><dialog id="petsheet" class="sheet"></dialog>`)
+ G.roomMusic(room)
  $('#where').textContent='Under the house'
  cvs=$('#menu');g=cvs.getContext('2d')
  // whole, even number of device pixels per menu pixel: sharp art, and text sizes like 1.5 land on whole pixels
@@ -301,7 +302,7 @@ return function menuScreen(r=0){
  cvs.width=W*K;cvs.height=HR()*K;size();addEventListener('resize',size);trapEnter()
  still=matchMedia('(prefers-reduced-motion:reduce)').matches
  cvs.addEventListener('click',e=>{const b0=cvs.getBoundingClientRect(),x=W*(e.clientX-b0.left)/b0.width,y=HR()*(e.clientY-b0.top)/b0.height
-  const b=buttons.slice().reverse().find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h);if(!b)return;S.msg=null;const was=room;b.fn();if(cvs&&room===1&&was!==1)trapEnter();if(cvs)draw()})
+  const b=buttons.slice().reverse().find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h);if(!b)return;S.msg=null;const was=room;b.fn();if(cvs&&room!==was)G.roomMusic(room);if(cvs&&room===1&&was!==1)trapEnter();if(cvs)draw()})
  $('#petsheet').addEventListener('close',()=>{if(cvs)draw()})
  draw();let beat=0;timer=setInterval(()=>{if(!cvs||!cvs.isConnected){stopMenu();return}const third=++beat%3===0
   if(!document.hidden&&!still){if(third){tick++;draw()}else if(trapBusy())draw()}else if(trapBusy()||(third&&room===3&&G.BANK.kennel))draw()},33)
