@@ -119,13 +119,13 @@ Menus are dark plum panels with a 1 pixel gold or cream border, so they match th
 
 Every new asset goes through the same five checks, whether it is drawn by hand, made in ChatGPT, or converted.
 
-1. Draw or generate it at the right size (48 x 48 for a sprite, 32 pixel tiles, 128 wide for a panel). If an AI tool makes it big, shrink it with nearest-neighbour to the target size first.
+1. Draw or generate it at the right size (a 64 x 64 cell for a sprite, 64 x 32 isometric tiles, 128 wide for a panel). If an AI tool makes it big, shrink it with nearest-neighbour to the target size first.
 2. Snap every pixel to the palette. The converter script [pixelize.py](pixelize.py) does this (`python3 pixelize.py in.png out.png 128`) and forces outlines.
 3. Check the outline: 1 pixel #301832, all the way round, no gaps.
 4. Check the eyes and colours against the model sheet for that character.
 5. Look at it at x3 next to an existing sprite. If it looks smoother, more detailed or a different colour family, it is not done.
 
-When asking an AI image tool for art, include: “chunky pixel art, 48x48 sprite, 1 pixel dark plum outline, flat 2-3 tone shading, no anti-aliasing, limited purple-tinted palette, huge round yellow eyes with orange ring”.
+When asking an AI image tool for art, include: “chunky pixel art, 64x64 sprite, 1 pixel dark plum outline, flat 2-3 tone shading, no anti-aliasing, limited purple-tinted palette, huge round yellow eyes with orange ring”.
 
 ## Open questions for Marley
 
