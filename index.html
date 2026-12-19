@@ -146,6 +146,18 @@ input[type=text]{font:11px 'Press Start 2P',monospace;padding:10px 12px;border-r
 .inGarden #coachbox.high{top:2%}
 .inGarden .coachrow{display:flex;align-items:center;justify-content:space-between;gap:4px}
 @media(prefers-reduced-motion:reduce){#gardenViewport{transition:none}}
+.archiving{background:#120e21;color-scheme:dark}
+.archiving #top{display:none}
+.archiving #app{min-height:0}
+.archiving #screen{min-height:100vh;min-height:100dvh;align-items:center;justify-content:center}
+#archive{position:relative;width:min(100%,51.2vh,470px);width:min(100%,max(282px,51.2dvh),470px);aspect-ratio:256/500}
+#archive canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+#slots button{position:absolute;cursor:pointer;background:transparent;border:none;padding:0;touch-action:manipulation}
+#slots button:active{background:#fff3d82e}
+#slots button:focus-visible{outline:2px solid #ffe593;outline-offset:-2px}
+#archive .del2{background:#a62a4f;color:#fff}
+#archive input{font-size:16px}
+#archive strong,#archive p{overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="title.css">
 </head>
@@ -162,7 +174,7 @@ input[type=text]{font:11px 'Press Start 2P',monospace;padding:10px 12px;border-r
 <script src="title.js"></script>
 <script src="cinematic.js"></script>
 <script src="menus.js"></script>
-<script src="garden-console.js"></script>
+<script src="garden-console.js?v=archives1"></script>
 <script>
 {
 const castSprite=window.sprite;
@@ -732,20 +744,80 @@ function storyScreen(after,from){
 /* ---------------- save slots ---------------- */
 function saveScreen(){
  RUN=null;
- scr(`<div class="pad"><button type="button" class="ab" id="back" style="margin-bottom:10px">Back to title</button><h2>Choose a save</h2><p class="muted">Three save slots. Each one keeps its own cat, den, money and progress on this device.</p><div class="cards one" id="slots"></div></div>`);
- $('#back').onclick=titleScreen;
- SLOT_KEYS.forEach((key,i)=>{const d=document.createElement('div');d.className='card';d.style.cursor='default';
-  const paint=(mode)=>{const b=readSlot(i);d.innerHTML='';
-   if(mode==='new'){d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}: new game</div><label class="px" for="cn${i}">Name your genius cat</label><input type="text" id="cn${i}" maxlength="16" value="Onyx" autocomplete="off"><div class="ctl"><button type="button" class="ab tog ok">Begin world domination</button><button type="button" class="ab no">Cancel</button></div>`);
-    d.querySelector('.no').onclick=()=>paint();
-    d.querySelector('.ok').onclick=()=>{const nm=(d.querySelector('input').value||'Onyx').trim().slice(0,16)||'Onyx';BANK_KEY=key;BANK=freshBank();BANK.cat=nm;CAT=nm;usedNames.clear();saveBank(BANK);storyScreen(homeScreen)};return}
-   if(!b){d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}</div><div class="sp">Empty</div><div class="ctl"><button type="button" class="ab tog new">New game</button></div>`);d.querySelector('.new').onclick=()=>paint('new');return}
-   d.appendChild(bigOnyx(1.3));
-   d.insertAdjacentHTML('beforeend',`<div class="nm">Save ${i+1}: ${esc(b.cat||'Onyx')}'s lab</div><div class="sp">Day ${b.day} · £${b.pounds} · ${b.gm} GM · ${b.wins} of ${b.runs} runs won</div><div class="sp">${b.den?b.den.length+' in the den, '+(b.retired||[]).length+' retired':'Not started yet'}</div>
-   <div class="ctl">${mode==='del'?`<button type="button" class="ab del2" style="background:#c8322b;color:#fff">Yes, delete this save</button><button type="button" class="ab no">Keep it</button>`:`<button type="button" class="ab tog load">Continue</button><button type="button" class="ab del">Delete</button>`}</div>`);
-   if(mode==='del'){d.querySelector('.no').onclick=()=>paint();d.querySelector('.del2').onclick=()=>{try{localStorage.removeItem(key)}catch(e){}paint()}}
-   else{d.querySelector('.load').onclick=()=>{BANK_KEY=key;BANK=loadBank();CAT=BANK.cat||'Onyx';usedNames.clear();homeScreen()};d.querySelector('.del').onclick=()=>paint('del')}};
-  paint();$('#slots').appendChild(d)});
+ scr(`<main id="archive" aria-label="Experiment Archives">
+ <canvas width="512" height="1000" aria-hidden="true"></canvas>
+ <div id="slots"></div>
+ <dialog class="gardenDialog" aria-labelledby="archivePrompt"><form></form></dialog>
+ </main>`);
+ document.body.classList.add('archiving');
+ const panel=$('#archive'),canvas=panel.querySelector('canvas'),dlg=panel.querySelector('dialog'),form=dlg.querySelector('form');
+ let still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ try{still ||= localStorage.getItem('reignStill')==='true'}catch{}
+ const opened=performance.now();
+ let slots,loading=-1,start=0,timer,transition;
+ function draw(){
+  const now=performance.now();
+  OnyxConsole.archives(canvas,slots,SHEETS.Onyx,still?0:now,loading,Math.min(1,(now-start)/320),still?500:now-opened);
+ }
+ function button(cls,name,x,y,w,h,action){
+  const el=document.createElement('button');el.type='button';el.className=cls;
+  el.setAttribute('aria-label',name);el.title=name;
+  el.style.cssText='left:'+x/2.56+'%;top:'+y/5+'%;width:'+w/2.56+'%;height:'+h/5+'%';
+  el.onclick=()=>{if(loading<0)action()};
+  $('#slots').append(el);return el;
+ }
+ function enter(i){
+  BANK_KEY=SLOT_KEYS[i];BANK=loadBank();CAT=BANK.cat||'Onyx';usedNames.clear();homeScreen();
+ }
+ function promptSlot(i,deleting){
+  const key=SLOT_KEYS[i];
+  let before;
+  try{before=localStorage.getItem(key)}catch{alert('Enable storage on this device to manage saves.');return}
+  const name=esc(slots[i]?.cat||'Onyx');
+  form.innerHTML=deleting?
+   `<strong id="archivePrompt">Delete save 0${i+1}?</strong><p>${name}'s Lab and all its progress will be lost.</p>
+    <button type="button" class="ab no" autofocus>Keep it</button><button class="ab del2">Delete permanently</button>`:
+   `<strong id="archivePrompt">New game · 0${i+1}</strong><label for="catName">Name your genius cat</label>
+    <input type="text" id="catName" maxlength="16" value="Onyx" autocomplete="off" autofocus>
+    <button class="ab tog ok">Begin world domination</button><button type="button" class="ab no">Cancel</button>`;
+  form.querySelector('.no').onclick=()=>dlg.close();
+  form.onsubmit=e=>{
+   e.preventDefault();
+   if(localStorage.getItem(key)!==before||!!readSlot(i)!==deleting){dlg.close();paint();return}
+   if(!deleting&&before!==null){alert('This slot contains unreadable data. Choose another slot.');return}
+   if(deleting){
+    try{localStorage.removeItem(key)}catch{alert('Unable to delete this save.');return}
+    dlg.close();paint();return;
+   }
+   const nm=$('#catName').value.trim().slice(0,16)||'Onyx';
+   const bank=freshBank();bank.cat=nm;
+   try{localStorage.setItem(key,JSON.stringify(bank))}catch{alert('Unable to save on this device.');return}
+   BANK_KEY=key;BANK=bank;CAT=nm;usedNames.clear();dlg.close();storyScreen(homeScreen);
+  };
+  dlg.showModal();
+ }
+ function paint(){
+  slots=SLOT_KEYS.map((_,i)=>readSlot(i));
+  $('#slots').replaceChildren();
+  button('back','Back to title',5,8,41,43,titleScreen).id='back';
+  slots.forEach((b,i)=>{
+   const y=70+126*i;
+   if(!b){button('new','New game in slot '+(i+1),106,y+61,137,47,()=>promptSlot(i,false));return}
+   const info=[b.cat||'Onyx','Day '+b.day,'£'+b.pounds,b.gm+' GM',(b.den||[]).length+' in den',(b.retired||[]).length+' retired',b.wins+' of '+b.runs+' runs won'].join(', ');
+   button('load','Continue slot '+(i+1)+', '+info,105,y+87,100,32,()=>{
+    if(still)return enter(i);
+    loading=i;start=performance.now();draw();transition=setTimeout(()=>enter(i),360);
+   });
+   button('del','Delete save '+(i+1),206,y+87,38,32,()=>promptSlot(i,true));
+  });
+  draw();
+ }
+ function refresh(e){if(!dlg.open&&loading<0&&(!e.key||SLOT_KEYS.includes(e.key)))paint()}
+ addEventListener('storage',refresh);
+ paint();
+ if(!still)timer=setInterval(()=>{if(!document.hidden)draw()},80);
+ document.fonts.ready.then(()=>{if(panel.isConnected)draw()});
+ titleCleanup=()=>{clearInterval(timer);clearTimeout(transition);removeEventListener('storage',refresh);document.body.classList.remove('archiving')};
 }
 
 function statLine(s){return`<span>HP ${s.hp}</span><span>ATK ${s.atk}</span><span>DEF ${s.def}</span><span>SPD ${s.spd}</span><span>MOV ${s.mov}</span><span>LCK ${s.luck}</span>`}

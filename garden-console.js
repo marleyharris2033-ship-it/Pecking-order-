@@ -79,7 +79,85 @@ function panel(ctx,t,open=true,pressed=-1,alert=true){
  }
  r(11,97,234,1,5)
 }
-window.OnyxConsole={top,panel,names,events}
+// Experiment Archives shares the garden's hardware, palette and pixel grid.
+const resources=document.createElement('canvas')
+resources.width=256;resources.height=32
+function archives(canvas,slots,cat,t,loading,progress,elapsed){
+ top(resources.getContext('2d'),t,{blank:true})
+ g=canvas.getContext('2d');g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false
+ const frame=Math.floor(t/125)
+ function key(x,y,w,h,face,hi,shade){
+  cut(x,y,w,h,5,0);cut(x+1,y+1,w-2,h-3,4,shade)
+  cut(x+2,y+1,w-4,h-6,3,hi);cut(x+2,y+3,w-4,h-9,2,face)
+  r(x+5,y+2,w-10,1,hi)
+ }
+ function paw(x,y,c){
+  e(x,y+2,4,3,c)
+  for(const a of [-5,-2,2,5])e(x+a,y+(Math.abs(a)>3?-1:-4),1,2,c)
+ }
+ function helix(x){
+  for(let j=0;j<23;j++){
+   const d=Math.round(5*Math.sin((j+frame)*Math.PI/11))
+   if(j%4===1)r(x-Math.abs(d),j+20,2*Math.abs(d),1,27)
+   r(x+d,19+j,2,2,21);r(x-d,19+j,2,2,25)
+  }
+ }
+ r(0,0,256,500,0)
+ plate(4,12,248,484,8,2)
+ plate(1,2,254,58,8,3)
+ screw(10,11);screw(246,11);screw(246,48)
+ key(11,17,29,29,14,15,11)
+ r(18,28,15,4,1)
+ for(let j=0;j<7;j++)r(17+j,29-j,2,2+j*2,1)
+ label('EXPERIMENT',137,20,141,10,14)
+ label('ARCHIVES',137,39,141,14,16)
+ helix(54);helix(222)
+ for(const x of [45,210]){r(x-4,53,9,18,0);r(x-2,54,5,17,21);r(x-1,54,1,16,25)}
+ cut(41,55,174,13,4,0);cut(43,57,170,9,3,22);r(46,58,164,6,21);r(46,59,164,2,29)
+ for(let j=0;j<3;j++)r(47+(frame*3+j*51)%153,60,7,3,10)
+ for(const x of [51,87,161,197]){plate(x,53,9,19,3,6);r(x+2,56,2,9,9)}
+ slots.forEach((b,i)=>{
+  const slide=Math.max(0,1-Math.max(0,elapsed-i*60)/240)
+  g.save();g.translate(-Math.round(45*slide**3),70+126*i)
+  plate(1,0,254,126,8,4);cut(6,5,244,115,5,3);cut(9,27,238,90,4,0);cut(10,29,236,87,3,1)
+  screw(13,15);screw(243,15)
+  key(23,4,41,24,13,15,11);label('0'+(i+1),44,15,28,0,11)
+  lamp(76,14,b?23:14,!!b||(frame+3*i)%16<11)
+  cut(89,6,141,17,3,5);cut(89,6,141,16,3,0)
+  label(b?(b.cat||'Onyx')+"'s Lab":'EMPTY',159,15,133,b?10:9,b?10:9)
+  plate(12,30,91,86,5,5)
+  for(const x of [18,96])for(const y of [36,107])screw(x,y)
+  cut(20,37,74,69,9,0);cut(22,39,70,65,8,b?22:26)
+  for(let y=42;y<102;y+=4)r(25,y,64,1,b?24:0)
+  if(b){
+   g.drawImage(cat,48*(Math.floor(t/170+i)%6),0,48,48,24,39,66,66)
+   if((frame+i*7)%32<3)sparkle(71,54,10)
+   const lines=['Day '+b.day,'£'+b.pounds,b.gm+' GM',(b.den||[]).length+' in den',b.wins+'/'+b.runs+' wins']
+   lines.forEach((v,j)=>{
+    const y=36+j*12
+    if(j<3){const [sx,w]=[[17,22],[98,23],[168,15]][j];g.drawImage(resources,sx,4,w,23,113,y-5,11,11)}
+    if(j===3)paw(118,y,14)
+    if(j===4){r(115,y-5,7,7,14);r(113,y-4,2,4,13);r(122,y-4,2,4,13);r(117,y,3,5,14);r(115,y+4,7,1,15);r(116,y-4,2,3,15)}
+    g.textAlign='left';g.font='8px "Press Start 2P",monospace';g.fillStyle=P[10];g.fillText(v,130,y+1,107)
+   })
+   key(108,91,96,24,23,15,24);label('CONTINUE',156,102,84,0,9)
+   key(208,91,33,24,18,20,17);r(218,104,13,2,10)
+   for(let k=0;k<6;k++)r(224-k,96+k,1+2*k,1,10)
+   if(loading===i){const y=42+Math.round(58*progress);r(25,y,64,3,21);r(25,y,64,1,10)}
+  }else{
+   r(47,71,20,2,frame%16<12?21:27)
+   for(let k=0;k<10;k++){r(119+k*12,43,5,12,0);r(119+k*12,55,5,1,5)}
+   key(109,67,131,35,14,15,11);label('NEW GAME',175,83,112,0,12)
+  }
+  g.restore()
+ })
+ plate(1,449,254,48,7,3)
+ for(const x of [12,198])for(let j=0;j<4;j++){r(x,460+j*7,46,4,0);r(x,464+j*7,46,1,6)}
+ for(const x of [71,185])lamp(x,462,14,frame%12<10)
+ for(const x of [81,167]){cut(x-10,473,27,13,3,0);for(let j=0;j<2;j++)for(let y=0;y<20;y++)r(x+8*j+Math.round((x<128?-1:1)*y*y/34),478+y,5,1,j?21:17)}
+ key(111,457,34,30,13,15,11);paw(128,471,0)
+}
+window.OnyxConsole={archives,top,panel,names,events}
 })();
 
 window.mountOnyxConsole=function(host,onAction,initial={}){
