@@ -119,6 +119,20 @@ input[type=text]{font:16px 'Press Start 2P',monospace;padding:10px 8px;border-ra
 .node{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card)}
 .node.done{opacity:.5}
 .node.cur{border-color:var(--red);box-shadow:0 3px 0 var(--red)}
+#rterm{background:#120e21;min-height:100vh;min-height:100dvh}#routemap{position:relative;margin:0 auto;--u:1.6px}
+#rtc{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#routemap .rt{position:absolute;font-family:'Press Start 2P',monospace;color:#9bd34e;font-size:calc(var(--u)*5.2);line-height:1.5;overflow:hidden;margin:0}
+#rtTitle{left:calc(var(--u)*42);top:calc(var(--u)*4);width:calc(var(--u)*140);height:calc(var(--u)*10);text-align:center;font-size:calc(var(--u)*6)!important;line-height:calc(var(--u)*10)!important;white-space:nowrap}
+#rtStop,#rtCash{top:calc(var(--u)*4);height:calc(var(--u)*10);line-height:calc(var(--u)*10)!important;text-align:center;font-size:calc(var(--u)*4.6)!important;white-space:nowrap;color:#ffe593!important}
+#rtStop{left:calc(var(--u)*10);width:calc(var(--u)*23)}#rtCash{left:calc(var(--u)*188);width:calc(var(--u)*27)}
+#rtHead{left:calc(var(--u)*26);top:calc(var(--u)*285);width:calc(var(--u)*172);height:calc(var(--u)*23);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*2);text-align:center;color:#fff3d8!important}
+#rtHead b{font-weight:400;font-size:calc(var(--u)*6.4)}#rtHead span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rtTab{left:calc(var(--u)*12);top:calc(var(--u)*322);width:calc(var(--u)*27);height:calc(var(--u)*9);line-height:calc(var(--u)*9)!important;text-align:center;font-size:calc(var(--u)*4.4)!important;color:#ffb632!important}
+#stopinfo{left:calc(var(--u)*12);top:calc(var(--u)*334);width:calc(var(--u)*200);height:calc(var(--u)*41);overflow-y:auto!important;color:#9bd34e}
+#stopinfo .prize{color:#ffe593}#stopinfo .say{color:#fff3d8}#stopinfo .say b{font-weight:400;color:#ffb632}
+#routemap #fight{left:calc(var(--u)*30);top:calc(var(--u)*385);width:calc(var(--u)*166);height:calc(var(--u)*25);background:none;border:0;padding:0;color:#fff3d8;font-size:calc(var(--u)*8);text-shadow:calc(var(--u)*1) calc(var(--u)*1) 0 #601938;cursor:pointer;text-align:center}
+#routemap #fight:disabled{color:#c45169;text-shadow:none;cursor:default}#routemap #fight:active:not(:disabled){transform:translateY(calc(var(--u)*1))}
+#rtLegend{padding:10px 8px 0;color:#c2bbe2}#rtLegend span{display:inline-flex;align-items:center;gap:5px}#rtLegend canvas{width:19px;height:19px;image-rendering:pixelated}
 #routemap .stop{cursor:pointer;opacity:.55}#routemap .stop.can,#routemap .stop.was{opacity:1}#routemap .stop.can circle{stroke:#ffd23a;stroke-width:4}#routemap .stop.sel circle{stroke:#fff;stroke-width:5;filter:drop-shadow(0 0 4px #c8322b)}#routemap text{pointer-events:none;font-family:'Press Start 2P',monospace}
 .legend{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;font-size:8px}.legend i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff4bb;font-style:normal;font-size:8px;margin-right:4px}
 .node .n{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;flex:none}
@@ -1132,7 +1146,7 @@ const TUT={
   [null,'An animal can go on three runs in its life. After its first, every further run risks it turning feral, and a feral animal sometimes ignores orders. After its third run, or if it falls in battle, it retires to the garden.'],
   ['#start','Then send them out.']],
  route:[['#routemap','A run is six stops, and the last one is a boss. The route forks: tap a stop to see what is waiting there, then choose. You can only go forward, never back.'],
-  ['#routemap','A skull is a tough fight: more enemies, double the loot. A heart is a rest stop: no fight, and the whole squad heals to full. A £ is a shop, where the money from this run buys supplies. A question mark is an event: a small gamble with two choices.'],
+  ['#routemap','A skull is a tough fight: more enemies, but extra Genetic Material, four bonuses to pick from instead of three, and a chance of gear. A heart is a rest stop: no fight, and the whole squad heals to full. A £ is a shop, where the money from this run buys supplies. A question mark is an event: a small gamble with two choices.'],
   ['#sq','Your squad and their health. Damage carries over from fight to fight. Survivors heal half their health after each win.'],
   ['#fight','Send them in when you have finished admiring them.']],
  battle:[['#queue','The turn queue. Everyone acts in order of Speed, yours and theirs mixed together. The animal on the left goes now.'],
@@ -1209,7 +1223,7 @@ function squadScreen(){
 
 /* ---------------- the route: six stops, forward only, with forks ----------------
    ROUTE holds every tunable number. Rows 1 and 6 are fixed (first fight, boss); rows 2 to 5 fork. */
-const ROUTE={rows:6,budget:[4,5,6,7,8],toughBudget:3,toughLoot:2,maxRests:2,width:[1,2,3,3,2,1]};
+const ROUTE={rows:6,budget:[4,5,6,7,8],toughBudget:3,toughGM:3,toughPicks:4,toughGear:.25,maxRests:2,width:[1,2,3,3,2,1]};
 /* Shop supplies, approved by Marley 2026-12-19. use: 'heal' works at once, 'boost' lasts one fight, 'revive' gets a fallen animal up. */
 const GEAR=[{id:'foil',n:'Tin Foil Hat',price:35,d:'The wearer cannot be startled, stunned or hissed at.'},
  {id:'collar',n:'Spiked Collar',price:35,d:'Anything that hits the wearer up close takes 1 damage.'},
@@ -1322,26 +1336,61 @@ function shopScreen(nd){
   list.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='card on';b.appendChild(spriteCanvas(a));b.insertAdjacentHTML('beforeend',animalCard(a));b.onclick=()=>{RUN.pounds-=it.price;nd.sold=(nd.sold||[]).concat(it.id);useSupply(it,a);header();paint(it.use==='revive'?a.name+' is upright again. Do try to stay that way.':it.use==='heal'?a.name+' has eaten the kebab. We do not discuss what was in it.':a.name+' is ready. The '+it.n+' wears off after one fight.')};$('#pa').appendChild(b)});
   $('#pickA').scrollIntoView({behavior:'smooth'})};
  paint()}
+const RT_IMG=new Image();RT_IMG.src='art/menus/route-terminal.png';
+const RT_COL={fight:'#493055',tough:'#a62a4f',rest:'#2b6b45',shop:'#2c4f7a',event:'#6a3a9a',boss:'#ee9b30'};
+const RT_GLYPH={fight:['X.......X','.X.....X.','..X...X..','...X.X...','....X....','...X.X...','.XX...XX.','.X.....X.','X.......X'],
+ tough:['..XXXXX..','.XXXXXXX.','.X..X..X.','.X..X..X.','.XXX.XXX.','..XXXXX..','..X.X.X..','..XXXXX..','.........'],
+ rest:['.XX...XX.','XXXX.XXXX','XXXXXXXXX','XXXXXXXXX','.XXXXXXX.','..XXXXX..','...XXX...','....X....','.........'],
+ shop:['...XXXX..','..XX..XX.','..XX.....','.XXXXXX..','..XX.....','..XX.....','.XXX...X.','.XXXXXXX.','.........'],
+ event:['..XXXXX..','.XX...XX.','.....XX..','....XX...','...XX....','...XX....','.........','...XX....','...XX....'],
+ boss:['.........','X...X...X','XX.XXX.XX','XXXXXXXXX','XXXXXXXXX','.XXXXXXX.','.........','.XXXXXXX.','.........'],
+ tick:['.........','.......XX','......XX.','.....XX..','XX..XX...','.XXXX....','..XX.....','.........','.........']};
+/* What a stop pays, as shown on the map. Keep in step with finishBattle. */
+function stopLoot(nd){return{pounds:15+5*nd.r,gm:4+nd.foes.length*2+(nd.type==='tough'?ROUTE.toughGM:0)}}
+function stopReward(nd){if(nd.type==='rest')return'full health';if(nd.type==='shop')return'things to buy';if(nd.type==='event')return'unknown';
+ const l=stopLoot(nd);return nd.type==='boss'?`£${l.pounds}, ${l.gm} GM`:nd.type==='tough'?`£${l.pounds}, ${l.gm} GM (+${ROUTE.toughGM}), bonus from ${ROUTE.toughPicks}, ${Math.round(ROUTE.toughGear*100)}% gear`:`£${l.pounds}, ${l.gm} GM, bonus from 3`}
 function routeScreen(){
  score.play('route');
  const rows=RUN.map,choices=routeChoices();let sel=choices[0];
- const W=340,RH=60,H=rows.length*RH+16,X=nd=>W*(nd.k+1)/(rows[nd.r].length+1),Y=nd=>H-RH/2-8-nd.r*RH;
- const lines=[];rows.forEach((row,r)=>row.forEach(nd=>nd.next.forEach(k=>{const t=rows[r+1][k];const walked=nd.visited&&t.visited,open=nd===RUN.from&&choices.includes(t)||(!RUN.from&&false);lines.push(`<line x1="${X(nd)}" y1="${Y(nd)}" x2="${X(t)}" y2="${Y(t)}" stroke="${walked?'#2e193a':open?'#c8322b':'#b9a98a'}" stroke-width="${walked||open?4:3}" ${walked||open?'':'stroke-dasharray="5 6"'} stroke-linecap="round"/>`)})));
- const dots=[];rows.forEach(row=>row.forEach(nd=>{const st=STOP[nd.type],can=choices.includes(nd);dots.push(`<g class="stop${can?' can':''}${nd.visited?' was':''}" data-r="${nd.r}" data-k="${nd.k}" transform="translate(${X(nd)},${Y(nd)})"><circle r="20" fill="${nd.visited?'#b9a98a':st.col}" stroke="#2e193a" stroke-width="3"/><text y="8" text-anchor="middle" font-size="22" fill="#fff4bb">${nd.visited?'✓':st.icon}</text></g>`)}));
- scr(`<div class="pad"><h2>Overgrown Suburbs</h2><p class="muted" style="margin:0 0 6px">Stop ${RUN.row+1} of ${rows.length}. Pick where to go next. You can only go forward.</p>
- <div class="route" id="routemap"><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;display:block;margin:0 auto" role="img" aria-label="Route map">${lines.join('')}${dots.join('')}</svg>
- <div class="legend">${Object.keys(STOP).map(k=>`<span><i style="background:${STOP[k].col}">${STOP[k].icon}</i>${STOP[k].n}</span>`).join('')}</div></div>
- <div class="node cur" id="stopinfo" style="align-items:flex-start"></div>
- <div class="row"><button class="btn" id="fight" type="button">Send them in</button></div>
- <h2 style="margin-top:18px;font-size:11px">Squad</h2><div class="cards" id="sq"></div></div>`);
- const info=nd=>{const st=STOP[nd.type];const loot=nd.type==='tough'?' Double loot.':'';
-  const body=nd.type==='event'?'No telling what is here until you arrive. Could be good. Could be damp.':nd.type==='shop'?'No fight. Spend the £ from this run on supplies: '+nd.stock.map(id=>SUPPLY.find(x=>x.id===id).n).join(', ')+'.':nd.type==='rest'?'No fight. The whole squad heals to full, and nobody learns anything.':nd.visited?'Conquered.':`${nd.foes.map(z=>SP[z[0]].wild).join(', ')}.${loot}`;
+ /* The map terminal (Marley's frame, 2026-12-19): art/menus/route-terminal.png is the frame at 224 x 425 on the palette.
+    The picture and the stops are drawn on one canvas at the screen's own resolution; the words are real text laid over the panels. */
+ scr(`<div id="rterm"><div id="routemap"><canvas id="rtc" aria-label="Route map. Tap a stop."></canvas>
+  <div class="rt" id="rtTitle">OVERGROWN SUBURBS</div><div class="rt" id="rtStop">${RUN.row+1}/${rows.length}</div><div class="rt" id="rtCash">£${RUN.pounds}</div>
+  <div class="rt" id="rtHead"></div><div class="rt" id="rtTab">INTEL</div><div class="rt" id="stopinfo"></div>
+  <button type="button" class="rt" id="fight">SEND THEM IN</button></div>
+ <div class="legend" id="rtLegend"></div>
+ <h2 style="margin:14px 12px 0;font-size:11px;color:#fff3d8">Squad</h2><div class="cards" id="sq" style="padding:0 12px 16px"></div></div>`);
+ const cv=$('#rtc'),g=cv.getContext('2d'),box=$('#routemap');let S=1;
+ const X=nd=>Math.round(112+(nd.k-(rows[nd.r].length-1)/2)*52),Y=nd=>Math.round(250-nd.r*34);
+ const P=(x,y,w,h,c)=>{g.fillStyle=c;const x0=Math.round(x*S),y0=Math.round(y*S);g.fillRect(x0,y0,Math.round((x+w)*S)-x0,Math.round((y+h)*S)-y0)};
+ const disc=(cx,cy,r,c)=>{for(let dy=-r;dy<=r;dy++){const w=Math.floor(Math.sqrt(r*r+r-dy*dy));P(cx-w,cy+dy,w*2+1,1,c)}};
+ const glyph=(k,cx,cy,c)=>RT_GLYPH[k].forEach((row,j)=>{for(let i=0;i<9;i++)if(row[i]==='X')P(cx-4+i,cy-4+j,1,1,c)});
+ const badge=(k,cx,cy,was)=>{disc(cx,cy,9,'#120e21');disc(cx,cy,8,was?'#173d33':RT_COL[k]);glyph(was?'tick':k,cx,cy,was?'#4fa04a':k==='boss'?'#301832':'#fff3d8')};
+ const paint=()=>{if(!cv.isConnected)return;const blink=Math.floor(performance.now()/450)%2;
+  g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);if(RT_IMG.complete&&RT_IMG.naturalWidth)g.drawImage(RT_IMG,0,0,cv.width,cv.height);else P(0,0,224,425,'#120e21');
+  rows.forEach((row,r)=>row.forEach(nd=>nd.next.forEach(k=>{const t=rows[r+1][k],walked=nd.visited&&t.visited,open=nd===RUN.from&&choices.includes(t);
+   const x1=X(nd),y1=Y(nd),x2=X(t),y2=Y(t),n=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));
+   for(let i=0;i<=n;i++){if(!walked&&!open&&i%4>1)continue;if(open&&(i+blink*2)%4>1)continue;const x=Math.round(x1+(x2-x1)*i/n),y=Math.round(y1+(y2-y1)*i/n);if(walked||open){P(x-1,y-1,3,3,'#120e21');P(x,y,1,1,walked?'#9bd34e':'#ffb632');P(x,y-1,1,1,walked?'#9bd34e':'#ffb632')}else{P(x,y,2,2,'#120e21');P(x,y,1,1,'#4fa04a')}}})));
+  rows.forEach(row=>row.forEach(nd=>{const x=X(nd),y=Y(nd),can=choices.includes(nd);
+   if(nd===sel){disc(x,y,12,'#fff3d8');disc(x,y,10,'#120e21')}else if(can&&blink){disc(x,y,11,'#ffb632');disc(x,y,10,'#120e21')}
+   badge(nd.type,x,y,nd.visited);
+   if(nd===RUN.from){P(x-2,y-16,5,1,'#fff3d8');P(x-1,y-15,3,1,'#fff3d8');P(x,y-14,1,1,'#fff3d8')}}))};
+ const size=()=>{if(!cv.isConnected){removeEventListener('resize',size);return}const w=Math.floor(Math.min(innerWidth,520,innerHeight*224/425)),u=w/224,d=Math.min(3,devicePixelRatio||1);
+  box.style.width=w+'px';box.style.height=Math.round(w*425/224)+'px';box.style.setProperty('--u',u+'px');cv.width=Math.round(w*d);cv.height=Math.round(w*425/224*d);S=cv.width/224;paint()};
+ addEventListener('resize',size);RT_IMG.onload=paint;
+ const timer=setInterval(()=>{if(!cv.isConnected){clearInterval(timer);return}paint()},450);
+ cv.onclick=e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*224/r.width,y=(e.clientY-r.top)*224/r.width;let best=null,bd=18*18;
+  rows.forEach(row=>row.forEach(nd=>{const d=(X(nd)-x)**2+(Y(nd)-y)**2;if(d<bd){bd=d;best=nd}}));if(best){sel=best;info(sel)}};
+ {const L=$('#rtLegend');Object.keys(STOP).forEach(k=>{const c=document.createElement('canvas');c.width=c.height=19;const q=c.getContext('2d');const d2=(r,col)=>{q.fillStyle=col;for(let dy=-r;dy<=r;dy++){const w=Math.floor(Math.sqrt(r*r+r-dy*dy));q.fillRect(9-w,9+dy,w*2+1,1)}};d2(9,'#120e21');d2(8,RT_COL[k]);q.fillStyle=k==='boss'?'#301832':'#fff3d8';RT_GLYPH[k].forEach((row,j)=>{for(let i=0;i<9;i++)if(row[i]==='X')q.fillRect(5+i,5+j,1,1)});
+   const sp=document.createElement('span');sp.appendChild(c);sp.append(STOP[k].n);L.appendChild(sp)})}
+ const info=nd=>{const st=STOP[nd.type];
+  const body=nd.type==='event'?'No telling what is here until you arrive. Could be good. Could be damp.':nd.type==='shop'?'No fight. Spend the £ from this run: '+nd.stock.map(id=>SUPPLY.find(x=>x.id===id).n).join(', ')+', and one piece of gear.':nd.type==='rest'?'No fight. The whole squad heals to full, and nobody learns anything.':nd.visited?'Conquered.':`${nd.foes.map(z=>SP[z[0]].wild).join(', ')}.`;
   const line=nd.type==='event'?'I detect an opportunity. Or a smell. The two are often related.':nd.type==='shop'?'Commerce. The lowest form of conquest, but it has snacks.':nd.type==='rest'?'A shed with a biscuit tin in it. Five minutes. I am timing you.':nd.type==='tough'?'They have dug in here. More of them, and more for me when they lose.':nd.F.intro;
-  $('#stopinfo').innerHTML=`<div class="n" style="background:${st.col}">${st.icon}</div><div><div class="px" style="font-size:9px">${esc(nd.title)} · ${st.n}</div><div class="muted">${esc(body)}</div><div style="margin-top:6px"><b class="px">${esc(CAT)}:</b> ${esc(line)}</div></div>`;
-  document.querySelectorAll('#routemap .stop').forEach(g=>g.classList.toggle('sel',+g.dataset.r===nd.r&&+g.dataset.k===nd.k));
-  const can=choices.includes(nd);$('#fight').disabled=!can;$('#fight').textContent=!can?(nd.visited?'Already done':'Not reachable from here'):nd.type==='rest'?'Rest here':nd.type==='shop'?'Go shopping':nd.type==='event'?'Go and look':'Send them in'};
- document.querySelectorAll('#routemap .stop').forEach(g=>g.onclick=()=>{sel=rows[+g.dataset.r][+g.dataset.k];info(sel)});
- info(sel);
+  const prize=nd.visited?'':stopReward(nd);
+  $('#rtHead').innerHTML=`<b style="color:${nd.type==='tough'?'#ea5058':nd.type==='boss'?'#ffb632':'#9bd34e'}">${esc(st.n.toUpperCase())}</b><span>${esc(nd.title)}</span>`;
+  $('#stopinfo').innerHTML=`<div>${esc(body)}</div>${prize?`<div class="prize">PRIZE: ${esc(prize)}</div>`:''}<div class="say"><b>${esc(CAT)}:</b> ${esc(line)}</div>`;$('#stopinfo').scrollTop=0;
+  const can=choices.includes(nd);$('#fight').disabled=!can;$('#fight').textContent=!can?(nd.visited?'ALREADY DONE':'OUT OF REACH'):nd.type==='rest'?'REST HERE':nd.type==='shop'?'GO SHOPPING':nd.type==='event'?'GO AND LOOK':'SEND THEM IN';paint()};
+ size();info(sel);scrollTo(0,0);
  RUN.squad.forEach(a=>{const d=document.createElement('div');d.className='card on';d.style.cursor='default';d.appendChild(spriteCanvas(a));d.insertAdjacentHTML('beforeend',animalCard(a));$('#sq').appendChild(d)});
  $('#fight').onclick=()=>{if(choices.includes(sel))enterStop(sel)};
  tutor('route');
@@ -1349,7 +1398,7 @@ function routeScreen(){
 
 function rewardScreen(){
  score.play('mutation');
- const opts=shuffle(MUT.filter(m=>!m.bad)).slice(0,3);
+ const opts=shuffle(MUT.filter(m=>!m.bad)).slice(0,B&&B.nd&&B.nd.type==='tough'?ROUTE.toughPicks:3);
  scr(`<div class="pad"><h2>Gene upgrade</h2><p><b class="px">${esc(CAT)}:</b> Choose a mutation. All of them are improvements, because I made them.</p>
  <p class="muted">Mutations are permanent. Survivors also healed 50% on the way back.</p>
  <div class="route" id="muts"></div><div id="pickA"></div></div>`);
@@ -1786,12 +1835,13 @@ function finishBattle(){
  const won=B.result==='win'&&RUN.squad.length>0;
  score.play(won?'victory':'defeat');
  if(!won){say('lose',{s:(RUN.lastFallen||'rat').toLowerCase()},true);setTimeout(()=>endScreen(false),2200);return}
- const mult=B.nd.type==='tough'?ROUTE.toughLoot:1,lp=(15+5*B.nd.r)*mult,lg=(4+B.nd.foes.length*2)*mult;RUN.pounds+=lp;RUN.gm+=lg;header();
+ const loot=stopLoot(B.nd),lp=loot.pounds,lg=loot.gm;RUN.pounds+=lp;RUN.gm+=lg;header();
+ let drop=null;if(B.nd.type==='tough'&&Math.random()<ROUTE.toughGear){drop=pick(GEAR);BANK.gearBox=(BANK.gearBox||[]).concat(drop.id);saveBank(BANK)}
  if(B.F.boss){say('landlordDown',{},true);setTimeout(()=>endScreen(true),2400);return}
  say('win',{},true);
  RUN.squad.forEach(a=>{const mx=baseStats(a).hp;a.hpNow=Math.min(mx,a.hpNow+Math.ceil(mx*(a.flags.worms?.25:.5)))});
  const born=[];RUN.squad.forEach(a=>{if(a.flags.preg&&!a.born){a.preg=(a.preg||0)+1;if(a.preg>=3){a.born=true;const k=recruit(a.sp);BANK.den.push(k);saveBank(BANK);born.push(`${esc(a.name)} was pregnant after all. <b>${esc(k.name)}</b> has joined the den.`)}}});
- setTimeout(()=>{const p=$('#panel');if(!p)return;p.innerHTML=`<h2 style="font-size:12px">Victory</h2><p>Loot: £${lp} and ${lg} Genetic Material. Every animal you lost went back to the lab to breed.</p>${born.map(b=>`<p>${b}</p>`).join('')}<div class="row"><button class="btn" id="nx" type="button">Back to the garden</button></div>`;$('#nx').onclick=()=>{rewardScreen()}},1400)}
+ setTimeout(()=>{const p=$('#panel');if(!p)return;p.innerHTML=`<h2 style="font-size:12px">Victory</h2><p>Loot: £${lp} and ${lg} Genetic Material. Every animal you lost went back to the lab to breed.</p>${drop?`<p>They dropped gear: <b>${esc(drop.n)}</b>. It is in the gear box at home.</p>`:''}${born.map(b=>`<p>${b}</p>`).join('')}<div class="row"><button class="btn" id="nx" type="button">Back to the garden</button></div>`;$('#nx').onclick=()=>{rewardScreen()}},1400)}
 
 function playerTurn(u,preMoved){return new Promise(res=>{B.turn={u,moved:preMoved,acted:false,mode:'idle',ab:null,targets:[],prev:null,busy:false,res};B.turn.reach=u.st.rooted?new Map():reach(u,u.s.mov);renderPanel()})}
 function endPlayerTurn(){const T=B.turn;if(!T)return;B.turn=null;renderPanel();T.res()}
