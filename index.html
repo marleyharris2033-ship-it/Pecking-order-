@@ -675,6 +675,8 @@ function bigOnyx(scale,row=0){const c=document.createElement('canvas');c.width=4
 function spriteCanvas(a){const c=document.createElement('canvas');c.width=48;c.height=48;portrait(c,a);return c}
 
 const song=$('#royal')
+/* iPhones mute web-generated sound (the opening's music) when the ring switch is on silent, unless the page says it is playing media. */
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 let titlePlayed=false
 song.onplaying=()=>{titlePlayed=true}
 function playIntro(){
