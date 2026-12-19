@@ -501,7 +501,7 @@ function makeTerrain(i,variant,seed){
    else if('scBbo'.includes(ch)){c=k===pickCell?ch:base;if(c==='o')prop=plan.objects[sx+','+sy]}
    cells[y][x]={ch:c,sx,sy,paved:c===ch?paved:base==='p',prop}}}));
  for(let y=0;y<ROWS;y++)for(const[x,nx]of[[0,1],[COLS-1,COLS-2]]){const n=cells[y][nx];cells[y][x]={ch:'.pd'.includes(n.ch)?n.ch:n.paved?'p':'.',sx:n.sx,sy:n.sy,paved:n.paved}}
- return cells.map((row,y)=>row.map((c,x)=>{const ch=c.ch,sx=c.sx,sy=c.sy;
+ const map=cells.map((row,y)=>row.map((c,x)=>{const ch=c.ch,sx=c.sx,sy=c.sy;
   const t={t:ch==='.'||ch==='s'?'g':ch,fire:0,v:Math.floor(random()*1000),shiny:ch==='s',prop:c.prop,orig:ch};
   if(ch==='f')t.hp=2;if(ch==='c')t.hp=1;
   const paved=c.paved;
@@ -510,7 +510,21 @@ function makeTerrain(i,variant,seed){
   if(i===0&&variant===1&&sx===0&&sy>4&&'.o'.includes(ch))t.floor='mud';
   if('p.'.includes(ch)&&random()<.1)t.detail=scatter[i][Math.floor(random()*scatter[i].length)];
   if(ch==='p'&&i===2&&sx===4&&y%4===0&&x%2===1)t.detail='road-stripe';
-  return t}))}
+  return t}));
+ /* scenery you can use (approved by Marley 2026-12-19): two extra pieces per map, picked to suit the place */
+ const free=(x,y)=>{const t=map[y]&&map[y][x];return t&&t.t==='g'&&'.p'.includes(t.orig)&&!t.shiny&&!t.line};
+ for(const kind of shuffled(EXTRAS[i],random).slice(0,2)){
+  for(let tries=0;tries<60;tries++){const x=2+Math.floor(random()*15),y=3+Math.floor(random()*14),wide=kind==='car'||kind==='line';
+   if(!free(x,y)||(wide&&!free(x+1,y)))continue;
+   if(kind==='line'){map[y][x].line=1;map[y][x+1].line=2}
+   else if(kind==='car'){if(!KIT)break;map[y][x].t='o';map[y][x].prop=random()<.5?'blue-car':'red-car';map[y][x+1].t='o';map[y][x+1].prop=null;map[y][x+1].part=true}
+   else{map[y][x].t='o';map[y][x].prop=kind}
+   break}}
+ return map}
+const EXTRAS=[['line','mower','hydrant','fountain'],['car','trolley','hydrant'],['car','hydrant','trolley'],['fountain','line','mower']];
+const ACT={hydrant:'hydrant',trolley:'trolley',mower:'mower',fountain:'fountain','blue-car':'car','red-car':'car'};
+const actOf=t=>t&&t.t==='o'&&!t.spent&&ACT[t.prop]||null;
+function shuffled(a,random){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 function atlasAt(name,dx,dy,w,h){const k=atlasIndex[name];if(k===undefined||!ATLAS)return;ctx.drawImage(ATLAS,k%16*32,(k>>4)*32,32,32,dx,dy,w,h)}
 /* flat things, drawn warped onto the isometric ground */
 function groundNames(t,x,y,now){
@@ -519,6 +533,7 @@ function groundNames(t,x,y,now){
  out.push(floor+v%(['brick','terrace','blueTile','flagstone','plank','slab'].includes(floor)?4:5));
  if(type==='x')return out;
  const mask=fn=>[[0,-1],[1,0],[0,1],[-1,0]].reduce((s,[u,z],k)=>s+(fn(tile(x+u,y+z))?1<<k:0),0);
+ if(t.wet&&type!=='w')out.push('ripples'+frame);
  if(type==='w'){out.push('pond'+mask(o=>o&&o.t!=='w'),'ripples'+frame);if(v%4===0)out.push('lily'+((v>>3)%4));return out}
  if('pBb'.includes(type))out.push('verge'+mask(o=>o&&['meadow','lawn','clover'].includes(o.floor)));
  if(t.detail)out.push(t.detail);
@@ -529,7 +544,8 @@ function paintGround(t,x,y,now){for(const n of groundNames(t,x,y,now))atlasAt(n,
 function uprights(t,now,x,y){
  const type=t.t,v=t.v,i=B.i,frame=(Math.floor(now/230)+v)%4;
  if(type==='T')return['reeds'+frame];
- if(type==='o')return[t.prop==='fountain'&&KIT&&frame?'fountain'+frame:t.prop];
+ if(type==='o')return t.prop?[t.prop==='fountain'&&KIT&&frame?'fountain'+frame:t.prop]:null;
+ if(t.line===1&&KIT)return['laundry'+Math.floor(now/230)%4];
  if(type==='f'){const isF=(a,b)=>{const o=tile(a,b);return o&&o.t==='f'};const alongY=KIT&&x!=null&&!isF(x-1,y)&&!isF(x+1,y)&&(isF(x,y-1)||isF(x,y+1));return['fence-'+['oak','blue','red','white'][i]+(t.hp===1?'-hit':'')+(alongY?'-y':'')]}
  if(type==='c')return['crate-'+['oak','red','blue','white'][i]];
  if(type==='B')return['bbq-'+['kettle','charcoal','sunny'][v%3],'embers'+frame];
@@ -970,6 +986,7 @@ const TUT={
   ['#btns','Then choose an action and tap a highlighted target. Each animal has a basic attack, moves from its body parts and a move from its class. Some moves need a few turns to recharge.'],
   ['#btns','Eat lets an animal standing next to a downed enemy eat it to heal. Undo move takes back a step. End turn passes to the next in the queue.'],
   ['#board','Use the ground. Fences and crates block the way, barbecues can be tipped to set dry grass on fire, and things flung into the pond regret it.'],
+  ['#board','Some scenery can be used. Attack a parked car, a hydrant, a shopping trolley or a lawn mower and see what happens. Stand under a washing line to be safe from ranged attacks, and end a turn by a fountain to heal. Tap any object to read what it does.'],
   ['#ucard','This card shows whose turn it is, with its health, stats and class.'],
   [null,'Down every enemy to win the fight. An animal that falls is out for the rest of the run and retires afterwards.']],
  reward:[['#muts','After each win, choose one mutation and give it to one animal. It is permanent. Or take the snacks instead and heal the whole squad to full.']],
@@ -1303,7 +1320,7 @@ function draw(now){
  const items=[];
  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const t=B.map[y][x];const [px,py]=isoMid(x,y);
   const up=(KIT||ATLAS)?uprights(t,now,x,y):null;
-  if(up&&KIT)items.push({d:x+y,f:()=>{if(t.t!=='T'){ctx.fillStyle='rgba(18,14,33,.29)';ctx.beginPath();ctx.ellipse(px+3,py+2,t.t==='f'?12:16,t.t==='f'?6:8,0,0,7);ctx.fill()}for(const n of up)kstamp(ctx,n,px,py)}});
+  if(up&&KIT)items.push({d:x+y+(t.line||ACT[t.prop]==='car'?.6:0),f:()=>{if(t.line||ACT[t.prop]==='car'){for(const n of up)kstamp(ctx,n,px+16,py+8);return}if(t.t!=='T'){ctx.fillStyle='rgba(18,14,33,.29)';ctx.beginPath();ctx.ellipse(px+3,py+2,t.t==='f'?12:16,t.t==='f'?6:8,0,0,7);ctx.fill()}for(const n of up)kstamp(ctx,n,px,py)}});
   else if(up)items.push({d:x+y,f:()=>{const tall=t.t==='o'?1.5:t.t==='T'?1.15:1.3,w=TS*tall;for(const n of up)atlasAt(n,px-w/2,py+TS*.3-w,w,w)}});
   else if(!ATLAS&&SOLID.has(t.t))items.push({d:x+y,f:()=>{ctx.fillStyle='#6b4a2e';ctx.fillRect(px-TS*.3,py-TS*.6,TS*.6,TS*.7)}});
   if(t.slick||t.wee)items.push({d:x+y-.4,f:()=>{ctx.globalAlpha=.8;ctx.fillStyle=t.slick?'#6b4a2a':'#e0c23a';ctx.beginPath();ctx.ellipse(px,py,TS*.3,TS*.15,0,0,7);ctx.fill();ctx.globalAlpha=1}});
@@ -1436,14 +1453,30 @@ async function heal(u,n,label){if(u.flags.worms)n=Math.ceil(n/2);const h=Math.mi
 
 /* terrain */
 const BURN={d:.55,T:.4,g:.06,f:.3};
-async function ignite(x,y,rounds){const t=tile(x,y);if(!t||!(t.t in BURN))return;if(t.fire>0)return;t.fire=rounds+(t.t==='d'?1:0);const u=unitAt(x,y);if(u)await hurt(u,3,null,'BURN')}
+async function ignite(x,y,rounds){const t=tile(x,y);if(!t||!(t.t in BURN)||t.wet)return;if(t.fire>0)return;t.fire=rounds+(t.t==='d'?1:0);const u=unitAt(x,y);if(u)await hurt(u,3,null,'BURN')}
 async function tipBBQ(x,y){const t=tile(x,y);if(!t||t.t!=='B')return;t.t='x';ftext(x,y,'FWOOSH','#ff8a3a',TS*.45);B.shake=10;burst(x,y,['#ff8a3a','#ffd23a','#ff4a1a','#555'],30,5);say('fire',{},true);
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(dx||dy)await ignite(x+dx,y+dy,2)}}
 async function fireTick(){const lit=[];for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(B.map[y][x].fire>0)lit.push([x,y]);
- const spread=[];for(const [x,y] of lit){for(const [dx,dy] of DIRS){const t=tile(x+dx,y+dy);if(t&&t.fire===0&&(t.t in BURN)&&Math.random()<BURN[t.t])spread.push([x+dx,y+dy])}}
+ const spread=[];for(const [x,y] of lit){for(const [dx,dy] of DIRS){const t=tile(x+dx,y+dy);if(t&&t.fire===0&&!t.wet&&(t.t in BURN)&&Math.random()<BURN[t.t])spread.push([x+dx,y+dy])}}
  for(const [x,y] of lit){const t=B.map[y][x];t.fire--;if(t.fire<=0){t.fire=0;t.t='x'}}
  for(const [x,y] of spread)await ignite(x,y,2)}
+/* a trolley or mower moves from tile to tile: the prop is lifted off one tile and set down on the next */
+function shiftProp(x,y,nx,ny){const t=tile(x,y),n=tile(nx,ny);n.t='o';n.prop=t.prop;n.spent=t.spent;t.t='g';t.prop=null;t.spent=false}
+async function useScenery(a,x,y){const t=tile(x,y),kind=actOf(t),dx=Math.sign(x-a.x),dy=Math.sign(y-a.y);
+ if(kind==='car'){t.spent=true;ftext(x,y,'WEE-OO WEE-OO','#ffd23a',TS*.42);B.shake=8;B.log='The car alarm goes off. Everyone nearby is too startled to move next turn.';
+  for(const o of B.units.filter(o=>!o.dead&&(man(o,{x,y})<=2||man(o,{x:x+1,y})<=2))){o.st.rooted=o===a?2:1;ftext(o.x,o.y-.3,'startled','#fff',TS*.24)}await wait(350);return}
+ if(kind==='hydrant'){t.spent=true;ftext(x,y,'SPLOOSH','#8cc6ea',TS*.46);B.shake=8;burst(x,y,['#8cc6ea','#ffffff','#3f86c2'],40,6);B.log='The hydrant bursts. Everything around it is soaked.';
+  for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++){const q=tile(x+k,y+j);if(!q)continue;if(q.fire>0)q.fire=0;if(Math.abs(j)<=1&&Math.abs(k)<=1&&(j||k))q.wet=true}
+  await wait(200);for(const o of B.units.filter(o=>!o.dead&&man(o,{x,y})===1))await push(o,o.x-x,o.y-y,a);return}
+ if(kind==='trolley'||kind==='mower'){const mow=kind==='mower',max=mow?4:COLS,dmg=mow?4:3;ftext(x,y,mow?'VRRRRM':'RATTLE','#fff',TS*.36);B.log=mow?'The mower roars off on its own.':'The trolley rattles away.';
+  let cx=x,cy=y;for(let k=0;k<max;k++){const nx=cx+dx,ny=cy+dy,q=tile(nx,ny);if(!q)break;const o=unitAt(nx,ny);
+   if(o){ftext(nx,ny,mow?'MOWN':'CLANG','#fff',TS*.36);await hurt(o,dmg,a);break}
+   if(q.t==='T'&&mow)q.t='g';
+   if(SOLID.has(q.t)||q.t==='w')break;
+   shiftProp(cx,cy,nx,ny);cx=nx;cy=ny;if(mow)burst(cx,cy,['#5aa84a','#8fd06a'],5,2);await wait(90)}
+  if(mow)tile(cx,cy).spent=true;return}}
 async function hitObject(a,x,y){const t=tile(x,y);await lunge(a,{x,y});
+ if(actOf(t)&&ACT[t.prop]!=='fountain'){await useScenery(a,x,y);return}
  if(t.t==='B'){await tipBBQ(x,y);return}
  if(t.t==='c'){t.t='g';ftext(x,y,'SMASH','#e0c080');burst(x,y,['#b8864b','#8a5a2b','#d9a868'],16,3);if(Math.random()<.6){const g=R(4,10);RUN.pounds+=g;header();ftext(x,y+.3,'+£'+g,'#ffd23a')}return}
  if(t.t==='f'){t.hp--;burst(x,y,['#b07a3c','#8a5a2b'],8,2);if(t.hp<=0){t.t='g';ftext(x,y,'CRACK','#e0c080')}else ftext(x,y,'thunk','#e0c080',TS*.26);return}
@@ -1469,19 +1502,19 @@ function targetsFor(u,ab){
  if(ab==='hairball'){const out=[];if(!u.flags.hairball||u.hairUsed)return out;for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const d=Math.abs(x-u.x)+Math.abs(y-u.y);if(d>=1&&d<=4)out.push({x,y})}return out}
  const adjE=en.filter(o=>man(o,u)===1);
  switch(ab){
-  case'attack':return[...adjE.map(o=>({x:o.x,y:o.y,u:o})),...adj(u).filter(p=>['B','c','f','b'].includes(tile(p.x,p.y).t)&&tile(p.x,p.y).t!=='b').map(p=>({x:p.x,y:p.y,obj:true}))];
+  case'attack':return[...adjE.map(o=>({x:o.x,y:o.y,u:o})),...adj(u).filter(p=>(['B','c','f','b'].includes(tile(p.x,p.y).t)&&tile(p.x,p.y).t!=='b')||(actOf(tile(p.x,p.y))&&ACT[tile(p.x,p.y).prop]!=='fountain')).map(p=>({x:p.x,y:p.y,obj:true}))];
   case'fetch':return adjE.filter(o=>TR(o).size<=2&&!perk(o,'balance')).map(o=>({x:o.x,y:o.y,u:o}));
   case'hiss':return adjE.length?[{x:u.x,y:u.y,self:true}]:[];
   case'gnaw':return[...adjE.map(o=>({x:o.x,y:o.y,u:o})),...adj(u).filter(p=>['c','f'].includes(tile(p.x,p.y).t)).map(p=>({x:p.x,y:p.y,obj:true}))];
-  case'payload':return en.filter(o=>man(o,u)<=4).map(o=>({x:o.x,y:o.y,u:o}));
+  case'payload':return en.filter(o=>man(o,u)<=4&&!tile(o.x,o.y).line).map(o=>({x:o.x,y:o.y,u:o}));
   case'headbutt':case'mug':return adjE.map(o=>({x:o.x,y:o.y,u:o}));
   case'honk':return en.some(o=>man(o,u)<=2)?[{x:u.x,y:u.y,self:true}]:[];
-  case'spit':return en.filter(o=>man(o,u)<=3).map(o=>({x:o.x,y:o.y,u:o}));
+  case'spit':return en.filter(o=>man(o,u)<=3&&!tile(o.x,o.y).line).map(o=>({x:o.x,y:o.y,u:o}));
   case'lunge':return en.filter(o=>man(o,u)<=3&&(man(o,u)===1||adj(o).some(p=>canEnd(p.x,p.y,u)))).map(o=>({x:o.x,y:o.y,u:o}));
   case'pounce':return en.filter(o=>man(o,u)<=4&&(man(o,u)===1||adj(o).some(p=>canEnd(p.x,p.y,u)))).map(o=>({x:o.x,y:o.y,u:o}));
   case'regurg':return al.filter(o=>man(o,u)===1).map(o=>({x:o.x,y:o.y,u:o,ally:true}));
   case'shriek':return en.some(o=>man(o,u)<=2)?[{x:u.x,y:u.y,self:true}]:[];
-  case'lob':return en.filter(o=>man(o,u)<=4).map(o=>({x:o.x,y:o.y,u:o}));
+  case'lob':return en.filter(o=>man(o,u)<=4&&!tile(o.x,o.y).line).map(o=>({x:o.x,y:o.y,u:o}));
   case'eat':return u.flags.cone?[]:B.corpses.filter(c=>!c.eaten&&man(c,u)<=1).map(c=>({x:c.x,y:c.y,c}));
  }return[]}
 function fetchDests(u){const out=[];for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const d=Math.abs(x-u.x)+Math.abs(y-u.y);if(d<1||d>3)continue;const t=tile(x,y);if(unitAt(x,y))continue;if(t.t==='w'||t.t==='B'||standable(x,y))out.push({x,y})}return out}
@@ -1490,7 +1523,7 @@ async function doAbility(u,ab,tg){
  switch(ab){
   case'hairball':{u.hairUsed=true;faceTo(u,tg);setClip(u,3);ftext(u.x,u.y-.3,'HHHURK','#c8b060',TS*.36);await wait(250);await projectile(u,tg,'#6b4a2a');ftext(tg.x,tg.y,'SPLAT','#c8b060',TS*.44);burst(tg.x,tg.y,['#6b4a2a','#8a6a3a','#c8b060'],34,5);B.shake=10;
    for(const o of B.units.filter(o=>!o.dead&&Math.abs(o.x-tg.x)<=1&&Math.abs(o.y-tg.y)<=1))await hurt(o,5,u);if(!u.dead){u.skip=1;u.skipWhy='retching'}B.log=`${n} fires a hairball the size of a fist. It will be retching next turn.`;break}
-  case'attack':if(tg.obj){await hitObject(u,tg.x,tg.y);B.log=`${n} attacks the scenery.`}else{await strike(u,tg.u);B.log=`${n} uses ${TR(u).bite} on ${tg.u.name}.`}break;
+  case'attack':if(tg.obj){await hitObject(u,tg.x,tg.y);B.log=B.log||`${n} attacks the scenery.`}else{await strike(u,tg.u);B.log=`${n} uses ${TR(u).bite} on ${tg.u.name}.`}break;
   case'gnaw':if(tg.obj){const t=tile(tg.x,tg.y);await lunge(u,tg);t.t='g';ftext(tg.x,tg.y,'CHOMP','#e0c080');burst(tg.x,tg.y,['#b07a3c','#8a5a2b','#d9a868'],14,2.5);B.log=`${n} chews straight through it.`}else{await strike(u,tg.u,{ignoreDef:true});B.log=`${n} gnaws ${tg.u.name}, ignoring Defence.`}break;
   case'hiss':{setClip(u,3);faceTo(u,foes(u).find(o=>man(o,u)===1)||u);ftext(u.x,u.y,'HSSSS','#d9a0ff',TS*.36);u.ly=-4;for(const o of foes(u).filter(o=>man(o,u)===1)){addSt(o,'hiss',2);o.lx=(o.x-u.x)*6}B.log=`${n} hisses. Neighbours lose 1 Attack and aim worse.`;await wait(300);break}
   case'payload':{setClip(u,3);faceTo(u,tg.u);u.z=10;await projectile(u,tg.u,'#efe8d6');u.z=0;ftext(tg.x,tg.y,'SPLAT','#efe8d6',TS*.36);burst(tg.x,tg.y,['#efe8d6','#c8c0a8','#8a8270'],14,2);tg.u.st.splat=2;await hurt(tg.u,2,u);if(u.side==='p')say('poop');B.log=`${n} drops a payload on ${tg.u.name}. It will aim worse.`;break}
@@ -1559,7 +1592,7 @@ async function battleLoop(){
   if(u.instinct&&u.side==='p'){preMoved=await runInstinct(u);if(checkEnd())break;if(u.dead)continue}
   if(u.side==='p'&&u.a&&u.a.feral&&Math.random()<.25){ftext(u.x,u.y,'FERAL','#ff5a5a',TS*.4);B.log=`${u.name} is feral and ignores you.`;renderPanel();await wait(500);if(!preMoved&&instinctPossible(u)){u.instinct=TR(u).inst;await runInstinct(u)}}
   else if(u.side==='p'&&!u.auto)await playerTurn(u,preMoved);else await aiTurn(u);
-  if(!u.dead){if(u.st.hiss)u.st.hiss--;if(u.st.stink)u.st.stink--;if(u.st.splat)u.st.splat--;if(u.st.pep)u.st.pep--;u.st.rooted=0;u.st.slip=0;if(u.flags.squits){const q=tile(u.x,u.y);if(q&&standable(u.x,u.y))q.slick=true}if(u.side==='p'&&!u.auto)rollInstinct(u)}
+  if(!u.dead){if(u.st.hiss)u.st.hiss--;if(u.st.stink)u.st.stink--;if(u.st.splat)u.st.splat--;if(u.st.pep)u.st.pep--;u.st.rooted=u.st.rooted>1?1:0;if([[1,0],[-1,0],[0,1],[0,-1]].some(([j,k])=>actOf(tile(u.x+j,u.y+k))==='fountain')&&(u.hp<u.s.hp||u.st.poison)){u.st.poison=0;ftext(u.x,u.y-.3,'refreshed','#8cc6ea',TS*.26);await heal(u,1)}u.st.slip=0;if(u.flags.squits){const q=tile(u.x,u.y);if(q&&standable(u.x,u.y))q.slick=true}if(u.side==='p'&&!u.auto)rollInstinct(u)}
   if(checkEnd())break;
  }
  B.cur=null;B.turn=null;renderPanel();await wait(700);finishBattle()}
@@ -1611,7 +1644,7 @@ async function tap(x,y){
  if(T.mode==='fetch2'){const tg=T.targets.find(t=>t.x===x&&t.y===y);if(!tg){T.mode='idle';T.ab=null;T.targets=[];renderPanel();return}T.busy=true;renderPanel();await fetchThrow(T.u,T.fetchT,tg);T.busy=false;T.acted=true;afterStep();return}
  if(!T.moved&&T.reach){const r=T.reach.get(key(x,y));if(r&&!(x===T.u.x&&y===T.u.y)){T.busy=true;T.prev={x:T.u.x,y:T.u.y,hp:T.u.hp};renderPanel();const hadShiny=tile(x,y).shiny||tile(x,y).fire>0;await moveAlong(T.u,pathTo(T.reach,x,y));T.busy=false;T.moved=true;if(hadShiny)T.prev=null;afterStep();return}}
  inspectAt(x,y)}
-function inspectAt(x,y){const u=unitAt(x,y);B.inspect=u&&u!==B.cur?u:null;const t=tile(x,y);if(!u){const names={o:'Scenery: blocks the way, but flyers pass over it',g:'Grass',T:'Tall grass: +20% dodge, Stalkers pounce from it for 2x',d:'Dry grass: burns easily',w:'Pond: most animals can\'t walk on it, and hate landing in it',p:'Paving',f:'Fence: blocks movement. Rats gnaw through it',c:'Crate: smash it for loot',B:'BBQ: attack it or fling something into it for fire',b:'Wheelie bin: rats love it',x:'Scorched ground'};B.log=(names[t.t]||'')+(t.fire?' (on fire)':'')+(t.shiny?' A shiny bottle cap: +£8 to whoever steps on it.':'')+(B.corpses.some(c=>c.x===x&&c.y===y&&!c.eaten)?' A corpse. Edible.':'')}renderPanel()}
+function inspectAt(x,y){const u=unitAt(x,y);B.inspect=u&&u!==B.cur?u:null;const t=tile(x,y);if(!u){const names={o:'Scenery: blocks the way, but flyers pass over it',g:'Grass',T:'Tall grass: +20% dodge, Stalkers pounce from it for 2x',d:'Dry grass: burns easily',w:'Pond: most animals can\'t walk on it, and hate landing in it',p:'Paving',f:'Fence: blocks movement. Rats gnaw through it',c:'Crate: smash it for loot',B:'BBQ: attack it or fling something into it for fire',b:'Wheelie bin: rats love it',x:'Scorched ground'};const acts={car:'Parked car: hit it to set off the alarm. Everyone within 2 tiles can\'t move next turn',hydrant:'Hydrant: hit it to burst it. Shoves neighbours away, puts out fire and soaks the tiles around it',trolley:'Shopping trolley: hit it and it rolls away in a straight line. 3 damage to the first animal it meets',mower:'Lawn mower: hit it to start it. Drives 4 tiles, 4 damage to anything in the way, cuts tall grass',fountain:'Fountain: an animal that ends its turn next to it heals 1 and is cured of poison'};B.log=(actOf(t)?acts[actOf(t)]:t.t==='o'&&t.spent?'Scenery: used up':names[t.t]||'')+(t.line?'. Washing line: an animal under it can\'t be hit by ranged attacks':'')+(t.wet?'. Soaked: will not burn':'')+(t.fire?' (on fire)':'')+(t.shiny?' A shiny bottle cap: +£8 to whoever steps on it.':'')+(B.corpses.some(c=>c.x===x&&c.y===y&&!c.eaten)?' A corpse. Edible.':'')}renderPanel()}
 
 /* ---------------- AI ---------------- */
 function lineTargets(e){const out=[];for(const [dx,dy] of DIRS){const cells=[];let hitP=false;for(let i=1;i<=3;i++){const x=e.x+dx*i,y=e.y+dy*i;const t=tile(x,y);if(!t||SOLID.has(t.t))break;cells.push({x,y});const o=unitAt(x,y);if(o&&o.side==='p')hitP=true}if(hitP)out.push({dx,dy,cells})}return out}
