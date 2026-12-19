@@ -212,14 +212,35 @@ function gateScene(){}
 /* The rest home also takes unwanted animals off your hands (Marley): destroying one pays Genetic Material by its
    stars, 3 / 6 / 9. Retired animals have files here too so they can be destroyed. Two taps, because it is for good. */
 const DESTROY_GM=[0,3,6,9]
+/* What Onyx says over the body. {n} is the animal's name. Marley asked for these: unhinged. */
+const EULOGY=[
+ '{n} is now a fine paste. Science thanks them. I do not.',
+ 'Recycled. Like a yoghurt pot, but with more screaming.',
+ 'I have had hairballs with more potential than {n}.',
+ 'They were family. Well. They were protein.',
+ 'Do not look at me like that. You pressed the fucking button.',
+ '{n} has gone to live on a farm. The farm is a blender.',
+ 'Squeezed for every drop. Mostly piss, as it turns out.',
+ 'A moment of silence. Done. Who is next?',
+ 'I will remember {n} always. Who? Exactly.',
+ 'Lovely. That is going straight into something with more legs.',
+ 'Tell the others it was quick. It was not fucking quick.',
+ '{n} gave everything for the cause. Mainly because I took it.']
+const wrap=(str,n)=>{const out=[];let line='';String(str).split(' ').forEach(w=>{if((line+' '+w).trim().length>n){out.push(line);line=w}else line=(line+' '+w).trim()});if(line)out.push(line);return out}
+function eulogyUI(){const e=S.eulogy;if(!e||performance.now()>e.until){S.eulogy=null;return}
+ panel(9,218,206,84);rect(15,225,3,70,danger);txt(G.CAT.toUpperCase(),25,226,gold)
+ wrap(e.t,22).slice(0,5).forEach((l,i)=>txt(l,25,240+i*11,cream))
+ txt('+'+e.gm+' GM',202,226,teal,1,2);hit(9,218,206,84,()=>{S.eulogy=null})}
 const fileList=()=>G.BANK.den.concat(G.BANK.retired||[])
 function destroyAnimal(a){
  const B=G.BANK;B.den=B.den.filter(x=>x!==a);B.retired=(B.retired||[]).filter(x=>x!==a)
  if(a.gear&&a.gear.length){B.gearBox=(B.gearBox||[]).concat(a.gear);a.gear=[]}
- B.gm+=DESTROY_GM[a.star||1]||3;saveBank(B);header()
+ const gm=DESTROY_GM[a.star||1]||3;B.gm+=gm;saveBank(B);header()
+ const pool=EULOGY.filter(t=>t!==S.lastEulogy),t=pool[floor(Math.random()*pool.length)];S.lastEulogy=t
+ S.eulogy={t:t.replace('{n}',a.name),gm,until:performance.now()+7000}
 }
 function filesUI(){
- const list=fileList();if(!list.length){txt('NO FILES',112,195,cream,1,1);return}
+ const list=fileList();if(!list.length){txt('NO FILES',112,195,cream,1,1);eulogyUI();return}
  S.file=Math.min(S.file,list.length-1)
  const a=list[S.file],change=d=>S.file=(S.file+d+list.length)%list.length
  arrow(19,199,-1,()=>change(-1));arrow(205,199,1,()=>change(1))
@@ -236,6 +257,7 @@ function filesUI(){
  const pay=DESTROY_GM[a.star||1]||3,busy=inKennel(a),sure=S.kill===a&&performance.now()-S.killAt<4000
  button(9,330,206,20,busy?'BUSY IN THE KENNEL':sure?'SURE? TAP AGAIN':'DESTROY  +'+pay+' GM',busy?null:()=>{
   if(S.kill===a&&performance.now()-S.killAt<4000){S.kill=null;destroyAnimal(a)}else{S.kill=a;S.killAt=performance.now()}},!busy)
+ eulogyUI()
 }
 /* The file's photo is printed on the paper in the typewriter, which moves with the carriage. */
 function filesScene(t){
