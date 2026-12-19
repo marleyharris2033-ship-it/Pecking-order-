@@ -242,7 +242,21 @@ const EAR=[{n:'Lopsided ears',luck:4},{n:'Round ears',luck:6},{n:'Floppy ears',l
 const PERK={pack:'Pack: +1 Attack for each other dog-bodied ally',swarm:'Swarm: +1 Speed for each other rat-bodied ally',loner:'Loner: +2 to everything if no other cat body is in the squad',flock:'Flock: +20% dodge',gut:'Bin gut: eating heals fully',furious:'Furious: +1 Attack below half HP',toxic:'Toxic skin: anything that hits it in melee is poisoned',cunning:'Cunning: +10% crit chance',
  fly:'Flight: flies over fences, ponds and animals (small bodies only)',pick:'Pickpocket: every hit steals a few £',buffet:'Buffet: basic attacks shove the target 1 tile',squeeze:'Squeeze: slips through fences',swim:'Swimmer: can cross and stand in ponds',
  loyal:'Loyal: +1 Attack while next to an ally',scav:'Scavenger: +1 Attack each time anything dies nearby (max 3)',balance:'Balance: cannot be shoved or flung',slippery:'Slippery: +15% dodge',unbothered:'Unbothered: immune to hisses, honks and stuns',regrow:'Regrow: heals 1 HP every turn',feint:'Feint: the first attack against it each fight misses'};
-const GENES={dog:[[0,0,0,0,0,0,0,0,0],[2,0,0,0,2,0,2,2,0],[0,0,0,0,3,0,1,3,0]],rat:[[1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,0,4,1]],cat:[[3,3,2,3,3,2,0,4,2]],pigeon:[[4,2,3,2,4,3,1,5,3]],raccoon:[[5,4,4,5,5,4,3,6,4]],goose:[[6,5,5,6,6,5,4,7,5]],newt:[[7,6,6,7,7,6,5,8,6]],fox:[[8,7,7,8,8,7,6,9,7]],landlord:[[3,3,2,3,3,2,2,0,2]]};
+/* Each species' looks. The first of each list is the classic one (used for art and base stats); the rest are the
+   natural colours Marley approved 2026-12-19: only the coat (8th number) and markings (9th) change. */
+const GENES={
+ dog:[[0,0,0,0,0,0,0,0,0],[2,0,0,0,2,0,2,2,0],[0,0,0,0,3,0,1,3,0],[0,0,0,0,0,0,0,11,1],[0,0,0,0,0,0,0,6,1],[0,0,0,0,0,0,0,7,1],[0,0,0,0,0,0,0,1,0]],
+ rat:[[1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,0,4,1],[1,1,1,1,1,1,1,2,1],[1,1,1,1,1,1,1,11,1],[1,1,1,1,1,1,1,7,1]],
+ cat:[[3,3,2,3,3,2,0,4,2],[3,3,2,3,3,2,0,0,2],[3,3,2,3,3,2,0,11,2],[3,3,2,3,3,2,0,2,1],[3,3,2,3,3,2,0,2,0],[3,3,2,3,3,2,0,0,0],[3,3,2,3,3,2,0,7,1]],
+ pigeon:[[4,2,3,2,4,3,1,5,3],[4,2,3,2,4,3,1,2,3],[4,2,3,2,4,3,1,6,3],[4,2,3,2,4,3,1,1,3],[4,2,3,2,4,3,1,7,3]],
+ raccoon:[[5,4,4,5,5,4,3,6,4],[5,4,4,5,5,4,3,2,4],[5,4,4,5,5,4,3,1,4],[5,4,4,5,5,4,3,3,4],[5,4,4,5,5,4,3,7,4]],
+ goose:[[6,5,5,6,6,5,4,7,5],[6,5,5,6,6,5,4,6,5],[6,5,5,6,6,5,4,3,5],[6,5,5,6,6,5,4,11,5]],
+ newt:[[7,6,6,7,7,6,5,8,6],[7,6,6,7,7,6,5,10,6],[7,6,6,7,7,6,5,11,6],[7,6,6,7,7,6,5,2,6],[7,6,6,7,7,6,5,5,6]],
+ fox:[[8,7,7,8,8,7,6,9,7],[8,7,7,8,8,7,6,0,7],[8,7,7,8,8,7,6,1,7],[8,7,7,8,8,7,6,2,7],[8,7,7,8,8,7,6,3,7],[8,7,7,8,8,7,6,7,7]],
+ landlord:[[3,3,2,3,3,2,2,0,2]]};
+/* Albino rats and raccoons, white foxes and silver foxes are rare: a fifth as likely as the other looks. */
+const RARE_LOOKS=new Set(['1,1,1,1,1,1,1,7,1','5,4,4,5,5,4,3,7,4','8,7,7,8,8,7,6,7,7','8,7,7,8,8,7,6,2,7']);
+function pickLook(sp){const L=GENES[sp],w=L.map(g=>RARE_LOOKS.has(g.join(','))?.2:1);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<L.length;i++){r-=w[i];if(r<0)return L[i]}return L[0]}
 const traitCache={};
 function traits(g){const k=g.join(',');if(traitCache[k])return traitCache[k];const [tl,lg,bd,ar,er,hd]=g;const B_=BODY[bd],H=HEAD[hd],A=ARM[ar],L=LEG[lg],T_=TAIL[tl],E=EAR[er];
  const perks=new Set([B_.perk,A.perk,L.perk,T_.perk].filter(Boolean));if(perks.has('fly')&&B_.size>2)perks.delete('fly');
@@ -649,7 +663,7 @@ function newName(){let n=null;
  for(let k=0;k<40&&!n;k++){const c=madeName();if(c.length<=NAME_MAX&&!usedNames.has(c))n=c}
  n=n||'Unnamed Horror #'+R(2,999);usedNames.add(n);return n}
 function recruit(sp,g){
- g=g||pick(GENES[sp]);const s=traits(g);const cls=s.aff;
+ g=g||pickLook(sp);const s=traits(g);const cls=s.aff;
  const qs=shuffle(Object.keys(QK));const quirks=[qs[0]];if(Math.random()<.35)quirks.push(qs[1]);
  return{id:Math.random().toString(36).slice(2),sp,g:g.slice(),name:newName(),sex:Math.random()<.5?'M':'F',cls,quirks,muts:[],flags:{},star:1,bonus:{},runs:0,feral:false,on:true}}
 function starify(a,star){a.star=star;a.bonus={};if(star>=2){a.bonus.hp=star===3?4:2;const ks=shuffle(['atk','def','spd','luck']).slice(0,star===3?4:2);ks.forEach(k=>a.bonus[k]=1)}return a}
@@ -877,8 +891,8 @@ function syncNames(){usedNames.clear();(BANK.den||[]).forEach(a=>usedNames.add(a
 function ensureDen(){if(!BANK.den){usedNames.clear();BANK.den=['dog','cat','rat','pigeon'].map(k=>recruit(k));BANK.retired=[];saveBank(BANK)}BANK.retired=BANK.retired||[];BANK.den.forEach(a=>{if(!CL[a.cls])a.cls=TR(a).aff;a.star=a.star||1;a.bonus=a.bonus||{};a.runs=a.runs||0});syncNames();
  if(!BANK.den.some(a=>a.runs<3)){const r=recruit('rat');r.pity=true;BANK.den.push(r);saveBank(BANK)}}
 function rollOffers(){const pool=['dog','cat','rat','pigeon',...NEWCOMERS.filter(k=>BANK.seen.includes(k))];const out=[];
- for(let i=0;i<3;i++){let k=pick(pool),g=pick(GENES[k]),hybrid=false;
-  if(Math.random()<HYBRID_CHANCE){const k2=pick(pool.filter(x=>x!==k));const h=spliceGenes(g,pick(GENES[k2]));if(h){g=h;hybrid=true;k=traits(g).sp}}
+ for(let i=0;i<3;i++){let k=pick(pool),g=pickLook(k),hybrid=false;
+  if(Math.random()<HYBRID_CHANCE){const k2=pick(pool.filter(x=>x!==k));const h=spliceGenes(g,pickLook(k2));if(h){g=h;hybrid=true;k=traits(g).sp}}
   const a=recruit(k,g);const r=Math.random();starify(a,r<.05?3:r<.3?2:1);a.cost=(RCOST[k]+(hybrid?3:0))*a.star;a.hybrid=hybrid;out.push(a)}
  return out}
 function ensureOffers(){if(!BANK.offers||BANK.offers.day!==BANK.day||(BANK.offers.list||[]).some(a=>!CL[a.cls]||!a.star)){syncNames();BANK.offers={day:BANK.day,list:rollOffers()};saveBank(BANK)}}
@@ -1432,7 +1446,7 @@ function endScreen(won){
 }
 
 /* ---------------- battle setup ---------------- */
-function mkUnit(sp,side,x,y,a){const g=a?a.g:pick(GENES[sp]);const t=sp==='landlord'?SP.landlord:traits(g);
+function mkUnit(sp,side,x,y,a){const g=a?a.g:pickLook(sp);const t=sp==='landlord'?SP.landlord:traits(g);
  const s=a?baseStats(a):{hp:t.boss?t.hp:Math.max(3,Math.round(t.hp*.8)),atk:t.atk,def:t.def,spd:t.spd,mov:t.mov,luck:t.luck};
  const u={sp,g,t,side,x,y,dx:x,dy:y,z:0,lx:0,ly:0,flash:0,s,hp:a?Math.min(a.hpNow,s.hp):s.hp,cd:{},st:{},scav:0,face:side==='p'?1:-1,clip:0,clipT:0,a,name:a?a.name:t.wild,flags:a?Object.assign({},a.flags):{},quirks:a?a.quirks:[],cls:a?a.cls:null,id:Math.random()};
  if(a&&a.gear)for(const id of a.gear){if(id==='foil')u.flags.foil=true;if(id==='collar')u.flags.spikes=true;if(id==='skate')u.flags.skate=true;if(id==='wellies')u.flags.wellies=true;if(id==='squeaky')u.flags.squeak=true}
