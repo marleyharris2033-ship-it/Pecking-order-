@@ -53,7 +53,18 @@ function reignCinematic(root,art,opts,after){
   const aside=['rage','baby','stare','trials','bonk','idiot'].includes(lines[index][0])
   bus.gain.setTargetAtTime((reading ? .28 : .62)*(aside ? .23 : 1),ac.currentTime,.055)
  }
+ const pieces={}
+ function piece(part){
+  if(pieces[part])return pieces[part]
+  const sr=buffer.sampleRate,a=Math.floor(cuts[part]*sr),b=Math.min(buffer.length,Math.floor(cuts[part+1]*sr))
+  const out=ac.createBuffer(buffer.numberOfChannels,Math.max(1,b-a),sr)
+  for(let c=0;c<buffer.numberOfChannels;c++)out.getChannelData(c).set(buffer.getChannelData(c).subarray(a,b))
+  return pieces[part]=out
+ }
+ // Speech on an iPhone interrupts the music engine; wake it whenever it has stopped.
+ function wake(){if(ac&&!done&&!document.hidden&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{})}
  function cueMusic(){
+  wake()
   const [id,act]=lines[index]
   const part=id==='end'?9:['return','idiot'].includes(id)?8:['dinner','gone'].includes(id)?7:act-1
   balance()
@@ -68,17 +79,17 @@ function reignCinematic(root,art,opts,after){
   section=part
   if(part===9)return
   const src=ac.createBufferSource(),level=ac.createGain()
-  src.buffer=buffer
+  // iPhones go quiet on loop points with a start offset, so each section is cut into its own buffer.
+  src.buffer=piece(part)
   src.loop=part!==7
-  src.loopStart=cuts[part];src.loopEnd=cuts[part+1]
   src.connect(level);level.connect(bus)
   level.gain.setValueAtTime(0,now);level.gain.linearRampToValueAtTime(1,now+.035)
-  if(src.loop)src.start(now,src.loopStart)
-  else src.start(now,src.loopStart,src.loopEnd-src.loopStart)
+  src.start(now)
   track={src,level}
  }
  if(ac){
   bus=ac.createGain();bus.connect(ac.destination)
+  ac.onstatechange=()=>setTimeout(wake,60)
   fetch('Onyxs-Overture.mp3').then(r=>r.arrayBuffer()).then(data=>ac.decodeAudioData(data))
    .then(decoded=>{if(!done){buffer=decoded;cueMusic()}})
    .catch(()=>{}) // Keep the low-bandwidth synth accompaniment on load failure.
@@ -104,7 +115,7 @@ function reignCinematic(root,art,opts,after){
   const id=token,u=new SpeechSynthesisUtterance(owner?text.toLowerCase():text)
   u.voice=choices[owner?1:0]||choices[0];u.lang=u.voice.lang;u.pitch=owner?1.43:.78;u.rate=owner?1.07:1.12
   u.onstart=()=>{if(id===token)spoken=true}
-  u.onend=u.onerror=()=>{if(id===token){reading=false;balance()}}
+  u.onend=u.onerror=()=>{wake();if(id===token){reading=false;balance()}}
   reading=true
   try{synth.speak(u)}catch{reading=false}
  }
@@ -147,7 +158,7 @@ function reignCinematic(root,art,opts,after){
   root.querySelectorAll('#marks i').forEach((e,i)=>e.classList.toggle('lit',i<act))
   narrate();cueMusic();render(0)
  }
- screen.onclick=()=>{if(!shown&&lines[index][3]){shown=true;$('#words').textContent=lines[index][3]}else advance()}
+ screen.onclick=()=>{wake();if(!shown&&lines[index][3]){shown=true;$('#words').textContent=lines[index][3]}else advance()}
  function hold(){if(held===null)held=performance.now()}
  function cancelHold(){held=null;skip.style.setProperty('--held','0%')}
  skip.onpointerdown=e=>{if(e.button===0){skip.setPointerCapture(e.pointerId);hold()}}
