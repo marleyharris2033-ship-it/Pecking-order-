@@ -115,10 +115,13 @@ function squadScene(t){
    Layout in menu pixels: top bar 0-24, the square backdrop 24-248, the metal panel 248-360.
    Kit coordinates are for a 1254 px backdrop and a 1774 px panel; SC and PC convert them. */
 const TRAP={bg:new Image(),panel:new Image(),sheet:new Image()}
-TRAP.bg.src='art/menus/trap.png';TRAP.panel.src='art/menus/trap-panel.png';TRAP.sheet.src='art/menus/trap-shutters.png'
+TRAP.bg.src='art/menus/trap.png';TRAP.panel.src='art/menus/trap-panel.png';TRAP.sheet.src='art/menus/trap-shutters.png';TRAP.dim=new Image();TRAP.dim.src='art/menus/trap-dim.png'
 const SC=224/1254,PC=224/1774,TY=24,PY=248
-/* Bays sit on the backdrop's own pixel grid (448 wide, two art pixels per unit) so shutters line up pixel for pixel. */
-const BAYS=[59,176,294].map(x=>({x:x/2,y:TY+126,w:47,h:59.5}))
+/* The trap art is one art pixel per game pixel, the same size as the animals' pixels. Bays sit on whole pixels. */
+const BAYS=[30,88,147].map(x=>({x,y:TY+126,w:47,h:59}))
+/* Sign bulbs in order round the board (clockwise from top left), then the lamp above each bay; backdrop pixels. */
+const SIGN_BULBS=[[39,76],[56,64],[75,61],[93,59],[112,58],[130,59],[148,61],[166,64],[184,76],[179,89],[162,93],[143,91],[122,90],[96,90],[78,91],[61,93],[43,89]]
+const BAY_LAMPS=[[54,110],[112,110],[170,110]]
 /* What the sign says. FREE FOOD is Marley's; the rest are bait. Two short lines or one. */
 const SIGNS=[['FREE FOOD'],['FREE FOOD','NO CATCH'],['FREE FOOD','NOT A TRAP'],['FREE KEBAB'],['FREE FOOD','ASK NO QUESTIONS'],['TOTALLY SAFE','FREE FOOD'],['FREE BIN JUICE'],['FREE FOOD','NO VETS INSIDE'],['ALL YOU CAN EAT','NO EXIT'],['FREE SAUSAGE','JUST WALK IN'],['FREE FOOD','IGNORE SCREAMS'],['FREE FOOD','TERMS APPLY'],['YOUR MUM IS HERE','AND FREE FOOD'],['FREE FOOD','OWNERS WELCOME']]
 /* Each bay's shutter has its own frame: 0-17 closing, 17 shut, 18-36 opening, 36 open. */
@@ -156,13 +159,19 @@ function gateUI(){
  rect(0,0,W,TRAP_H,night)
  if(TRAP.bg.complete&&TRAP.bg.naturalWidth)g.drawImage(TRAP.bg,0,TY,224,224)
  const offers=T.show||[],open=!G.BANK.offers.taken&&offers.length>0,t=still?0:tick
+ /* lights: the sign bulbs chase round the board, the red beacon flashes, and each bay lamp is lit only while its shutter is up.
+    trap-dim.png is the same backdrop with every light off; patches of it are stamped over the lights that are off. */
+ if(TRAP.dim.complete&&TRAP.dim.naturalWidth){const beat=still?0:Math.floor(performance.now()/260),off=(x,y,w,h)=>g.drawImage(TRAP.dim,x,y,w,h,x,TY+y,w,h)
+  SIGN_BULBS.forEach((p,i)=>{if(!still&&(i+beat)%3===0)off(p[0]-4,p[1]-4,9,9)})
+  BAY_LAMPS.forEach((p,i)=>{if(T.shut[i]===17||(open&&i===S.gate&&!still&&beat%2))off(p[0]-4,p[1]-4,9,9)})
+  if(!still&&Math.floor(performance.now()/420)%2)off(156,31,19,16)}
  /* the strays stand in their bays, behind the shutters */
  offers.forEach((a,i)=>{const b=BAYS[i];if(T.shut[i]===17)return
   g.save();g.beginPath();g.rect(b.x,b.y,b.w,b.h);g.clip()
   shadow(round(b.x+b.w/2),209,11);drawAnimal(a,round(b.x+b.w/2),209,1,t+i*4)
   if(open&&i!==S.gate){g.globalAlpha=.42;rect(b.x,b.y,b.w,b.h,night);g.globalAlpha=1}
   g.restore()})
- if(TRAP.sheet.complete&&TRAP.sheet.naturalWidth)BAYS.forEach((b,i)=>{const f=Math.floor(T.shut[i]);g.drawImage(TRAP.sheet,(f%6)*94,Math.floor(f/6)*119,94,119,b.x,b.y,b.w,b.h)})
+ if(TRAP.sheet.complete&&TRAP.sheet.naturalWidth)BAYS.forEach((b,i)=>{const f=Math.floor(T.shut[i]);g.drawImage(TRAP.sheet,(f%6)*47,Math.floor(f/6)*59,47,59,b.x,b.y,b.w,b.h)})
  /* the chosen bay gets a gold frame and a lit lamp */
  if(open){const b=BAYS[S.gate],x=Math.round(b.x*K)/K,y=Math.round(b.y*K)/K,w=Math.round(b.w*K)/K,h=Math.round(b.h*K)/K,pulse=still?1:.7+.3*sin(tick*.5)
   g.globalAlpha=pulse;g.fillStyle=lemon;g.fillRect(x-1,y-1,w+2,1);g.fillRect(x-1,y+h,w+2,1);g.fillRect(x-1,y,1,h);g.fillRect(x+w,y,1,h)
