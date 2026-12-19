@@ -952,7 +952,7 @@ const TUT={
   [null,'An animal can go on three runs in its life. After its first, every further run risks it turning feral, and a feral animal sometimes ignores orders. After its third run, or if it falls in battle, it retires to the garden.'],
   ['#start','Then send them out.']],
  route:[['#routemap','A run is six stops, and the last one is a boss. The route forks: tap a stop to see what is waiting there, then choose. You can only go forward, never back.'],
-  ['#routemap','A skull is a tough fight: more enemies, double the loot. A heart is a rest stop: no fight, and the whole squad heals to full.'],
+  ['#routemap','A skull is a tough fight: more enemies, double the loot. A heart is a rest stop: no fight, and the whole squad heals to full. A £ is a shop, where the money from this run buys supplies. A question mark is an event: a small gamble with two choices.'],
   ['#sq','Your squad and their health. Damage carries over from fight to fight. Survivors heal half their health after each win.'],
   ['#fight','Send them in when you have finished admiring them.']],
  battle:[['#queue','The turn queue. Everyone acts in order of Speed, yours and theirs mixed together. The animal on the left goes now.'],
@@ -1026,15 +1026,45 @@ function squadScreen(){
 /* ---------------- the route: six stops, forward only, with forks ----------------
    ROUTE holds every tunable number. Rows 1 and 6 are fixed (first fight, boss); rows 2 to 5 fork. */
 const ROUTE={rows:6,budget:[4,5,6,7,8],toughBudget:3,toughLoot:2,maxRests:2,width:[1,2,3,3,2,1]};
-const STOP={fight:{n:'Fight',icon:'⚔',col:'#2e193a'},tough:{n:'Tough fight',icon:'☠',col:'#c8322b'},rest:{n:'Rest stop',icon:'♥',col:'#2f7a3a'},boss:{n:'Boss',icon:'♛',col:'#b8860b'}};
+/* Shop supplies, approved by Marley 2026-12-19. use: 'heal' works at once, 'boost' lasts one fight, 'revive' gets a fallen animal up. */
+const SUPPLY=[{id:'kebab',n:'Kebab of Uncertain Origin',price:10,use:'heal',hp:6,d:'Heals one animal by 6 HP.'},
+ {id:'tonic',n:'Bin Juice Tonic',price:15,use:'boost',b:{atk:2},d:'One animal gets +2 Attack for its next fight.'},
+ {id:'wrap',n:'Bubble Wrap',price:15,use:'boost',b:{def:2},d:'One animal gets +2 Defence for its next fight.'},
+ {id:'pop',n:'Fizzy Pop',price:15,use:'boost',b:{mov:1,spd:3},d:'One animal gets +1 Move and +3 Speed for its next fight.'},
+ {id:'salts',n:'Smelling Salts',price:30,use:'revive',d:'A fallen animal gets back up at half health. One use per run.'}];
+/* Random events, approved by Marley 2026-12-19. Each has two choices; do() returns the line shown afterwards. */
+const anyOf=()=>pick(RUN.squad);
+const hurtOut=(a,n)=>{a.hpNow=Math.max(1,a.hpNow-n)};
+function giveMutation(a,m){const before=baseStats(a).hp;a.muts.push(m.id);if(m.flag)a.flags[m.flag]=true;const after=baseStats(a).hp;a.hpNow=Math.max(1,Math.min(after,a.hpNow+(after-before)))}
+const EVENTS=[
+ {id:'picnic',n:'The Unattended Picnic',t:'A tartan blanket. Sausage rolls. A quiche of real ambition. No humans in sight.',say:'Unguarded food is merely food that has not met me yet.',
+  opts:[{n:'Scoff it',d:'The whole squad heals 5 HP, but one animal starts the next fight poisoned.',do(){RUN.squad.forEach(a=>a.hpNow=Math.min(baseStats(a).hp,a.hpNow+5));const a=anyOf();a.queasy=true;return `Everyone heals 5 HP. ${a.name} ate the egg mayonnaise and starts the next fight poisoned.`}},
+   {n:'Loot the hamper',d:'+£15.',do(){RUN.pounds+=15;return 'You take the hamper, the cutlery and somebody\'s car keys. +£15.'}}]},
+ {id:'puddle',n:'A Suspicious Puddle',t:'Something from the lab is glowing in a pothole. It hums. It smells of pear drops and regret.',say:'Ah. I wondered where that batch went. Somebody drink it. For science.',
+  opts:[{n:'Make someone drink it',d:'A random animal gets a random mutation. 1 in 4 chance it is a bad one.',do(){const a=anyOf(),bad=Math.random()<.25,pool=MUT.filter(m=>!!m.bad===bad&&!a.muts.includes(m.id)),m=pick(pool.length?pool:MUT.filter(m=>!!m.bad===bad));giveMutation(a,m);return `${a.name} drinks deeply and gains ${m.n}${bad?', which is a bad mutation':''}: ${m.d}`}},
+   {n:'Walk on',d:'Nothing happens.',do(){return 'You leave the puddle to whatever finds it next. Probably a pigeon. Probably fine.'}}]},
+ {id:'oracle',n:'The Bin Oracle',t:'A raccoon sits in a wheelie bin with a tea towel on his head. He claims to see the future. The future, he says, costs £15.',say:'A fraud. I respect the confidence, if nothing else.',
+  opts:[{n:'Pay £15 for his wisdom',d:'+4 Genetic Material.',need:()=>RUN.pounds>=15,do(){RUN.pounds-=15;RUN.gm+=4;return 'His wisdom is a carrier bag of hair, teeth and something in a jar. Useful, as it happens. +4 Genetic Material.'}},
+   {n:'Rob him',d:'+£20, and a random animal takes 3 damage from the bite.',do(){const a=anyOf();RUN.pounds+=20;hurtOut(a,3);return `You tip the bin over and take the takings. +£20. ${a.name} takes 3 damage from the bite. He did not see that coming.`}}]},
+ {id:'poster',n:'Lost Pet Poster',t:'MISSING. Much loved. Answers to "Mr Biscuits". REWARD £40. The photograph looks exactly like one of yours.',say:'A stranger will pay forty pounds for an animal I already own. Capitalism is wasted on humans.',
+  opts:[{n:'Hand it over',d:'+£40. That animal goes home safe, but is out of this run.',need:()=>RUN.squad.length>1,do(){const a=anyOf();RUN.squad=RUN.squad.filter(x=>x!==a);RUN.pounds+=40;return `${a.name} is now Mr Biscuits and has been carried off for a bath. +£40. It will find its own way home after the run.`}},
+   {n:'Tear the poster down',d:'Nothing happens.',do(){return 'You tear it down. Nobody is taking my soldiers. Not for forty pounds, anyway.'}}]},
+ {id:'sprinkler',n:'The Sprinkler',t:'A lawn sprinkler sweeps back and forth. Beyond it, someone has dropped a shopping bag.',say:'Water. The coward\'s weapon. Somebody fetch me that bag.',
+  opts:[{n:'Run through it',d:'Everyone takes 2 damage and you get one free supply.',do(){RUN.squad.forEach(a=>hurtOut(a,2));const it=pick(SUPPLY.filter(x=>x.use!=='revive'||(!RUN.revived&&RUN.team.some(a=>a.dead))));return{text:`Everyone takes 2 damage and is furious about it. In the bag: ${it.n}.`,supply:it}}},
+   {n:'Go round',d:'Nothing happens.',do(){return 'You go round. It takes four minutes and nobody gets wet.'}}]}];
+const STOP={fight:{n:'Fight',icon:'⚔',col:'#2e193a'},tough:{n:'Tough fight',icon:'☠',col:'#c8322b'},rest:{n:'Rest stop',icon:'♥',col:'#2f7a3a'},shop:{n:'Shop',icon:'£',col:'#3a6ea5'},event:{n:'Event',icon:'?',col:'#7a4ab0'},boss:{n:'Boss',icon:'♛',col:'#b8860b'}};
 function makeRoute(){
  const rows=[];let rests=0;
  for(let r=0;r<ROUTE.rows;r++){const n=ROUTE.width[r],row=[];
   for(let k=0;k<n;k++){let type=r===0?'fight':r===ROUTE.rows-1?'boss':'fight';row.push({r,k,type,next:[]})}
-  if(r>0&&r<ROUTE.rows-1){const order=shuffle(row.slice());
+  if(r>0&&r<ROUTE.rows-1){const order=shuffle(row.slice());row.spare=order.slice(1);
    /* every fork offers a plain fight; the others may be a tough fight or, from the third stop on, a rest */
    order.slice(1).forEach((nd,j)=>{const roll=Math.random();nd.type=r>=2&&j===0&&rests<ROUTE.maxRests&&roll<.6?'rest':roll<.75?'tough':'fight';if(nd.type==='rest')rests++})}
   rows.push(row)}
+ /* one shop a run, on a side branch somewhere in the middle */
+ {const spots=rows.slice(1,ROUTE.rows-1).flatMap(row=>row.spare||[]).filter(nd=>nd.type!=='rest'&&nd.r>=1);if(spots.length){const nd=pick(spots);nd.type='shop';nd.stock=shuffle(SUPPLY.slice()).slice(0,3).map(x=>x.id)}}
+ /* one or two events, also on side branches */
+ {const spots=shuffle(rows.slice(1,ROUTE.rows-1).flatMap(row=>row.spare||[]).filter(nd=>nd.type==='fight'||nd.type==='tough'));const evs=shuffle(EVENTS.slice());spots.slice(0,Math.min(spots.length,R(1,2))).forEach((nd,j)=>{nd.type='event';nd.ev=evs[j].id})}
  /* paths never cross: each stop leads to the one or two stops nearest to it in the next row */
  for(let r=0;r<rows.length-1;r++){const a=rows[r],b=rows[r+1];
   a.forEach(nd=>{const pos=a.length===1?(b.length-1)/2:nd.k*(b.length-1)/(a.length-1);const lo=Math.floor(pos),hi=Math.ceil(pos);nd.next.push(lo);if(hi!==lo)nd.next.push(hi);else if(a.length<b.length){if(lo+1<b.length&&Math.random()<.5)nd.next.push(lo+1);else if(lo>0)nd.next.unshift(lo-1)}});
@@ -1042,6 +1072,8 @@ function makeRoute(){
   if(a.length===1)a[0].next=b.map(x=>x.k)}
  rows.forEach((row,r)=>row.forEach(nd=>{
   if(nd.type==='rest'){nd.title='A quiet shed';return}
+  if(nd.type==='shop'){nd.title='The corner shop';return}
+  if(nd.type==='event'){nd.title='Something odd';return}
   const boss=nd.type==='boss';nd.place=boss?3:r===0?0:R(0,2);nd.variant=R(0,2);
   nd.F=Object.assign({},FIGHTS[nd.place],boss?{}:{boss:false,budget:ROUTE.budget[Math.min(r,ROUTE.budget.length-1)]+(nd.type==='tough'?ROUTE.toughBudget:0)});
   nd.foes=rollFoes(nd.F,r);nd.title=ATLAS?WORLDS[nd.place][nd.variant].title:nd.F.name}));
@@ -1055,7 +1087,40 @@ function routeChoices(){return RUN.from?RUN.from.next.map(k=>RUN.map[RUN.row][k]
 function advance(){RUN.from=RUN.node;RUN.node=null;RUN.row++;routeScreen()}
 function enterStop(nd){RUN.node=nd;nd.visited=true;
  if(nd.type==='rest'){RUN.squad.forEach(a=>a.hpNow=baseStats(a).hp);advance();return}
+ if(nd.type==='shop'){shopScreen(nd);return}
+ if(nd.type==='event'){eventScreen(nd);return}
  startBattle(nd)}
+function useSupply(it,a){
+ if(it.use==='heal')a.hpNow=Math.min(baseStats(a).hp,(a.hpNow||0)+it.hp);
+ else if(it.use==='boost'){a.boost=a.boost||{};for(const k in it.b)a.boost[k]=(a.boost[k]||0)+it.b[k];a.boostN=(a.boostN||[]).concat(it.n)}
+ else if(it.use==='revive'){a.dead=false;a.hpNow=Math.ceil(baseStats(a).hp/2);RUN.squad.push(a);RUN.fallen=RUN.fallen.filter(n=>n!==a.name);RUN.revived=true}}
+function eventScreen(nd){const ev=EVENTS.find(e=>e.id===nd.ev);
+ scr(`<div class="pad"><h2>${esc(ev.n)}</h2><p>${esc(ev.t)}</p>
+ <div class="node" style="border-color:var(--ink);align-items:flex-start"><div id="ro" style="flex:none"></div><div><b class="px">${esc(CAT)}:</b> ${esc(ev.say)}</div></div>
+ <div class="route" id="evopts"></div><div id="pickA"></div></div>`);
+ $('#ro').appendChild(bigOnyx(1.3));
+ const done=text=>{header();$('#evopts').innerHTML=`<div class="node cur" style="align-items:flex-start"><div>${esc(text)}</div></div>`;$('#pickA').innerHTML='<div class="row"><button class="btn" id="fight" type="button">Carry on</button></div>';$('#fight').onclick=()=>advance()};
+ ev.opts.forEach((o,k)=>{const ok=!o.need||o.need();const b=document.createElement('button');b.type='button';b.className='card'+(ok?' on':'');b.disabled=!ok;b.dataset.k=k;b.innerHTML=`<div class="nm">${esc(o.n)}</div><div class="sp">${esc(o.d)}${ok?'':' Not possible right now.'}</div>`;
+  b.onclick=()=>{const r=o.do();if(typeof r==='string'){done(r);return}
+   const it=r.supply,list=it.use==='revive'?RUN.team.filter(a=>a.dead):RUN.squad;header();$('#evopts').innerHTML=`<div class="node cur" style="align-items:flex-start"><div>${esc(r.text)} ${esc(it.d)}</div></div>`;
+   $('#pickA').innerHTML=`<h2 style="font-size:20px">Who gets the ${esc(it.n)}?</h2><div class="cards" id="pa"></div>`;
+   list.forEach(a=>{const c=document.createElement('button');c.type='button';c.className='card on';c.appendChild(spriteCanvas(a));c.insertAdjacentHTML('beforeend',animalCard(a));c.onclick=()=>{useSupply(it,a);done(a.name+' gets the '+it.n+'.')};$('#pa').appendChild(c)})};
+  $('#evopts').appendChild(b)})}
+function shopScreen(nd){
+ const paint=(msg)=>{
+  scr(`<div class="pad"><h2>The corner shop</h2><div class="node" style="border-color:var(--ink);align-items:flex-start"><div id="ro" style="flex:none"></div><div><b class="px">${esc(CAT)}:</b> ${esc(msg||'A shop. Run by a human who believes the till is his. Buy what you need. I shall allow him to keep the money, for now.')}</div></div>
+  <p class="muted" style="margin:10px 0 4px">You have <b>£${RUN.pounds}</b> from this run. Supplies are used up.</p>
+  <div class="route" id="stock"></div><div id="pickA"></div>
+  <div class="row"><button class="btn" id="fight" type="button">Leave the shop</button></div></div>`);
+  $('#ro').appendChild(bigOnyx(1.3));
+  nd.stock.forEach(id=>{const it=SUPPLY.find(x=>x.id===id);const sold=(nd.sold||[]).includes(id),noUse=it.use==='revive'&&(RUN.revived||!RUN.team.some(a=>a.dead));const can=!sold&&!noUse&&RUN.pounds>=it.price;
+   const b=document.createElement('button');b.type='button';b.className='card'+(can?' on':'');b.disabled=!can;b.dataset.id=id;b.innerHTML=`<div class="nm">${esc(it.n)} · £${it.price}</div><div class="sp">${esc(it.d)}${sold?' Sold.':noUse?(RUN.revived?' Already used this run.':' Nobody has fallen.'):RUN.pounds<it.price?' You cannot afford it.':''}</div>`;b.onclick=()=>who(it);$('#stock').appendChild(b)});
+  $('#fight').onclick=()=>advance()};
+ const who=it=>{const list=it.use==='revive'?RUN.team.filter(a=>a.dead):RUN.squad;
+  $('#pickA').innerHTML=`<h2 style="font-size:20px">Who gets the ${esc(it.n)}?</h2><div class="cards" id="pa"></div>`;
+  list.forEach(a=>{const b=document.createElement('button');b.type='button';b.className='card on';b.appendChild(spriteCanvas(a));b.insertAdjacentHTML('beforeend',animalCard(a));b.onclick=()=>{RUN.pounds-=it.price;nd.sold=(nd.sold||[]).concat(it.id);useSupply(it,a);header();paint(it.use==='revive'?a.name+' is upright again. Do try to stay that way.':it.use==='heal'?a.name+' has eaten the kebab. We do not discuss what was in it.':a.name+' is ready. The '+it.n+' wears off after one fight.')};$('#pa').appendChild(b)});
+  $('#pickA').scrollIntoView({behavior:'smooth'})};
+ paint()}
 function routeScreen(){
  const rows=RUN.map,choices=routeChoices();let sel=choices[0];
  const W=340,RH=60,H=rows.length*RH+16,X=nd=>W*(nd.k+1)/(rows[nd.r].length+1),Y=nd=>H-RH/2-8-nd.r*RH;
@@ -1068,11 +1133,11 @@ function routeScreen(){
  <div class="row"><button class="btn" id="fight" type="button">Send them in</button></div>
  <h2 style="margin-top:18px;font-size:20px">Squad</h2><div class="cards" id="sq"></div></div>`);
  const info=nd=>{const st=STOP[nd.type];const loot=nd.type==='tough'?' Double loot.':'';
-  const body=nd.type==='rest'?'No fight. The whole squad heals to full, and nobody learns anything.':nd.visited?'Conquered.':`${nd.foes.map(z=>SP[z[0]].wild).join(', ')}.${loot}`;
-  const line=nd.type==='rest'?'A shed with a biscuit tin in it. Five minutes. I am timing you.':nd.type==='tough'?'They have dug in here. More of them, and more for me when they lose.':nd.F.intro;
+  const body=nd.type==='event'?'No telling what is here until you arrive. Could be good. Could be damp.':nd.type==='shop'?'No fight. Spend the £ from this run on supplies: '+nd.stock.map(id=>SUPPLY.find(x=>x.id===id).n).join(', ')+'.':nd.type==='rest'?'No fight. The whole squad heals to full, and nobody learns anything.':nd.visited?'Conquered.':`${nd.foes.map(z=>SP[z[0]].wild).join(', ')}.${loot}`;
+  const line=nd.type==='event'?'I detect an opportunity. Or a smell. The two are often related.':nd.type==='shop'?'Commerce. The lowest form of conquest, but it has snacks.':nd.type==='rest'?'A shed with a biscuit tin in it. Five minutes. I am timing you.':nd.type==='tough'?'They have dug in here. More of them, and more for me when they lose.':nd.F.intro;
   $('#stopinfo').innerHTML=`<div class="n" style="background:${st.col}">${st.icon}</div><div><div class="px" style="font-size:17px">${esc(nd.title)} · ${st.n}</div><div class="muted">${esc(body)}</div><div style="margin-top:6px"><b class="px">${esc(CAT)}:</b> ${esc(line)}</div></div>`;
   document.querySelectorAll('#routemap .stop').forEach(g=>g.classList.toggle('sel',+g.dataset.r===nd.r&&+g.dataset.k===nd.k));
-  const can=choices.includes(nd);$('#fight').disabled=!can;$('#fight').textContent=!can?(nd.visited?'Already done':'Not reachable from here'):nd.type==='rest'?'Rest here':'Send them in'};
+  const can=choices.includes(nd);$('#fight').disabled=!can;$('#fight').textContent=!can?(nd.visited?'Already done':'Not reachable from here'):nd.type==='rest'?'Rest here':nd.type==='shop'?'Go shopping':nd.type==='event'?'Go and look':'Send them in'};
  document.querySelectorAll('#routemap .stop').forEach(g=>g.onclick=()=>{sel=rows[+g.dataset.r][+g.dataset.k];info(sel)});
  info(sel);
  RUN.squad.forEach(a=>{const d=document.createElement('div');d.className='card on';d.style.cursor='default';d.appendChild(spriteCanvas(a));d.insertAdjacentHTML('beforeend',animalCard(a));$('#sq').appendChild(d)});
@@ -1100,7 +1165,7 @@ function endScreen(won){
   if(a.dead){gone('Fell in the Suburbs on day '+(BANK.day-1));notes.push(`<b>${esc(a.name)}</b> fell and was carried home. Retired to breed.`)}
   else if(a.runs>=3){gone('Retired after three runs');notes.push(`<b>${esc(a.name)}</b> finished a third run and retires to breed.`)}
   else{const risk=FERAL_RISK[a.runs-1]||0;if(!a.feral&&Math.random()*100<risk){a.feral=true;notes.push(`<b>${esc(a.name)}</b> came back <span class="warn">feral</span>. It will sometimes ignore orders.`)}else notes.push(`<b>${esc(a.name)}</b> survived and is now a veteran (${a.runs} of 3 runs used).`)}
-  delete a.hpNow;delete a.on;delete a.dead});
+  delete a.hpNow;delete a.on;delete a.dead;delete a.boost;delete a.boostN;delete a.queasy});
  saveBank(BANK);
  const line=won?LINES.landlordDown[0].replace('{c}',CAT):pick(LINES.lose).replace(/\{c\}/g,CAT).replace(/\{s\}/g,(RUN.lastFallen||'rat').toLowerCase());
  const pRUN=RUN;RUN=null;
@@ -1125,7 +1190,7 @@ function startBattle(nd){
  const snap=(x,y)=>{let best=null,bd=1e9;for(let yy=0;yy<ROWS;yy++)for(let xx=0;xx<COLS;xx++){if(!okT(map[yy][xx])||taken.has(xx+','+yy))continue;const d=Math.abs(xx-x)+Math.abs(yy-y)*1.5;if(d<bd){bd=d;best=[xx,yy]}}taken.add(best.join());return best};
  const units=[];
  const big=(x,y)=>[1+x*2,y+5];
- RUN.squad.forEach((a,k)=>{const [x,y]=snap(...big(...SPAWN[k]));units.push(mkUnit(a.sp,'p',x,y,a))});
+ RUN.squad.forEach((a,k)=>{const [x,y]=snap(...big(...SPAWN[k]));const u=mkUnit(a.sp,'p',x,y,a);if(a.boost){for(const k2 in a.boost)u.s[k2]+=a.boost[k2];u.boosted=a.boostN.join(', ');delete a.boost;delete a.boostN}if(a.queasy){u.st.poison=2;delete a.queasy}units.push(u)});
  nd.foes.forEach(([sp,x0,y0])=>{const [x,y]=snap(...big(x0,y0));units.push(mkUnit(sp,'e',x,y));if(sp!=='landlord')RUN.seen.add(sp)});
  const cats=units.filter(u=>u.side==='p'&&perk(u,'loner'));if(cats.length===1){const c=cats[0];for(const k of['atk','def','spd','luck'])c.s[k]+=2;c.s.hp+=2;c.hp+=2;c.lone=true}
  const pre=[];units.filter(u=>u.side==='p').forEach(u=>{const f=u.flags;
